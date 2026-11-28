@@ -10,12 +10,11 @@
 <title>dbgtog</title>
 <link rel="stylesheet" href="assets/app.css">
 <style>
-html.t1,html.t1 body{overflow:visible!important}
-html.t2 .wrap{position:relative!important;inset:auto!important;height:100%}
-html.t3 .body{overflow:visible!important}
-html.t4,html.t4 body{overscroll-behavior:auto!important}
-html.t5 .head{visibility:hidden}
-html.t6,html.t6 body{background:transparent!important}
+html.t7 body{position:fixed!important;inset:0;height:100%}
+html.t8 .wrap{overflow:hidden}
+html.t9 .wrap::before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;bottom:-2px;background:#fff;z-index:-1}
+html.t10 .wrap{background:#fff}
+html.t11 .wrap{will-change:transform;transform:translateZ(0)}
 .tg{display:block;width:100%;height:42px;margin:6px 0;border:0;border-radius:11px;background:#e5e5ea;color:#111;font-size:14px;font-weight:600}
 .tg.on{background:#007aff;color:#fff}
 </style>
@@ -23,13 +22,12 @@ html.t6,html.t6 body{background:transparent!important}
 <body>
 <div class="wrap">
 <div class="head"><a class="back" href="index.html">&lt; 返回</a><div class="title">dbg(子页面结构)</div></div>
-<div class="body"><div class="card"><pre id="o" style="font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;user-select:text"></pre></div><div style="font-size:12px;color:#666;margin:4px 2px">点按钮切换，观察状态栏顶部的模糊有没有消失/出现（每次点完等1秒）。蓝色=已开启</div>
-<button class="tg" data-k="t1">1 关掉 html/body 的 overflow:hidden</button>
-<button class="tg" data-k="t2">2 .wrap 改为非 fixed</button>
-<button class="tg" data-k="t3">3 .body 改为非滚动容器</button>
-<button class="tg" data-k="t4">4 overscroll-behavior 改为 auto</button>
-<button class="tg" data-k="t5">5 隐藏顶部标题栏(.head)</button>
-<button class="tg" data-k="t6">6 html/body 背景改透明</button>
+<div class="body"><div class="card"><pre id="o" style="font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;user-select:text"></pre></div><div style="font-size:12px;color:#666;margin:4px 2px">点按钮切换，观察状态栏顶部的模糊有没有<b>消失</b>（每次点完等1秒，看完再点一次关掉）。蓝色=已开启</div>
+<button class="tg" data-k="t7">7 body 改为 position:fixed</button>
+<button class="tg" data-k="t8">8 .wrap 加 overflow:hidden</button>
+<button class="tg" data-k="t9">9 .wrap 里加一层不透明白色底(像壁纸层)</button>
+<button class="tg" data-k="t10">10 .wrap 加白色背景</button>
+<button class="tg" data-k="t11">11 .wrap 加 transform/will-change</button>
 <script>
 document.querySelectorAll('.tg').forEach(function(b){b.addEventListener('click',function(){
  var k=b.getAttribute('data-k');document.documentElement.classList.toggle(k);
