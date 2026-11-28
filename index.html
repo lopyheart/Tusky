@@ -153,17 +153,24 @@ html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
 .opening.full .name{opacity:1}
 
 /* ===== 编辑模式 ===== */
-/* 拖动时的摇动：幅度调小（2.4° → 0.9°）、节奏放慢，观感更柔和 */
 @keyframes jiggle{
-  0%,100%{transform:rotate(-1.5deg)}
-  50%{transform:rotate(1.5deg)}
+  0%,100%{transform:rotate(-2.4deg)}
+  50%{transform:rotate(2.4deg)}
+}
+/* 2:1（满宽）小组件横跨整行，摆幅按原角度会显得很凶，单独用小幅版本 */
+@keyframes jiggle-soft{
+  0%,100%{transform:rotate(-1.1deg)}
+  50%{transform:rotate(1.1deg)}
 }
 .editing .app .ic,
 .editing .widget .w{
-  animation:jiggle .34s infinite ease-in-out;
+  animation:jiggle .26s infinite ease-in-out;
+}
+.editing .widget.full .w{
+  animation-name:jiggle-soft;
 }
 /* Dock 图标在编辑态也会抖（可以拖动排序 / 拖出） */
-.editing .dock .app .ic{animation:jiggle .34s infinite ease-in-out}
+.editing .dock .app .ic{animation:jiggle .26s infinite ease-in-out}
 
 /* 拖拽状态 */
 .drag-source{opacity:.35!important}
@@ -187,7 +194,7 @@ html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
 }
 .editing .minus{display:flex}
 /* 小组件的减号按钮往下移：小组件卡片顶端比 .app 图标顶端低，减号需要跟着往下贴到卡片左上角 */
-.page .widget > .minus{top:11px;left:5px}
+.page .widget > .minus{top:7px;left:2px}
 
 /* 编辑/完成按钮 */
 .edit-btn{
@@ -1171,7 +1178,7 @@ searchBar.addEventListener('click', e => {
 let editing = false;
 function staggerJiggle(){
   phone.querySelectorAll('.app .ic, .widget .w').forEach(el => {
-    el.style.animationDelay = (-Math.random() * 0.34).toFixed(2) + 's';   /* 与 .34s 周期一致，避免整齐划一 */
+    el.style.animationDelay = (-Math.random() * 0.26).toFixed(2) + 's';
   });
 }
 function enterEdit(){
