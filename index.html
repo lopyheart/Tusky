@@ -765,11 +765,10 @@ function fit(){
      GRID_DOTS_GAP 是死数常量：不论屏幕多高多宽、图标多大，这段间距永远一样。 */
   var DOTS_BOTTOM = 139;
   var DOTS_H      = 7;
-  var GRID_DOTS_GAP = 32;   /* 最下一行到圆点的固定间距 = Dock 间距(16) × 2；任何屏幕都一样 */
 
   var gridTop    = 24 + SAFE_TOP;
   var dotsTop    = vh - DOTS_BOTTOM - DOTS_H;          /* = vh - 146 */
-  var gridMaxBottom = dotsTop - GRID_DOTS_GAP;          /* = vh - 194，硬上限 */
+  var gridMaxBottom = dotsTop - GRID_DOTS_GAP;   /* 硬上限：vh - 146 - GRID_DOTS_GAP */
   var availH     = Math.max(120, gridMaxBottom - gridTop);
 
   /* 图标高度上限：保证 6 行（最小间距 16）完整落在硬限位之上 */
@@ -795,7 +794,7 @@ function fit(){
   var rowGap = freeH > 0 ? freeH / (ROWS_PER_PAGE - 1) : 0;
   rowGap = Math.max(GAP, rowGap);   /* 最小 16，不设上限：剩余高度全部分给行间距 */
   /* 不做取整：精确把剩余高度分完，使网格底恰好落在限位上，
-     这样“最下一行 → 翻页圆点”的间距恒等于 GRID_DOTS_GAP（48） */
+     这样“最下一行 → 翻页圆点”的间距恒等于 GRID_DOTS_GAP */
   ROW_GAP = Math.round(rowGap * 100) / 100;
 
   S = 1;
@@ -969,6 +968,9 @@ function widgetEl(w){
 let COLS = 4, CELL_H = CONFIG.iconSize + 19;
 const GAP = 16;
 const ROWS_PER_PAGE = 6;   /* 每页固定六行图标 */
+/* 最下一行（图标/小组件）到翻页圆点的固定间距：死数常量，
+   任何屏幕尺寸、任何图标大小都不变。fit() 和 render() 共用这一个值。 */
+const GRID_DOTS_GAP = 56;
 let ROW_GAP = 16;          /* 行间距（fit 里按时屏高算出，16 ~ 48） */
 let lastRows = 6;
 function sizeOf(it){ return it.widget ? (it.size === 'full' ? [4,2] : [2,2]) : [1,1]; }
@@ -1056,16 +1058,8 @@ function buildLayout(rows){
 let cur = 0, total = 1;
 function render(){
   if (dragState) return; /* 拖拽中不重建，避免打断拖拽 */
-  /* 固定几何：图标区不得越过翻页圆点，且最多 6 行 */
-  const H = phone.clientHeight || 852;
-  /* 与 CSS 对齐：.page 上内边距 24 + 刘海；底部保留到翻页圆点上方 */
-  /* 与 fit() 完全一致的基准：圆点顶部再留 24px 给网格底部 */
-  const DOTS_TOP = H - (139 + 7 + 24);
-  const bottomLimit = DOTS_TOP - 12;
-  const topMax = 24 + SAFE_TOP;
-  /* 校验：6 行必须整体落在圆点上方，宁可行高小 1px 也不越界 */
-  const band = Math.max(0, bottomLimit - topMax);
-  /* 无论什么屏幕，一页固定六行（图标尺寸已在 fit() 里按高度反推过，保证放得下） */
+  /* 一页固定六行；网格高度就是内容高度（6行 + 5个行距），
+     其底边已经在 fit() 里被压在「圆点顶端 - GRID_DOTS_GAP」这条固定限位上。 */
   const rows = ROWS_PER_PAGE;
   lastRows = rows;
   const pages = buildLayout(rows);
