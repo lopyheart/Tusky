@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="主屏幕">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="application-name" content="主屏幕">
 <meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
 <title>iOS 17 主屏幕</title>
@@ -22,8 +24,8 @@ button,input,textarea,select{font-family:inherit}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 html,body{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
-/* 独立窗口(状态栏为 default)时，网页从状态栏下面开始，壁纸预览整体上移补回这段高度 */
-html.standalone .wp-preview{top:23px}
+/* 系统把网页放在状态栏下面(非沉浸)时，壁纸预览整体上移补回这段高度 */
+html.sbar .wp-preview{top:23px}
 html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
 /* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
 #vpbg{position:fixed;inset:0;z-index:0;background:#fff;pointer-events:none}
@@ -54,19 +56,17 @@ body.app-lock{position:fixed;inset:0;height:100%;overflow:hidden;overscroll-beha
 
 /* 小组件：卡片按【图标尺寸】算大小（跟图标一起变），名字绝对定位到格子底边，
    这样不管在什么屏幕上，小组件名字都和同行图标名字在同一条线上 */
-/* 小组件：宽度就是它跨过的列（含列间距），左右边与图标列的左右边完全对齐；
-   高度用 aspect-ratio 跟宽度保持一致 → 永远正方形，随图标等比缩放（不拉伸、不填充） */
-.widget{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-self:stretch}
-/* 永远是正方形：边长由 JS 算出（取 2列宽 与 2行高 的较小值），随图标等比缩放 */
-.widget .w{flex:none;width:100%;height:auto;aspect-ratio:1/1;margin-bottom:18px;transition:box-shadow .15s}
+/* 小组件：卡片精确跨满它占的 2 行 × 2 列格子，
+   上下左右四条边都与图标的最外边缘对齐（尺寸随图标缩放，不是拉伸出多余空间）。 */
+.widget{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-start;align-self:stretch}
+/* 卡片跨满它占的 2 行格子（高 = 2 行格子 - 名字带 18px），
+   所以上边与第1行图标顶边齐、下边与第2行图标底边齐；
+   宽仍是“2 列 + 1 列距”，左右也与图标列齐。尺寸随图标缩放。 */
+.widget .w{flex:none;width:100%;height:calc(100% - 18px);aspect-ratio:auto;margin:0 0 18px;transition:box-shadow .15s}
 .widget.full .w{width:100%;height:auto;aspect-ratio:auto;flex:1 1 auto;min-height:0;margin-bottom:18px}
 .widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:10.5px;text-align:center;letter-spacing:-.1px}
-/* 关闭名称：名称文字去掉；不拉长小组件（保持方形），把方形在格子里垂直居中，
-   并保留与名称之间 5px 的间距感，这样底部不会剩一截空白 */
+/* 关闭名称时只隐藏文字；卡片几何不变（仍与图标上下左右对齐） */
 html.hide-widget-names .page .widget .wl{display:none!important}
-html.hide-widget-names .page .widget:not(.full){justify-content:center!important}
-html.hide-widget-names .page .widget:not(.full) .w{flex:none!important;aspect-ratio:1/1!important;height:auto!important;margin-bottom:5px!important}
-html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
 .wl-toggle-wrap{padding:12px 16px 8px;flex:none}
 /* 壁纸自适应：深色壁纸→白字，浅色→黑字，混杂→柔和阴影（仅主屏页面标签） */
 .page .app span, .page .widget .wl{transition:color .3s ease, text-shadow .3s ease}
@@ -740,9 +740,8 @@ let S = 1, SAFE_TOP = 0;
 
 let PAD_LEFT = 22;   /* 当前左右内边距（fit 时更新，供拖拽坐标换算使用） */
 
-/* 原生壳(Capacitor)里内容会延伸到状态栏下面，需要自己避开刘海；PWA/浏览器里系统已处理，恒为 0 */
+/* 页面延伸到状态栏下面时(沉浸式)，env(safe-area-inset-top)=刘海高度；系统已把页面放在状态栏下面时为 0 */
 function measureSafeTop(){
-  if (!document.documentElement.classList.contains('native')) return 0;
   try{
     var p = document.createElement('div');
     p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
@@ -761,6 +760,7 @@ function fit(){
   phone.style.transformOrigin = '0 0';
 
   SAFE_TOP = measureSafeTop();
+  try{ document.documentElement.classList.toggle('sbar', SAFE_TOP === 0 && (navigator.standalone === true)); }catch(_){}
   var vw = phone.clientWidth  || window.innerWidth  || 393;
   var vh = phone.clientHeight || window.innerHeight || 852;
 
