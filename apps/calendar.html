@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+<title>日历</title>
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body>
+<div class="wrap">
+<div class="head">
+<a class="back" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg><span>主屏幕</span></a>
+<div class="title">日历</div>
+</div>
+<div class="body">
+<div class="card center"><div class="red" data-wk>今天</div><div class="big" data-day>1</div><div class="note" data-ym></div></div>
+<div class="sec">今天</div>
+<div class="card"><div class="row"><span>10:00 项目周会</span><span class="note">会议室 A</span></div><div class="row"><span>15:30 设计评审</span><span class="note">线上</span></div></div>
+</div>
+<a class="homebar" href="../index.html"></a>
+</div>
+<script>
+(function(){
+try{ if(localStorage.getItem('ios_dark_mode')==='1') document.documentElement.classList.add('dark'); }catch(e){}
+try{ var n=new URLSearchParams(location.search).get('name'); if(n){ var t=document.querySelector('.title'); if(t) t.textContent=n; document.title=n; } }catch(e){}
+var d=new Date();var w=['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+var q=function(s){return document.querySelector(s)};
+if(q('[data-wk]'))q('[data-wk]').textContent=w;
+if(q('[data-day]'))q('[data-day]').textContent=d.getDate();
+if(q('[data-ym]'))q('[data-ym]').textContent=d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月';
+})();
+try{ if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).then(function(r){ try{r.update();}catch(e){} }).catch(function(){}); var rl=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(rl)return; rl=true; location.reload(); }); }); }catch(e){}
+</script>
+</body>
+</html>
