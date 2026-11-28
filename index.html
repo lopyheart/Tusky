@@ -130,11 +130,21 @@ html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
 .search-bar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
 .search-bar svg{width:11px;height:11px;flex:none}
 
-.dock{position:absolute;left:15px;right:15px;bottom:16px;height:82px;border-radius:30px;background:rgba(235,235,240,.55);
-  backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
-  border:.5px solid rgba(255,255,255,.5);
-  display:flex;justify-content:center;align-items:center;gap:12px;padding:0 8px;z-index:10}
-.dock .app{height:auto}.dock .app span{display:none}
+/* Dock 是横向几何的基准：
+   - 胶囊距屏幕边固定 --dockinset（15px）
+   - 胶囊内边到首/尾图标固定 --dockpad（12px）
+   - 图标间距固定 --colgap
+   上面的网格用「--dockinset + --dockpad」作为左右边距、同一个 --colgap，
+   所以 4 列与 4 个 Dock 图标逐一对齐，而 Dock 自己的内间距保持不变。 */
+.dock{position:absolute;left:var(--dockinset,15px);right:var(--dockinset,15px);bottom:16px;height:auto;background:none;border:none;border-radius:0;
+  /* 高度不再写死：由「图标高 + 固定的上下内边距」自动决定。
+     左右内边距 --dockpad 固定 12px；上下内边距同样固定（--dockvpad）。
+     图标变大 → 胶囊变高；图标变小 → 胶囊变矮，内间距始终不变。 */
+  display:flex;justify-content:center;align-items:center;gap:var(--colgap,16px);padding:var(--dockvpad,12px) var(--dockpad,12px);z-index:10;box-sizing:border-box}
+.dock::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:30px;background:rgba(235,235,240,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:.5px solid rgba(255,255,255,.5);z-index:0}
+.dock > *{position:relative;z-index:1}
+/* 宽度与网格列同宽（--icon），图标就在列中心；满 4 个时与上方每一列逐一对齐 */
+.dock .app{width:var(--icon);height:auto;flex:none}.dock .app span{display:none}
 
 .opening{position:absolute;z-index:40;background:#f2f2f7;border-radius:14px;display:none;place-items:center;
   transition:all .35s cubic-bezier(.3,.8,.3,1);overflow:hidden}
@@ -143,14 +153,17 @@ html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
 .opening.full .name{opacity:1}
 
 /* ===== 编辑模式 ===== */
+/* 拖动时的摇动：幅度调小（2.4° → 0.9°）、节奏放慢，观感更柔和 */
 @keyframes jiggle{
-  0%,100%{transform:rotate(-2.4deg)}
-  50%{transform:rotate(2.4deg)}
+  0%,100%{transform:rotate(-1.5deg)}
+  50%{transform:rotate(1.5deg)}
 }
 .editing .app .ic,
 .editing .widget .w{
-  animation:jiggle .26s infinite ease-in-out;
+  animation:jiggle .34s infinite ease-in-out;
 }
+/* Dock 图标在编辑态也会抖（可以拖动排序 / 拖出） */
+.editing .dock .app .ic{animation:jiggle .34s infinite ease-in-out}
 
 /* 拖拽状态 */
 .drag-source{opacity:.35!important}
@@ -173,6 +186,8 @@ html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
   z-index:6;cursor:pointer;
 }
 .editing .minus{display:flex}
+/* 小组件的减号按钮往下移：小组件卡片顶端比 .app 图标顶端低，减号需要跟着往下贴到卡片左上角 */
+.page .widget > .minus{top:11px;left:5px}
 
 /* 编辑/完成按钮 */
 .edit-btn{
@@ -567,7 +582,7 @@ html.dark .done-btn,
 html.dark .wp-btn{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#fff}
 html.dark .search-bar{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#c7c7cc}
 html.dark .search-bar svg{stroke:#c7c7cc}
-html.dark .dock{background:rgba(30,30,32,.45);border-color:rgba(255,255,255,.1)}
+html.dark .dock::before{background:rgba(30,30,32,.45);border-color:rgba(255,255,255,.1)}
 /* 文件夹 */
 html.dark .folder-panel{background:rgba(40,40,44,.58);border-color:rgba(255,255,255,.12)}
 html.dark .folder-title-input{background:rgba(40,40,44,.58);color:#fff}
@@ -748,7 +763,14 @@ function fit(){
   var layoutW = Math.min(vw, MAX_LAYOUT_W);
   var sideGap = (vw - layoutW) / 2;
 
-  var pad = 22 + sideGap;
+  /* Dock 是“基准”：胶囊距屏幕边 15px、胶囊内边到首/尾图标固定 12px，
+     网格的左右边距 = 15 + 12 = 27（+ 宽屏两侧留白），
+     这样网格的 4 列与 Dock 的 4 个图标逐一对齐，而 Dock 自身的内间距不变。 */
+  var DOCK_INSET = 15 + sideGap;   /* 胶囊左右距屏幕边 */
+  var DOCK_PAD   = 12;             /* 胶囊内边 → 首个/最后一个图标：固定值 */
+  var DOCK_VPAD  = 12;             /* 胶囊上下内边距：固定值（Dock 高度随图标自动变） */
+
+  var pad = DOCK_INSET + DOCK_PAD;
   PAD_LEFT = pad;
 
   var cols = 4;
@@ -807,6 +829,14 @@ function fit(){
   rs.setProperty('--cols', String(cols));
   rs.setProperty('--cellh', CELL_H + 'px');
   rs.setProperty('--rowgap', ROW_GAP + 'px');
+  /* Dock 与网格共用同一套列几何，保证 Dock 图标与上方列逐一对齐 */
+  rs.setProperty('--colgap', colGap.toFixed(3) + 'px');
+  /* Dock 自己的固定几何：胶囊内缩 + 胶囊内边距 */
+  rs.setProperty('--dockinset', DOCK_INSET.toFixed(2) + 'px');
+  rs.setProperty('--dockpad', DOCK_PAD + 'px');
+  rs.setProperty('--dockvpad', DOCK_VPAD + 'px');
+  /* Dock 高度 = 图标高 + 上下固定内边距×2，供底部排版参考 */
+  rs.setProperty('--dockh', (icon + DOCK_VPAD * 2) + 'px');
 
   /* 小组件宽度 = 它跨过的 2 列 + 1 个列间距（与图标列左右边严格对齐），
      高度由 CSS 的 aspect-ratio:1/1 自动等于宽度 → 永远正方形。
@@ -892,6 +922,16 @@ function ensureUid(it){
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function removeItem(el){
+  /* Dock 里的图标：从 CONFIG.dock 删除 */
+  if (el.dataset && el.dataset.dockIndex != null){
+    const di = parseInt(el.dataset.dockIndex, 10);
+    if (di >= 0 && di < CONFIG.dock.length) CONFIG.dock.splice(di, 1);
+    el.style.transition = 'transform .22s ease, opacity .22s ease';
+    el.style.transform = 'scale(.5)';
+    el.style.opacity = '0';
+    setTimeout(() => { el.remove(); renderDock(); render(); saveState(); }, 230);
+    return;
+  }
   const it = findItemForEl(el);
   if (it){ const i = CONFIG.items.indexOf(it); if (i >= 0) CONFIG.items.splice(i, 1); }
   el.style.transition = 'transform .22s ease, opacity .22s ease';
@@ -1093,8 +1133,7 @@ function render(){
 /* 先恢复本机存储的内容，再渲染 Dock / 主屏 */
 loadState();
 try{ repaintWallpaper(); }catch(_){}
-$('dock').innerHTML = '';
-CONFIG.dock.forEach(a => $('dock').appendChild(appEl(a)));
+renderDock();
 
 /* 翻页 */
 function go(n){
@@ -1132,7 +1171,7 @@ searchBar.addEventListener('click', e => {
 let editing = false;
 function staggerJiggle(){
   phone.querySelectorAll('.app .ic, .widget .w').forEach(el => {
-    el.style.animationDelay = (-Math.random() * 0.26).toFixed(2) + 's';
+    el.style.animationDelay = (-Math.random() * 0.34).toFixed(2) + 's';   /* 与 .34s 周期一致，避免整齐划一 */
   });
 }
 function enterEdit(){
@@ -1182,6 +1221,31 @@ function findItemForEl(el){
 function isApp(x){ return !!x && !x.widget && !x.folder; }
 function isFolder(x){ return !!x && !!x.folder; }
 
+/* ===== Dock 栏（最多放 4 个，可拖进拖出） ===== */
+const DOCK_MAX = 4;
+function renderDock(){
+  const dk = document.getElementById('dock');
+  if (!dk) return;
+  dk.innerHTML = '';
+  CONFIG.dock.forEach(function(a, i){
+    const el = appEl(a);
+    el.dataset.dockIndex = i;
+    dk.appendChild(el);
+  });
+}
+/* 指针 X 坐标 → Dock 里应插入的位置（0..len） */
+function dockIndexAt(x){
+  const dk = document.getElementById('dock');
+  if (!dk) return 0;
+  const kids = [...dk.querySelectorAll('.app')];
+  if (!kids.length) return 0;
+  for (let i = 0; i < kids.length; i++){
+    const r = kids[i].getBoundingClientRect();
+    if (x < r.left + r.width / 2) return i;
+  }
+  return kids.length;
+}
+
 function startDrag(el, e){
   const rect = el.getBoundingClientRect();
   const w = rect.width / S;
@@ -1203,9 +1267,12 @@ function startDrag(el, e){
 
   el.classList.add('drag-source');
 
+  const _dockIdx = (el.dataset && el.dataset.dockIndex != null) ? parseInt(el.dataset.dockIndex, 10) : null;
+
   dragState = {
     el, ghost, w, h,
-    srcItem: findItemForEl(el),
+    srcDock: _dockIdx,                                     /* 来源：Dock 的下标（null = 主屏） */
+    srcItem: (_dockIdx != null) ? CONFIG.dock[_dockIdx] : findItemForEl(el),
     targetEl: null,
     targetItem: null,
     targetTime: 0,
@@ -1527,7 +1594,81 @@ function endDrag(){
   dragCandidate = null;
 
   if (!srcItem) return;
+
+  /* ===== Dock 相关拖放 ===== */
+  const dockRect = $('dock').getBoundingClientRect();
+  const overDock  = inRect(dockRect, px, py);
+
+  /* (A) 从 Dock 拖出 */
+  if (st.srcDock != null){
+    const from = st.srcDock;
+    if (from < 0 || from >= CONFIG.dock.length) return;
+
+    if (overDock){
+      /* Dock 内部排序 */
+      let to = dockIndexAt(px);
+      if (to > from) to--;
+      to = Math.max(0, Math.min(CONFIG.dock.length - 1, to));
+      if (to !== from){
+        const moved = CONFIG.dock.splice(from, 1)[0];
+        CONFIG.dock.splice(to, 0, moved);
+        renderDock(); saveState();
+      }
+      return;
+    }
+
+    /* Dock → 主屏：放到手指对应的格子 */
+    const app = CONFIG.dock[from];
+    if (isFolder(app)) return;              /* 文件夹不能被拖进 Dock，也不会出现 */
+    const cell = computeTargetCell(px, py);
+    const occ  = itemAtCell(CONFIG.items, cur, cell.row, cell.col);
+    CONFIG.dock.splice(from, 1);
+    if (occ){
+      /* 目标位置已有东西：它换到主屏该处，原物放到最前面空位 */
+      CONFIG.items.splice(CONFIG.items.indexOf(occ), 1);
+      CONFIG.dock.splice(from, 0, occ);   /* 换回 Dock，保持数量不变 */
+    }
+    app._p = cur; app._r = cell.row; app._c = cell.col;
+    CONFIG.items.push(app);
+    renderDock(); render(); saveState();
+    return;
+  }
+
   if (CONFIG.items.indexOf(srcItem) < 0) return;
+
+  /* (B) 从主屏拖到 Dock */
+  if (overDock && isApp(srcItem)){
+    const fromPage = { _p: srcItem._p, _r: srcItem._r, _c: srcItem._c };
+    let to = dockIndexAt(px);
+    to = Math.max(0, Math.min(CONFIG.dock.length, to));
+
+    if (CONFIG.dock.length < DOCK_MAX){
+      /* Dock 还有位置：直接插进去 */
+      CONFIG.items.splice(CONFIG.items.indexOf(srcItem), 1);
+      delete srcItem._p; delete srcItem._r; delete srcItem._c;
+      CONFIG.dock.splice(to, 0, srcItem);
+    } else {
+      /* Dock 已满（4 个）：与落点那个交换位置 */
+      let swapAt = Math.min(to, DOCK_MAX - 1);
+      if (swapAt < 0) swapAt = 0;
+      const out = CONFIG.dock[swapAt];
+      CONFIG.dock[swapAt] = srcItem;
+      delete srcItem._p; delete srcItem._r; delete srcItem._c;
+      CONFIG.items.splice(CONFIG.items.indexOf(srcItem), 1);
+      /* 被换出的图标回到主屏原位置 */
+      out._p = (fromPage._p == null ? cur : fromPage._p);
+      out._r = fromPage._r; out._c = fromPage._c;
+      if (out._r == null){
+        const grids0 = occupancyWithout(out);
+        const g0 = grids0[out._p] || mkGrid(lastRows);
+        const sp0 = firstFit(g0, 1, 1);
+        if (sp0){ out._r = sp0[0]; out._c = sp0[1]; }
+      }
+      CONFIG.items.push(out);
+    }
+    renderDock(); render(); saveState();
+    return;
+  }
 
   /* 目标锚点：小组件按一半尺寸向上/左偏移，使落点居中于手指（#12） */
   const cell = computeTargetCell(px, py);
@@ -2327,7 +2468,7 @@ function applyDesktopPreset(data){
     if (data.wallBg != null) CONFIG.wallBg = data.wallBg;
     CONFIG.wallImg = data.wallImg || '';
     CONFIG.wallBlur = !!data.wallBlur;
-    var dk = document.getElementById('dock'); if (dk){ dk.innerHTML = ''; CONFIG.dock.forEach(function(a){ dk.appendChild(appEl(a)); }); }
+    renderDock();
     render();
     repaintWallpaper();
   }catch(_){}
@@ -2654,9 +2795,11 @@ phone.addEventListener('pointerdown', e => {
       e.target.closest('.folder-overlay') || e.target.closest('.folder-confirm') || e.target.closest('.custom-drawer') || e.target.closest('.ctx-layer') || e.target.closest('.cover-modal') || e.target.closest('.wp-editor') || e.target.closest('.app-page')) { startX = null; return; }
 
   const itemEl = e.target.closest('.page .app, .page .widget');
+  const dockEl = e.target.closest('#dock .app');   /* Dock 里的图标也能拖 */
 
   if (editing){
     if (itemEl) dragCandidate = itemEl;
+    else if (dockEl) dragCandidate = dockEl;
     return;
   }
 
@@ -2670,6 +2813,8 @@ phone.addEventListener('pointerdown', e => {
     } else {
       enterEdit();
       if (itemEl) dragCandidate = itemEl;
+      else if (dockEl) dragCandidate = dockEl;
+      staggerJiggle();
     }
   }, 500);
 });
