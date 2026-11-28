@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="主屏幕">
+<meta name="theme-color" content="#ffffff">
+<meta name="application-name" content="主屏幕">
+<meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<title>iOS 17 主屏幕</title>
+<style>
+:root{--icon:58px;--radius:14px;font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+button,input,textarea,select{font-family:inherit}
+/* 全站隐藏滚动条（不影响滚动功能） */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+html,body{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
+/* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
+#vpbg{position:fixed;inset:0;z-index:0;background:#fff;pointer-events:none}
+body{display:block;margin:0;overflow:hidden}
+body.app-lock{position:fixed;inset:0;height:100%;overflow:hidden;overscroll-behavior:none}
+.stage{position:relative;width:393px;height:852px}
+
+/* 铺满整个视口：宽高由 JS 用「各来源实测最大值」写成 px，
+   因为 iOS「加到主屏幕」时 vh/dvh/innerHeight 会少报一截，导致底部空一条 */
+/* 用 inset:0 直接贴住视口（不写 vh / 100% / px）：浏览器自己算真实可视区域，
+   从根上避免“高度少报一截 → 底部空一条、Dock 被顶上去” */
+.phone{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform-origin:0 0;border-radius:0;overflow:hidden;background:#fff}
+.wallpaper{position:absolute;inset:-2px;background:#fff}
+
+.pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
+.page{flex:0 0 100%;padding:calc(24px + var(--st,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
+.editing .page{padding-top:calc(42px + var(--st,0px))}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
+
+/* 图标：纯灰底，无图形、无描边 */
+/* 名字带统一：图标 icon + 间距 5 + 名字 13 = icon+18，盒子高度也取 icon+18，
+   这样图标名字底边 = 格子底边，与小组件名字带完全对齐 */
+.app{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;width:calc(var(--icon) + 12px);height:calc(var(--icon) + 18px)}
+.app .ic{width:var(--icon);height:var(--icon);border-radius:var(--radius);
+  transition:transform .15s, box-shadow .15s;background:#D9D9D9!important}
+.app:active .ic{transform:scale(.88);filter:brightness(.94)}
+.app span{color:#111;font-size:10.5px;letter-spacing:-.1px;white-space:nowrap;line-height:13px}
+
+/* 小组件：卡片按【图标尺寸】算大小（跟图标一起变），名字绝对定位到格子底边，
+   这样不管在什么屏幕上，小组件名字都和同行图标名字在同一条线上 */
+.widget{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-self:start}
+/* 永远是正方形：边长由 JS 算出（取 2列宽 与 2行高 的较小值），随图标等比缩放 */
+.widget .w{flex:none;width:var(--wsize,100%);height:var(--wsize,auto);margin:0 auto;transition:box-shadow .15s}
+.widget.full .w{width:100%;height:auto;flex:1 1 auto;min-height:0;margin-bottom:18px}
+.widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:10.5px;text-align:center;letter-spacing:-.1px}
+/* 关闭名称：名称文字去掉；不拉长小组件（保持方形），把方形在格子里垂直居中，
+   并保留与名称之间 5px 的间距感，这样底部不会剩一截空白 */
+html.hide-widget-names .page .widget .wl{display:none!important}
+html.hide-widget-names .page .widget:not(.full){justify-content:center!important}
+html.hide-widget-names .page .widget:not(.full) .w{flex:none!important;aspect-ratio:1/1!important;height:auto!important;margin-bottom:5px!important}
+html.hide-widget-names .page .widget.full .w{flex:1 1 auto!important}
+.wl-toggle-wrap{padding:12px 16px 8px;flex:none}
+/* 壁纸自适应：深色壁纸→白字，浅色→黑字，混杂→柔和阴影（仅主屏页面标签） */
+.page .app span, .page .widget .wl{transition:color .3s ease, text-shadow .3s ease}
+.phone.wp-dark .page .app span, .phone.wp-dark .page .widget .wl{color:#fff}
+.phone.wp-mixed.wp-dark .page .app span, .phone.wp-mixed.wp-dark .page .widget .wl{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.phone.wp-mixed.wp-light .page .app span, .phone.wp-mixed.wp-light .page .widget .wl{text-shadow:0 1px 3px rgba(0,0,0,.32)}
+/* 圆角按卡片边长等比放大（22%，原来是固定 28px），组件变大圆角也跟着变大 */
+.w{width:100%;height:100%;border-radius:max(30px, calc(var(--wsize,160px) * 0.22));padding:14px;color:#111;background:#f2f2f7}
+.w .t{font-size:13px;font-weight:600;opacity:.8}
+.w.weather{background:linear-gradient(180deg,#4a90e2,#2c5fa8);color:#fff}
+.w.weather .big{font-size:44px;font-weight:300;margin-top:6px}
+.w.weather .s{font-size:12px;opacity:.9}
+.w.clock{display:grid;place-items:center}
+.w.clock svg{width:100px;height:100px}
+
+/* 文件夹样式：完全正方形圆角 + 毛玻璃，3×3 迷你图标（仿 iPhone 文件夹） */
+.app .ic.folder-ic{
+  width:var(--icon)!important;height:var(--icon)!important;aspect-ratio:1/1;
+  padding:8px!important;border-radius:var(--radius)!important;
+  background:rgba(228,228,234,.55)!important;
+  backdrop-filter:blur(22px) saturate(180%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(180%)!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,1fr);
+  grid-template-rows:repeat(3,1fr);
+  gap:3px;
+  place-items:stretch!important;
+}
+.folder-mini{background:#D9D9D9;border-radius:3px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06);background-size:cover;background-position:center}
+.folder-mini.empty{background:transparent;box-shadow:none}
+.folder-title.title-wide{left:0;right:0}
+.folder-title-input{display:block;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:none;background:rgba(246,246,250,.62);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);color:#fff;font-size:17px;font-weight:600;font-family:inherit;text-align:center;outline:none;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.folder-title-input::placeholder{color:rgba(255,255,255,.7)}
+.folder-page .minus{display:flex}
+.folder-app .minus{display:none!important;z-index:9}
+.app.folder-app .ic.folder-ic{position:relative;z-index:1}
+.app.folder-app .minus{z-index:20;transform:translateZ(0)}
+.folder-page .app.fdrop .ic{box-shadow:0 0 0 1.5px #444444!important;filter:brightness(1.04)}
+
+.dots{position:absolute;bottom:139px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:5;
+  transition:opacity .25s ease, transform .25s ease}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.2);transition:.2s}
+.dots i.on{background:rgba(0,0,0,.7)}
+.dots.search-mode{opacity:0;pointer-events:none;transform:translateY(6px)}
+
+/* 搜索栏：毛玻璃圆角按钮 */
+.search-bar{
+  position:absolute;bottom:126px;left:50%;
+  transform:translateX(-50%) scale(.92);
+  height:32px;padding:0 10px;border-radius:16px;
+  background:rgba(235,235,240,.78);
+  backdrop-filter:blur(28px) saturate(180%);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);
+  border:.5px solid rgba(255,255,255,.55);
+  display:flex;align-items:center;gap:4px;
+  color:#666;font-size:10.5px;font-weight:500;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s ease, transform .3s ease;
+  z-index:5;cursor:pointer;letter-spacing:.1px;
+}
+.search-bar.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
+.search-bar svg{width:11px;height:11px;flex:none}
+
+.dock{position:absolute;left:15px;right:15px;bottom:16px;height:82px;border-radius:30px;background:rgba(235,235,240,.55);
+  backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:.5px solid rgba(255,255,255,.5);
+  display:flex;justify-content:center;align-items:center;gap:12px;padding:0 8px;z-index:10}
+.dock .app{height:auto}.dock .app span{display:none}
+
+.opening{position:absolute;z-index:40;background:#f2f2f7;border-radius:14px;display:none;place-items:center;
+  transition:all .35s cubic-bezier(.3,.8,.3,1);overflow:hidden}
+.opening.show{display:grid}
+.opening .name{font-size:22px;font-weight:600;color:#111;opacity:0;transition:opacity .2s .15s}
+.opening.full .name{opacity:1}
+
+/* ===== 编辑模式 ===== */
+@keyframes jiggle{
+  0%,100%{transform:rotate(-2.4deg)}
+  50%{transform:rotate(2.4deg)}
+}
+.editing .app .ic,
+.editing .widget .w{
+  animation:jiggle .26s infinite ease-in-out;
+}
+
+/* 拖拽状态 */
+.drag-source{opacity:.35!important}
+.drop-target .ic, .drop-target .w{
+  box-shadow:0 0 0 1.5px #444444!important;
+  filter:brightness(1.04);
+}
+/* 拖动小组件时的磁贴落点预览（非图标描边，不是生成文件夹） */
+.widget-drop-preview{position:absolute;z-index:45;border-radius:28px;background:rgba(90,150,240,.14);box-shadow:inset 0 0 0 2px rgba(70,130,220,.5);pointer-events:none;display:none;transition:left .08s linear,top .08s linear,width .08s linear,height .08s linear}
+
+/* 减号删除按钮 */
+.minus{
+  position:absolute;top:-3px;left:-3px;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(245,245,250,.7);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid rgba(0,0,0,.06);
+  display:none;align-items:center;justify-content:center;
+  z-index:6;cursor:pointer;
+}
+.editing .minus{display:flex}
+
+/* 编辑/完成按钮 */
+.edit-btn{
+  position:absolute;top:calc(5px + var(--st,0px));left:20px;
+  height:31px;padding:1px 12px;border-radius:15.5px;
+  background:rgba(255,255,255,.84);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid rgba(0,0,0,.05);
+  box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
+  color:#111;font-size:13px;font-weight:600;
+  display:none;align-items:center;
+  z-index:32;cursor:pointer;letter-spacing:-.1px;
+}
+.editing .edit-btn{display:flex}
+
+.done-btn{
+  position:absolute;top:calc(5px + var(--st,0px));right:20px;
+  height:31px;padding:1px 12px;border-radius:15.5px;
+  background:rgba(255,255,255,.84);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:.5px solid rgba(0,0,0,.05);
+  box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
+  color:#111;font-size:13px;font-weight:600;
+  display:none;align-items:center;
+  z-index:32;cursor:pointer;letter-spacing:-.1px;
+}
+.editing .done-btn{display:flex}
+
+/* 编辑菜单 */
+.edit-menu{
+  position:absolute;top:calc(40px + var(--st,0px));left:20px;
+  min-width:148px;border-radius:14px;
+  background:rgba(250,250,252,.6);
+  backdrop-filter:blur(30px) saturate(180%);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  border:.5px solid rgba(255,255,255,.5);
+  box-shadow:0 10px 30px rgba(0,0,0,.16);
+  padding:5px;display:none;z-index:32;overflow:hidden;
+}
+.edit-menu.show{display:block}
+.edit-menu .mi{
+  padding:6px 12px;border-radius:10px;
+  font-size:14px;color:#111;cursor:pointer;white-space:nowrap;
+}
+.edit-menu .mi + .mi{margin-top:1px}
+.edit-menu .mi:active{background:rgba(0,0,0,.06)}
+
+
+
+/* 文件夹打开面板 */
+.folder-overlay{
+  position:absolute;inset:0;z-index:50;
+  background:rgba(0,0,0,0);
+  backdrop-filter:blur(0px);
+  -webkit-backdrop-filter:blur(0px);
+  display:flex;align-items:center;justify-content:center;
+  padding:22px;
+  transition:background .34s ease, backdrop-filter .42s ease, -webkit-backdrop-filter .42s ease;
+}
+.folder-overlay.open{
+  background:rgba(0,0,0,.30);
+  backdrop-filter:blur(20px) saturate(140%);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+}
+.folder-wrap{position:relative;width:min(262px,100%)}
+.folder-panel{
+  width:100%;aspect-ratio:262 / 288;
+  background:rgba(246,246,250,.62);
+  border-radius:32px;padding:18px 10px 9px;
+  backdrop-filter:blur(34px) saturate(180%);
+  -webkit-backdrop-filter:blur(34px) saturate(180%);
+  border:.5px solid rgba(255,255,255,.6);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:scale(.16);
+  opacity:0;
+  transition:transform .5s cubic-bezier(.17,.88,.28,1.14), opacity .3s ease;
+  will-change:transform,opacity;
+}
+.folder-overlay.open .folder-panel{transform:scale(1);opacity:1}
+.folder-title{
+  position:absolute;left:6px;bottom:100%;margin-bottom:12px;
+  font-size:20px;font-weight:600;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+  white-space:nowrap;letter-spacing:.2px;
+  opacity:0;transform:translateY(6px);
+  transition:opacity .3s ease .06s, transform .3s ease .06s;
+}
+.folder-overlay.open .folder-title{opacity:1;transform:none}
+.folder-viewport{flex:1;overflow:hidden;position:relative}
+.folder-pages{display:flex;height:100%;width:100%;transition:transform .34s cubic-bezier(.3,.8,.3,1);will-change:transform}
+.folder-page{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:auto;gap:9px 4px;justify-items:center;align-content:center;padding-top:6px}
+.folder-page.top{align-content:start}
+.folder-page .app{width:auto;height:auto;gap:3px}
+.folder-page .app .ic{width:60px;height:60px;border-radius:11px}
+.folder-page .app span{font-size:9.5px;line-height:12px;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.folder-dots{display:flex;justify-content:center;gap:7px;margin-top:8px;flex:none;height:7px}
+.folder-dots:empty{display:none}
+.folder-dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.22);transition:.2s}
+.folder-dots i.on{background:rgba(0,0,0,.6)}
+/* ===== 自定义抽屉（底部滑出） ===== */
+.custom-drawer{position:absolute;inset:0;z-index:58;background:rgba(0,0,0,0);display:flex;align-items:flex-end;opacity:0;transition:opacity .3s ease, background .3s ease;touch-action:pan-y}
+.custom-drawer.open{opacity:1;background:rgba(0,0,0,.3)}
+.custom-sheet{width:100%;max-height:88%;background:#ffffff;border-radius:24px 24px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.9,.3,1);box-shadow:0 -10px 40px rgba(0,0,0,.18);touch-action:pan-y}
+.custom-drawer.open .custom-sheet{transform:translateY(0)}
+.custom-grab{padding:10px 0 6px;display:flex;justify-content:center;cursor:grab;touch-action:none;flex:none}
+.custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
+.custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+.custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
+.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
+.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
+.custom-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;justify-items:center}
+.custom-cell{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;cursor:pointer}
+.custom-cell-ic{width:50px;height:50px;border-radius:13px;background:#D9D9D9;background-size:cover;background-position:center;position:relative}
+.custom-cell.sel .custom-cell-ic{box-shadow:0 0 0 2px #454545,0 0 0 4px #fff}
+.custom-cell-name{background:#fff;border-radius:6px;padding:1px 5px;font-size:10px;color:#333;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:15px}
+.custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
+.edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
+.edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:10px;text-align:center;padding:3px 0}
+.edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:16px;color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
+.edit-btns{display:flex;gap:10px;width:100%;margin-top:12px}
+.edit-btns button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
+.edit-btn-apply{background:#454545;color:#fff}
+.edit-btn-preset{background:#fff;color:#454545}
+.edit-btns button:active{filter:brightness(.94)}
+.edit-empty{color:#8a8f98;font-size:13px;padding:24px 0;text-align:center}
+.edit-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.78);color:#fff;font-size:12px;padding:6px 14px;border-radius:20px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+.edit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 上传封面的内置弹窗 */
+.cover-modal{position:absolute;inset:0;z-index:70;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .26s ease}
+.cover-modal.show{opacity:1}
+.cover-dialog{width:min(332px,100%);background:#fff;border-radius:26px;padding:6px 0 20px;box-shadow:0 24px 60px rgba(0,0,0,.28);overflow:hidden;transform:scale(.92);opacity:0;transition:transform .32s cubic-bezier(.2,.9,.3,1.25),opacity .24s ease}
+.cover-modal.show .cover-dialog{transform:scale(1);opacity:1}
+.cm-head{display:flex;align-items:center;padding:16px 18px 12px}
+.cm-tabs{display:flex;gap:24px;flex:1}
+.cm-tab{background:none;border:none;padding:2px 0 8px;font-size:14px;color:#9aa0a6;font-family:inherit;cursor:pointer;position:relative;font-weight:500;transition:color .2s}
+.cm-tab.active{color:#454545;font-weight:600}
+.cm-tab.active::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:#454545;border-radius:2px}
+.cm-cancel{background:none;border:none;color:#9aa0a6;font-size:14px;font-family:inherit;cursor:pointer;padding:4px 2px;margin-left:10px;transition:color .2s}
+.cm-cancel:hover{color:#6b7280}
+.cm-panel{padding:6px 18px 0}
+.cm-drop{height:142px;border:1.5px dashed #d6dae1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9aa0a6;font-size:13px;line-height:1.7;cursor:pointer;transition:border-color .2s,background .2s,color .2s;background:#fbfcfd}
+.cm-drop.over{border-color:#454545;background:#f4f5f7;color:#454545}
+.cm-drop .cm-drop-ic{margin-bottom:8px;opacity:.8}
+.cm-url{width:100%;box-sizing:border-box;border:1px solid #e6e8eb;background:#f7f8fa;border-radius:14px;padding:13px 16px;font-size:16px;color:#111;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
+.cm-url:focus{border-color:#454545;background:#fff}
+.cm-url-confirm{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:13px 0;border:none;border-radius:14px;background:#111;color:#fff;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;text-align:center}
+.cm-url-confirm:active{filter:brightness(1.1)}
+/* 长按图标的聚焦菜单 */
+.ctx-layer{position:absolute;inset:0;z-index:66;background:rgba(0,0,0,0);transition:background .2s ease}
+.ctx-layer.show{background:rgba(0,0,0,.42)}
+.ctx-focus{position:absolute;z-index:2;pointer-events:none;transform:scale(1.06);transform-origin:center;filter:drop-shadow(0 10px 22px rgba(0,0,0,.32));opacity:0;transition:opacity .18s ease}
+.ctx-layer.show .ctx-focus{opacity:1}
+.ctx-focus .ic{width:100%;height:100%;background:#D9D9D9;border-radius:var(--radius);background-size:cover;background-position:center}
+.ctx-menu{position:absolute;z-index:3;min-width:158px;background:rgba(252,252,253,.84);backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);border:.5px solid rgba(255,255,255,.5);border-radius:16px;padding:5px;box-shadow:0 18px 44px rgba(0,0,0,.24);opacity:0;transform:scale(.9);transform-origin:top left;transition:opacity .16s ease, transform .2s cubic-bezier(.2,.9,.3,1.3)}
+.ctx-layer.show .ctx-menu{opacity:1;transform:scale(1)}
+.ctx-item{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;padding:9px 11px;border-radius:10px;font-size:13px;color:#111;font-family:inherit;cursor:pointer;white-space:nowrap}
+.ctx-item svg{width:16px;height:16px;flex:none;color:#555}
+.ctx-item .iconfont{font-size:16px;line-height:1;display:inline-block;font-style:normal;color:#555}
+.ctx-item.ctx-danger .iconfont{color:#FF3B30}
+.ctx-item.ctx-danger{color:#FF3B30}
+.ctx-item.ctx-danger svg{color:#FF3B30}
+.ctx-item:active{background:rgba(0,0,0,.06)}
+.ctx-div{height:1px;background:rgba(0,0,0,.09);margin:2px 8px}
+/* iconfont 尺寸适配 */
+.iconfont{line-height:1;vertical-align:middle;font-style:normal}
+.ctx-item .iconfont{font-size:17px}
+.wl-tool .iconfont{font-size:19px}
+.preset-btn .iconfont{font-size:12px}
+.preset-item-actions .iconfont{font-size:18px}
+.wl-add .iconfont{font-size:11px;line-height:1}
+.wp-c-photo .iconfont{font-size:22px}
+/* ===== 编辑墙纸 ===== */
+.wp-editor{position:absolute;inset:0;z-index:67;background:#fff;opacity:0;transition:opacity .26s ease}
+.wp-editor.show{opacity:1}
+.wp-btn{position:absolute;top:calc(5px + var(--st,0px));height:31px;padding:1px 12px;border-radius:15.5px;background:rgba(255,255,255,.84);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 2px 10px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);color:#111;font-size:13px;font-weight:600;display:flex;align-items:center;z-index:3;cursor:pointer;letter-spacing:-.1px}
+.wp-btn:active{filter:brightness(.96)}
+.wp-cancel{left:20px}
+.wp-done{right:20px}
+.wp-preview{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(1.32);width:300px;height:650px;border-radius:36px;overflow:hidden;background:#fff;box-shadow:0 20px 55px rgba(0,0,0,.20),0 0 0 .5px rgba(0,0,0,.06);opacity:0;transform-origin:center center;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .4s ease;will-change:transform}
+.wp-editor.show .wp-preview{transform:translateX(-50%) scale(1);opacity:1}
+.wp-preview-inner{position:absolute;top:0;left:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
+.wp-options{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:space-around;padding:0 26px;z-index:3}
+.wp-opt{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:none;font-family:inherit;cursor:pointer;padding:0}
+.wp-opt-c{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.10);transition:transform .12s ease}
+.wp-opt:active .wp-opt-c{transform:scale(.94)}
+.wp-opt span{font-size:11px;color:#3a3a3c;font-weight:500}
+.wp-c-color{background:#5B6271}
+.wp-c-grad{background:linear-gradient(135deg,#333333,#5c5c5c)}
+.wp-c-photo{background:#e9edf3;color:#8a96a8}
+.wp-c-photo svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.wp-opt-c.sel{transform:scale(.82);box-shadow:0 0 0 4px #fff,0 0 0 6.5px #454545}
+.wp-c-blur{background:#fff;color:#4a4f57}
+.wp-c-blur svg{width:22px;height:22px}
+.wallpaper{transition:filter .3s ease, transform .3s ease}
+.wallpaper.wp-blurred{filter:blur(16px);transform:scale(1.15)}
+/* 墙纸设置面板 */
+.wp-panel{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.16);transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1);z-index:6;padding-bottom:16px}
+.wp-panel.show{transform:translateY(0)}
+.wp-panel-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 8px}
+.wp-panel-title{font-size:16px;font-weight:600;color:#111}
+.wp-panel-done{background:none;border:none;color:#454545;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;padding:4px 2px}
+.wp-panel-body{padding:4px 20px 6px}
+.wp-swatch-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 10px;padding:6px 0 14px}
+.wp-swatch{width:100%;aspect-ratio:1/1;border-radius:50%;border:none;cursor:pointer;padding:0;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.wp-swatch.sel{box-shadow:0 0 0 2px #454545,0 0 0 4px #fff}
+.wp-color-row{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 4px;border-top:.5px solid rgba(0,0,0,.08);margin-top:2px}
+.wp-color-row span{font-size:14px;color:#333}
+.wp-color-row input[type=color]{width:44px;height:44px;border:none;background:none;padding:0;border-radius:50%;overflow:hidden;cursor:pointer}
+.wp-grad-stops{display:flex;flex-wrap:wrap;gap:12px;padding:10px 0 10px;align-items:center}
+.wp-grad-stop{position:relative;width:56px;height:56px}
+.wp-grad-stop input[type=color]{width:56px;height:56px;border:none;background:none;padding:0;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.wp-grad-del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#eee;border:none;color:#555;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.wp-grad-add{height:56px;padding:0 16px;border-radius:14px;border:1.5px dashed #c7ccd3;background:#fafbfc;color:#666;font-size:13px;font-family:inherit;cursor:pointer}
+/* ===== 小组件库抽屉（添加小组件） ===== */
+.custom-sheet.wl-sheet{background:#F2F2F7;overflow:hidden;height:83.5%;max-height:83.5%;min-height:83.5%}
+.wl-sheet .custom-grab{padding:9px 0 3px}
+.wl-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:28px;scrollbar-width:none;-ms-overflow-style:none;background:#F2F2F7}
+.wl-body::-webkit-scrollbar{display:none;width:0;height:0}
+.wl-head{flex:none;background:#F2F2F7;position:relative;z-index:6}
+.wl-top{display:flex;align-items:center;gap:8px;padding:9px 16px 12px;background:#F2F2F7}
+.wl-search{flex:1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:13px;background:rgba(118,118,128,.14);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.5);min-width:0}
+.wl-search input{flex:1;min-width:0;border:none;background:none;outline:none;font-size:14px;color:#111;font-family:inherit;padding:0;line-height:1.2}
+.wl-search input::placeholder{color:#8a8f98}
+.wl-search svg{width:17px;height:17px;flex:none;color:#8a8f98}
+.wl-tools{display:flex;gap:7px;flex:none}
+.wl-tool{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(118,118,128,.14);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.5);color:#4a4f57;cursor:pointer}
+.wl-tool:active{filter:brightness(.94)}
+.wl-tool svg{width:19px;height:19px}
+.wl-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;padding:2px 20px 10px}
+.wl-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
+.wl-card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:0 16px;height:116px;box-shadow:none;border:none}
+.wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
+.wl-preview{border-radius:12px;overflow:hidden;position:relative;border:.5px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.wl-info{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:15px 0 14px}
+.wl-name{font-size:12px;font-weight:600;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-ratio{font-size:10px;color:#a6abb3;margin-top:3px;letter-spacing:.2px}
+.wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 9.5px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:9.5px;line-height:1;font-weight:600;font-family:inherit;cursor:pointer}
+.wl-add svg{width:9.5px;height:9.5px}
+.wl-add:active{filter:brightness(.95)}
+.wl-empty{color:#9aa0a8;font-size:13px;text-align:center;padding:30px 0}
+/* ===== 桌面预设抽屉 ===== */
+.preset-sheet{background:#F2F2F7;height:65%;max-height:65%;min-height:65%;overflow:hidden}
+.preset-sheet .custom-grab{padding-bottom:0}
+.preset-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:11px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
+.preset-body{padding:0 16px 22px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;min-height:0}
+.preset-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:13px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}
+.preset-btn svg{width:12px;height:12px;flex:none}
+.preset-btn:active{filter:brightness(1.12)}
+.preset-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;margin-top:4px;text-align:left}
+.preset-card{background:#fff;border-radius:16px;padding:12px 12px 0}
+.preset-row{display:flex;align-items:center;gap:10px}
+.preset-input{flex:1;min-width:0;height:44px;border:1px solid #E2E4E8;background:#fff;border-radius:12px;padding:0 14px;font-size:13px;color:#111;font-family:inherit;outline:none;box-sizing:border-box}
+.preset-input::placeholder{color:#9aa0a8}
+.preset-input:focus{border-color:#C7CBD2}
+.preset-plus{flex:none;width:44px;height:44px;border-radius:12px;border:none;background:#F2F2F7;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.preset-plus svg{width:20px;height:20px}
+.preset-plus:active{filter:brightness(.95)}
+.preset-plus .iconfont{font-size:20px}
+.preset-item-thumb{width:36px;height:36px;border-radius:9px;background:#D9D9D9;background-size:cover;background-position:center;flex:none}
+.preset-list{margin-top:12px;border-top:1px solid #EEF0F2}
+.preset-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px}
+.preset-item + .preset-item{border-top:1px solid #EEF0F2}
+.preset-item-name{flex:1;min-width:0;font-size:14px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preset-item-actions{display:flex;gap:16px;flex:none}
+.preset-item-actions button{background:none;border:none;padding:0;color:#5E5E61;cursor:pointer;display:flex;align-items:center}
+.preset-item-actions button svg{width:18px;height:18px}
+.preset-item-actions .iconfont{line-height:1;display:inline-block;font-style:normal}
+/* 不同图标字体本身大小不一，按图标分别调大小，使视觉观感一致 */
+.preset-item-actions .icon-baocun1{font-size:17px}
+.preset-item-actions .icon-shanchu{font-size:19px}
+.preset-item-actions button:active{opacity:.55}
+.preset-list-empty{padding:12px 2px;text-align:center;color:#9aa0a8;font-size:13px}
+.preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:14.5px 14px}
+.preset-toggle-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.preset-toggle-title{font-size:12px;font-weight:600;color:#111;line-height:1.25}
+.preset-toggle-desc{font-size:8px;color:#9aa0a8;margin-top:0;line-height:1.3}
+.ios-switch{position:relative;display:inline-flex;flex:none;cursor:pointer;align-self:center}
+.ios-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
+.ios-switch-track{position:relative;width:51px;height:31px;border-radius:16px;background:#E9E9EA;transition:background .25s ease;display:block}
+.ios-switch-track::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.4,0,.2,1)}
+.ios-switch input:checked + .ios-switch-track{background:#34C759}
+.ios-switch input:checked + .ios-switch-track::after{transform:translateX(20px)}
+/* 预览小图 */
+.pv{width:100%;height:100%;display:flex;flex-direction:column;box-sizing:border-box;color:#111;font-family:inherit}
+.pv-weather{background:linear-gradient(160deg,#5aa0e6,#2f5fa8);color:#fff;padding:7px 8px;justify-content:space-between}
+.pv-weather .t{font-size:8px;opacity:.9}
+.pv-weather .b{font-size:20px;font-weight:300;line-height:1;margin-top:2px}
+.pv-clock{background:#fff;display:grid;place-items:center}
+.pv-clock svg{width:66%;height:66%}
+.pv-cal{background:#fff;align-items:center;justify-content:center;gap:1px}
+.pv-cal .dow{font-size:9px;color:#ff3b30;font-weight:700}
+.pv-cal .day{font-size:22px;font-weight:300;line-height:1}
+.pv-photos{background:conic-gradient(from 210deg,#ffd60a,#ff9f0a,#ff375f,#bf5af2,#5e5ce6,#32d74b,#ffd60a);align-items:center;justify-content:center}
+.pv-photos svg{width:46%;height:46%;color:#fff;opacity:.95}
+.pv-batt{background:#fff;padding:8px 9px;justify-content:center;gap:6px}
+.pv-batt .pct{font-size:13px;font-weight:600}
+.pv-batt .bar{height:7px;border-radius:4px;background:#e6e8eb;overflow:hidden}
+.pv-batt .bar i{display:block;height:100%;background:#34c759;border-radius:4px}
+.pv-rem{background:#fff;padding:8px 9px;gap:5px;justify-content:center}
+.pv-rem .row{display:flex;align-items:center;gap:5px;font-size:8px;color:#444}
+.pv-rem .ck{width:7px;height:7px;border-radius:50%;border:1.2px solid #c7ccd3;flex:none}
+.pv-rem .ck.on{background:#34c759;border-color:#34c759}
+.pv-notes{background:#fff8dc;padding:8px 9px;gap:5px;justify-content:center}
+.pv-notes .ln{height:2.5px;border-radius:2px;background:#e3d9a8}
+.pv-fitness{background:#fff;display:grid;place-items:center}
+.pv-fitness svg{width:62%;height:62%}
+.pv-map{background:linear-gradient(160deg,#dff0d8,#b7e1bd);display:grid;place-items:center}
+.pv-map svg{width:46%;height:46%;color:#2eae54}
+/* 放到主屏后的通用小组件 */
+.w.cal{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.w.cal .dow{font-size:13px;color:#ff3b30;font-weight:700}
+.w.cal .day{font-size:46px;font-weight:300;line-height:1}
+.w.photos{background:conic-gradient(from 210deg,#ffd60a,#ff9f0a,#ff375f,#bf5af2,#5e5ce6,#32d74b,#ffd60a);display:grid;place-items:center}
+.w.photos svg{width:46%;height:46%;color:#fff;opacity:.95}
+.w.batt{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px}
+.w.batt .pct{font-size:32px;font-weight:600}
+.w.batt .bar{height:12px;border-radius:6px;background:#e6e8eb;overflow:hidden}
+.w.batt .bar i{display:block;height:100%;background:#34c759;border-radius:6px}
+.w.rem{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:18px}
+.w.rem .row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#333}
+.w.rem .ck{width:13px;height:13px;border-radius:50%;border:1.5px solid #c7ccd3;flex:none}
+.w.rem .ck.on{background:#34c759;border-color:#34c759}
+.w.notes{background:#fff8dc;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px}
+.w.notes .ln{height:5px;border-radius:3px;background:#e6dbb0}
+.w.fit{background:#fff;display:grid;place-items:center}
+.w.fit svg{width:70%;height:70%}
+.w.map{background:linear-gradient(160deg,#dff0d8,#b7e1bd);display:grid;place-items:center}
+.w.map svg{width:44%;height:44%;color:#2eae54}
+
+/* ===== 暗黑模式（真正的深色主题） ===== */
+html.dark, html.dark body{background:#000}
+html.dark .phone{background:#000}
+/* 通用抽屉 / 面板 */
+html.dark .custom-sheet{background:#1C1C1E}
+html.dark .custom-grabber{background:#48484A}
+html.dark .custom-sec{background:#2C2C2E}
+html.dark .custom-sec-title{color:#fff}
+html.dark .custom-sec-sub{color:#8E8E93}
+html.dark .custom-cell-name{background:#3A3A3C;color:#fff}
+html.dark .edit-name{background:#2C2C2E;color:#fff}
+html.dark .edit-btn-preset{background:#2C2C2E;color:#fff}
+html.dark .edit-empty{color:#8E8E93}
+/* 小组件库 */
+html.dark .custom-sheet.wl-sheet,
+html.dark .wl-body,
+html.dark .wl-head,
+html.dark .wl-top{background:#000}
+html.dark .wl-search input{color:#fff}
+html.dark .wl-search input::placeholder{color:#8E8E93}
+html.dark .wl-search svg{color:#8E8E93}
+html.dark .wl-tool{color:#c7c7cc}
+html.dark .wl-sec-label{color:#8E8E93}
+html.dark .wl-card{background:#1C1C1E}
+html.dark .wl-name{color:#fff}
+html.dark .wl-ratio{color:#8E8E93}
+html.dark .wl-empty{color:#8E8E93}
+/* 桌面预设 */
+html.dark .preset-sheet{background:#000}
+html.dark .preset-titlebar{background:#000;color:#8E8E93}
+html.dark .preset-btn{background:#fff;color:#111}
+html.dark .preset-sec-label{color:#8E8E93}
+html.dark .preset-card{background:#1C1C1E}
+html.dark .preset-input{background:#2C2C2E;border-color:#3A3A3C;color:#fff}
+html.dark .preset-input::placeholder{color:#8E8E93}
+html.dark .preset-input:focus{border-color:#5A5A5E}
+html.dark .preset-plus{background:#2C2C2E;color:#fff}
+html.dark .preset-list{border-top-color:#38383A}
+html.dark .preset-item + .preset-item{border-top-color:#38383A}
+html.dark .preset-item-name{color:#fff}
+html.dark .preset-item-actions button{color:#8E8E93}
+html.dark .preset-list-empty{color:#8E8E93}
+html.dark .preset-toggle{background:#1C1C1E}
+html.dark .preset-toggle-title{color:#fff}
+html.dark .preset-toggle-desc{color:#8E8E93}
+html.dark .ios-switch-track{background:#39393D}
+/* 长按菜单 */
+html.dark .ctx-menu{background:rgba(44,44,46,.86);border-color:rgba(255,255,255,.1)}
+html.dark .ctx-item{color:#fff}
+html.dark .ctx-item svg,
+html.dark .ctx-item .iconfont{color:#c7c7cc}
+html.dark .ctx-item:active{background:rgba(255,255,255,.08)}
+html.dark .ctx-div{background:rgba(255,255,255,.12)}
+/* 编辑菜单 */
+html.dark .edit-menu{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.1)}
+html.dark .edit-menu .mi{color:#fff}
+html.dark .edit-menu .mi:active{background:rgba(255,255,255,.08)}
+/* 顶部按钮 / 搜索栏 / Dock */
+html.dark .edit-btn,
+html.dark .done-btn,
+html.dark .wp-btn{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#fff}
+html.dark .search-bar{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12);color:#c7c7cc}
+html.dark .search-bar svg{stroke:#c7c7cc}
+html.dark .dock{background:rgba(30,30,32,.45);border-color:rgba(255,255,255,.1)}
+/* 文件夹 */
+html.dark .folder-panel{background:rgba(40,40,44,.58);border-color:rgba(255,255,255,.12)}
+html.dark .folder-title-input{background:rgba(40,40,44,.58);color:#fff}
+html.dark .folder-page .app span{color:#fff}
+html.dark .folder-dots i{background:rgba(255,255,255,.32)}
+html.dark .folder-dots i.on{background:rgba(255,255,255,.72)}
+/* 打开动画 */
+html.dark .opening{background:#1C1C1E}
+html.dark .opening .name{color:#fff}
+/* 墙纸编辑器 */
+html.dark .wp-editor{background:#000}
+html.dark .wp-opt span{color:#d1d1d6}
+html.dark .wp-panel{background:#1C1C1E}
+html.dark .wp-panel-title{color:#fff}
+html.dark .wp-panel-done{color:#fff}
+html.dark .wp-color-row{border-top-color:rgba(255,255,255,.1)}
+html.dark .wp-color-row span{color:#fff}
+html.dark .wp-grad-add{background:#2C2C2E;border-color:#48484A;color:#c7c7cc}
+html.dark .wp-grad-del{background:#3A3A3C;color:#c7c7cc}
+/* 封面上传弹窗 */
+html.dark .cover-dialog{background:#1C1C1E}
+html.dark .cm-tab{color:#8E8E93}
+html.dark .cm-tab.active{color:#fff}
+html.dark .cm-tab.active::after{background:#fff}
+html.dark .cm-cancel{color:#8E8E93}
+html.dark .cm-drop{background:#2C2C2E;border-color:#48484A;color:#8E8E93}
+html.dark .cm-drop.over{border-color:#fff;background:#3A3A3C;color:#fff}
+html.dark .cm-url{background:#2C2C2E;border-color:#3A3A3C;color:#fff}
+html.dark .cm-url:focus{background:#3A3A3C;border-color:#fff}
+html.dark .cm-url-confirm{background:#fff;color:#111}
+/* 主屏小组件 */
+html.dark .w{background:#1C1C1E;color:#fff}
+html.dark .w.cal,html.dark .w.batt,html.dark .w.rem,html.dark .w.fit{background:#1C1C1E}
+html.dark .w.notes{background:#2C2C2E}
+html.dark .w.batt .bar{background:#3A3A3C}
+html.dark .w.rem .row{color:#fff}
+html.dark .w.rem .ck{border-color:#5A5A5E}
+html.dark .w.notes .ln{background:#4a4a3f}
+/* 小组件库预览 */
+html.dark .pv-clock,html.dark .pv-cal,html.dark .pv-batt,html.dark .pv-rem,html.dark .pv-fitness{background:#1C1C1E}
+html.dark .pv-cal .day,html.dark .pv-batt .pct{color:#fff}
+html.dark .pv-batt .bar{background:#3A3A3C}
+html.dark .pv-rem .row{color:#e5e5ea}
+html.dark .pv-rem .ck{border-color:#5A5A5E}
+html.dark .pv-notes{background:#2C2C2E}
+html.dark .pv-notes .ln{background:#4a4a3f}
+
+</style>
+</head>
+<body>
+<script>(function(){var b='https:'+'//'+'fontsapi.'+'zeoseven'+'.com/bb/';var f=[['bold','700'],['light','300'],['main','400']];var css='';for(var i=0;i<f.length;i++){css+='@font-face{font-family:"ZSFT-bb";src:url("'+b+f[i][0]+'.woff2") format("woff2");font-style:normal;font-weight:'+f[i][1]+';font-display:swap;}';}var u='https:'+'//'+'img.baibai.cv'+'/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';css+='@font-face{font-family:"SiteFont";src:url("'+u+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https:'+'//'+'at.ali'+'cdn.com'+'/t/c/font_5256519_bmzauxia9ll.css';document.head.appendChild(lk);})();</script>
+<div id="vpbg"></div>
+<div class="stage" id="stage"><div class="phone" id="phone">
+  <div class="wallpaper"></div>
+  <div class="pages" id="pages"><div class="page"><div class="grid" style="grid-template-rows:repeat(6,77px)"><div class="widget" style="grid-column:1 / span 2;grid-row:1 / span 2"><div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div><span class="wl">ovo</span></div><div class="widget" style="grid-column:3 / span 2;grid-row:1 / span 2"><div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><line x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round"/><line x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#ff9500"/></svg></div><span class="wl">uxu</span></div><div class="app" style="grid-column:1 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>相机</span></div><div class="app" style="grid-column:2 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>照片</span></div><div class="app" style="grid-column:3 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>日历</span></div><div class="app" style="grid-column:4 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>时钟</span></div><div class="app" style="grid-column:1 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>地图</span></div><div class="app" style="grid-column:2 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>备忘录</span></div><div class="app" style="grid-column:3 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>提醒事项</span></div><div class="app" style="grid-column:4 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>App Store</span></div><div class="app" style="grid-column:1 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>设置</span></div><div class="app" style="grid-column:2 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>天气</span></div><div class="app" style="grid-column:3 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>文件</span></div><div class="app" style="grid-column:4 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>健康</span></div><div class="app" style="grid-column:1 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>钱包</span></div><div class="app" style="grid-column:2 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>计算器</span></div><div class="app" style="grid-column:3 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>微信</span></div><div class="app" style="grid-column:4 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>哔哩哔哩</span></div></div></div></div>
+  <div class="dots" id="dots"><i class="on"></i><i class=""></i></div>
+  <div class="search-bar" id="searchBar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/>
+    </svg>
+    <span>搜索</span>
+  </div>
+  <div class="dock" id="dock"><div class="app"><div class="ic"></div></div><div class="app"><div class="ic"></div></div><div class="app"><div class="ic"></div></div><div class="app"><div class="ic"></div></div></div>
+
+  <div class="edit-btn" id="editBtn">编辑</div>
+  <div class="edit-menu" id="editMenu">
+    <div class="mi">添加小组件</div>
+    <div class="mi">自定义</div>
+    <div class="mi">预设</div>
+    <div class="mi">编辑墙纸</div>
+    <div class="mi">编辑页面</div>
+  </div>
+  <div class="done-btn" id="doneBtn">完成</div>
+
+  <div class="opening" id="opening"><div class="name" id="openName"></div></div>
+</div></div>
+
+<script>
+/* ==================== 配置区 ==================== */
+const CONFIG = {
+  wallpaper: "",
+  wallBg: "#ffffff",
+  wallImg: "",
+  wallBlur: false,
+  iconSize: 58,
+  iconRadius: 14,
+  dock: [
+    {name:"电话", icon:"phone"},
+    {name:"Safari", icon:"compass"},
+    {name:"信息", icon:"message"},
+    {name:"音乐", icon:"music"},
+  ],
+  items: [
+    {widget:"weather", size:"half", label:"ovo"},
+    {widget:"clock", size:"half", label:"uxu"},
+    {name:"相机", icon:"camera"},
+    {name:"照片", icon:"image"},
+    {name:"日历", icon:"calendar"},
+    {name:"时钟", icon:"clock"},
+    {name:"地图", icon:"map"},
+    {name:"备忘录", icon:"note"},
+    {name:"提醒事项", icon:"check"},
+    {name:"App Store", icon:"bag"},
+    {name:"设置", icon:"sliders"},
+    {name:"天气", icon:"cloud"},
+    {name:"文件", icon:"folder"},
+    {name:"健康", icon:"heart"},
+    {name:"钱包", icon:"wallet"},
+    {name:"计算器", icon:"calc"},
+    {name:"微信", icon:"chat", url:""},
+    {name:"哔哩哔哩", icon:"tv", url:""},
+    {name:"Discord", icon:"game", url:""},
+    {name:"GitHub", icon:"code", url:""},
+    {name:"相册2", icon:"image"},
+    {name:"备忘2", icon:"note"},
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), phone = $('phone'), pagesEl = $('pages'), dots = $('dots');
+const editBtn = $('editBtn'), editMenu = $('editMenu'), doneBtn = $('doneBtn');
+const searchBar = $('searchBar');
+function applyShowWidgetNames(on){ document.documentElement.classList.toggle('hide-widget-names', !on); }
+function applyDarkTheme(on){
+  document.documentElement.classList.toggle('dark', !!on);
+  var mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute('content', on ? '#000000' : '#ffffff');
+  try{ if (typeof repaintWallpaper === 'function') repaintWallpaper(); }catch(_){}
+}
+document.documentElement.style.setProperty('--icon', CONFIG.iconSize + 'px');
+document.documentElement.style.setProperty('--radius', CONFIG.iconRadius + 'px');
+if (CONFIG.wallBg && CONFIG.wallBg !== '#ffffff') document.querySelector('.wallpaper').style.background = CONFIG.wallBg;
+
+/* 禁止复制 */
+['copy','cut','contextmenu','selectstart','dragstart'].forEach(ev =>
+  document.addEventListener(ev, e => e.preventDefault())
+);
+/* 禁止缩放：刘海/异形屏手机上避免双指缩放、双击放大（参照同类页面做法） */
+['gesturestart','gesturechange','gestureend'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); }, { passive:false });
+});
+document.addEventListener('dblclick', function(e){
+  if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault();
+}, { passive:false });
+
+/* 等比缩放：只按窗口(布局视口)计算；忽略键盘/visualViewport 变化，避免整站缩放与跳动 */
+let S = 1, SAFE_TOP = 0, SAFE_BOTTOM = 0;
+
+/* ===== 安全区探针：用 env(safe-area-inset-*) 读设备真实刘海/底部横条高度 ===== */
+var _safeProbe = null;
+function measureSafeInsets(){
+  try{
+    if (!_safeProbe){
+      _safeProbe = document.createElement('div');
+      _safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;'+
+        'padding-top:env(safe-area-inset-top);'+
+        'padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);';
+      document.body.appendChild(_safeProbe);
+    }
+    var cs = getComputedStyle(_safeProbe);
+    return {
+      top: parseFloat(cs.paddingTop) || 0,
+      bottom: 0,   /* 明确不使用底部安全区 */
+      left: parseFloat(cs.paddingLeft) || 0,
+      right: parseFloat(cs.paddingRight) || 0
+    };
+  }catch(_){ return { top:0, bottom:0, left:0, right:0 }; }
+}
+let PAD_LEFT = 22;   /* 当前左右内边距（fit 时更新，供拖拽坐标换算使用） */
+
+function fit(){
+  document.body.classList.add('app-lock');
+
+  /* 尺寸完全由 CSS 的 inset:0 决定（= 浏览器真实可视区），JS 不写任何 px，
+     避免“写高了被截断 / 写矮了底部空一条”。这里只【读】尺寸来算列数、图标大小。 */
+  phone.style.width = '';
+  phone.style.height = '';
+  phone.style.left = '';
+  phone.style.top = '';
+  phone.style.right = '';
+  phone.style.bottom = '';
+  phone.style.transform = 'none';
+  phone.style.transformOrigin = '0 0';
+
+  var vw = phone.clientWidth  || window.innerWidth  || 393;
+  var vh = phone.clientHeight || window.innerHeight || 852;
+
+  /* iOS 独立窗口(从主屏幕打开)偶发：布局视口比真实屏幕矮一截（≈状态栏高度 47px），
+     inset:0 只会铺满「少报的高度」，底部就露出一条白底、Dock 被顶上去。
+     检测到这种情况时，用 screen 的真实高度显式撑满。 */
+  try{
+    var _sa = (window.navigator.standalone === true) ||
+              (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (_sa && window.innerWidth < window.innerHeight){
+      var _full = Math.max(window.screen.height || 0, window.screen.width || 0);
+      var _gap = _full - vh;
+      if (_gap > 2 && _gap <= 80){
+        phone.style.bottom = 'auto';
+        phone.style.height = _full + 'px';
+        vh = _full;
+      }
+    }
+  }catch(_){}
+
+  /* 安全区：只用顶部避刘海，底部一律不用（SAFE_BOTTOM 恒 0） */
+  var ins = measureSafeInsets();
+  SAFE_TOP = Math.max(0, Math.round(ins.top || 0));
+  SAFE_BOTTOM = 0;
+
+  var pad = (vw < 520 ? 22 : (vw < 900 ? 30 : 38)) + Math.max(ins.left || 0, ins.right || 0);
+  PAD_LEFT = pad;
+
+  /* 列数按宽度自适应（手机 4 列，宽屏依次 5/6/7/8） */
+  var cols = vw < 520 ? 4 : (vw < 780 ? 5 : (vw < 1040 ? 6 : (vw < 1360 ? 7 : 8)));
+  var contentW = vw - pad * 2;
+
+  /* 图标尺寸：按列宽算，限制在 iOS 观感区间；剩余宽度由 grid 的 space-between 摊成列间距，
+     整行始终撑满，两侧不留白 */
+  var iconW = (contentW - GAP * (cols - 1)) / cols;
+  iconW = Math.max(40, Math.min(64, iconW));
+
+  /* ===== 竖向硬限位（关键） =====
+     翻页圆点：bottom 139，高 7 → 圆点顶端 = vh - 146
+     网格底部最多只能到「圆点顶端 - GRID_DOTS_GAP」
+     GRID_DOTS_GAP 是死数常量：不论屏幕多高多宽、图标多大，这段间距永远一样。 */
+  var DOTS_BOTTOM = 139;
+  var DOTS_H      = 7;
+  var GRID_DOTS_GAP = 48;   /* 最下一行（图标/小组件）到圆点的固定间距，已加大 */
+
+  var gridTop    = 24 + SAFE_TOP;
+  var dotsTop    = vh - DOTS_BOTTOM - DOTS_H;          /* = vh - 146 */
+  var gridMaxBottom = dotsTop - GRID_DOTS_GAP;          /* = vh - 194，硬上限 */
+  var availH     = Math.max(120, gridMaxBottom - gridTop);
+
+  /* 图标高度上限：保证 6 行（最小间距 16）完整落在硬限位之上 */
+  var iconH = (availH - GAP * (ROWS_PER_PAGE - 1)) / ROWS_PER_PAGE - 18;
+  iconH = Math.max(24, iconH);   /* 极矮屏允许缩到 24，宁可小也不越线 */
+
+  var icon = Math.round(Math.min(iconW, iconH) * 2) / 2;
+  /* 若四舍五入把图标推过了高度上限，就向下取到 0.5 的倍数，
+     保证 6 行绝不溢出，底部间距保持恒定 */
+  if (icon > iconH) icon = Math.floor(iconH * 2) / 2;
+  /* 实际列间距（grid 用 space-between 摊出来的值） */
+  var colGap = cols > 1 ? (contentW - icon * cols) / (cols - 1) : 0;
+
+  COLS = cols;
+  CONFIG.iconSize = icon;
+  CONFIG.iconRadius = Math.round(icon * 0.24);
+  CELL_H = icon + 18;   /* 与 .app 的高度公式保持一致（icon + 间距5 + 名字13） */
+
+  /* 用行间距吃掉剩余高度：让 6 行刚好铺到硬限位为止，底部不留空白。
+     最小 16px，不设上限（剩余高度全给行间距），向下取整确保永不越线 */
+  var usedH = CELL_H * ROWS_PER_PAGE;
+  var freeH = availH - usedH;
+  var rowGap = freeH > 0 ? freeH / (ROWS_PER_PAGE - 1) : 0;
+  rowGap = Math.max(GAP, rowGap);   /* 最小 16，不设上限：剩余高度全部分给行间距 */
+  /* 不做取整：精确把剩余高度分完，使网格底恰好落在限位上，
+     这样“最下一行 → 翻页圆点”的间距恒等于 GRID_DOTS_GAP（48） */
+  ROW_GAP = Math.round(rowGap * 100) / 100;
+
+  S = 1;
+
+  var rs = document.documentElement.style;
+  rs.setProperty('--st', SAFE_TOP + 'px');
+  rs.setProperty('--icon', icon + 'px');
+  rs.setProperty('--radius', CONFIG.iconRadius + 'px');
+  rs.setProperty('--pad', pad + 'px');
+  rs.setProperty('--cols', String(cols));
+  rs.setProperty('--cellh', CELL_H + 'px');
+  rs.setProperty('--rowgap', ROW_GAP + 'px');
+
+  /* 小组件永远正方形：
+     横向可用 = 2 个图标 + 1 个列间距
+     纵向可用 = 2 行格子高 + 1 个行间距 - 名字带 18
+     取较小值作为边长，所以在任何屏幕上都是正方形，随图标等比缩放 */
+  var wSpan = icon * 2 + colGap;
+  var hSpan = CELL_H * 2 + ROW_GAP - 18;
+  var wSide = Math.max(40, Math.floor(Math.min(wSpan, hSpan)));
+  rs.setProperty('--wsize', wSide + 'px');
+}
+
+
+/* ===== 键盘（仿 App：不重缩放/不整页乱跳，仅当输入框会被键盘遮挡时向上平移最小距离） ===== */
+let kbShift = 0;
+function applyPhoneTransform(){
+  phone.style.transform = 'translateY(' + kbShift + 'px) scale(' + S + ')';
+}
+function _isTyping(){
+  const ae = document.activeElement;
+  return !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'));
+}
+function updateKeyboardShift(){
+  const vv = window.visualViewport;
+  let shift = 0;
+  if (vv && _isTyping()){
+    const visibleBottom = vv.height;          /* 可视区域底部 = 键盘顶部在屏幕上的位置 */
+    const ae = document.activeElement;
+    const r = ae.getBoundingClientRect();
+    const baseBottom = r.bottom - kbShift;    /* 未平移时的真实位置，避免来回振荡 */
+    const margin = 14;
+    if (baseBottom > visibleBottom - margin){
+      shift = -(baseBottom - (visibleBottom - margin));
+      if (shift < -460) shift = -460;         /* 限制最大上移，避免整页飞走 */
+    }
+  }
+  if (shift !== kbShift){ kbShift = shift; applyPhoneTransform(); }
+}
+if (window.visualViewport){
+  window.visualViewport.addEventListener('resize', updateKeyboardShift);
+  window.visualViewport.addEventListener('scroll', updateKeyboardShift);
+}
+window.addEventListener('focusin', function(){ setTimeout(updateKeyboardShift, 60); });
+window.addEventListener('focusout', function(){
+  setTimeout(function(){ if (!_isTyping()){ kbShift = 0; applyPhoneTransform(); } updateKeyboardShift(); }, 90);
+});
+
+const MINUS_SVG = '<svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="4.25" width="8" height="1.5" rx=".75" fill="#333"/></svg>';
+
+let uidCounter = 0;
+
+/* ===== 本机存储：退出再进入时恢复上次的内容（而不是回到初始样貌） ===== */
+var STATE_KEY = 'ios_home_state_v1';
+function saveState(){
+  try{
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      items: CONFIG.items,
+      dock: CONFIG.dock,
+      wallBg: CONFIG.wallBg,
+      wallImg: CONFIG.wallImg,
+      wallBlur: CONFIG.wallBlur
+    }));
+  }catch(_){}
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    if (!d) return;
+    if (Array.isArray(d.items)) CONFIG.items = d.items;
+    if (Array.isArray(d.dock)) CONFIG.dock = d.dock;
+    if (d.wallBg != null) CONFIG.wallBg = d.wallBg;
+    if (d.wallImg != null) CONFIG.wallImg = d.wallImg;
+    if (d.wallBlur != null) CONFIG.wallBlur = !!d.wallBlur;
+    /* 同步 uid 计数，避免新建项与已存项的 _uid 撞车 */
+    var maxN = 0;
+    function scanId(x){ var m = /^u(\d+)$/.exec(x && x._uid ? x._uid : ''); if (m){ var n = parseInt(m[1],10); if (n > maxN) maxN = n; } }
+    (CONFIG.items || []).forEach(function(it){ scanId(it); if (it && it.folder) it.folder.forEach(scanId); });
+    if (maxN > uidCounter) uidCounter = maxN;
+  }catch(_){}
+}
+function ensureUid(it){
+  if (!it._uid) it._uid = 'u' + (++uidCounter);
+  return it._uid;
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function removeItem(el){
+  const it = findItemForEl(el);
+  if (it){ const i = CONFIG.items.indexOf(it); if (i >= 0) CONFIG.items.splice(i, 1); }
+  el.style.transition = 'transform .22s ease, opacity .22s ease';
+  el.style.transform = 'scale(.5)';
+  el.style.opacity = '0';
+  setTimeout(() => { el.remove(); render(); }, 230);
+}
+
+function appEl(a){
+  const el = document.createElement('div'); el.className = 'app';
+  el.innerHTML = `<div class="minus">${MINUS_SVG}</div><div class="ic"></div><span>${esc(a.name)}</span>`;
+  if (a && a.iconImage){ const _ic = el.querySelector('.ic'); _ic.style.setProperty('background-image','url("'+a.iconImage+'")','important'); _ic.style.setProperty('background-size','cover','important'); _ic.style.setProperty('background-position','center','important'); }
+  el.querySelector('.minus').addEventListener('click', e => {
+    e.stopPropagation();
+    removeItem(el);
+  });
+  el.onclick = () => { if (editing) return; openApp(a, el.querySelector('.ic')); };
+  return el;
+}
+
+function folderEl(it){
+  const el = document.createElement('div'); el.className = 'app folder-app';
+  const apps = (it.folder || []).slice(0, 9);
+  let html = `<div class="ic folder-ic">`;
+  for (let i = 0; i < 9; i++){
+    if (i < apps.length) html += `<div class="folder-mini filled" data-mi="${i}"></div>`;
+    else html += `<div class="folder-mini empty"></div>`;
+  }
+  html += `</div>`;
+  html += `<span>${esc(it.name || '文件夹')}</span>`;
+  html += `<div class="minus">${MINUS_SVG}</div>`;
+  el.innerHTML = html;
+  apps.forEach((ap, i) => {
+    const cell = el.querySelector('.folder-mini[data-mi="' + i + '"]');
+    if (cell && ap && ap.iconImage){
+      cell.style.backgroundImage = 'url("' + ap.iconImage + '")';
+      cell.style.backgroundSize = 'cover';
+      cell.style.backgroundPosition = 'center';
+    }
+  });
+  el.querySelector('.minus').addEventListener('click', e => {
+    e.stopPropagation();
+    removeItem(el);
+  });
+  el.onclick = () => { openFolder(it, el.querySelector('.ic'), !!editing); };
+  return el;
+}
+
+function widgetEl(w){
+  const el = document.createElement('div'); el.className = 'widget' + (w.size === 'full' ? ' full' : '');
+  el.innerHTML = `<div class="minus">${MINUS_SVG}</div>`;
+  if (w.widget === 'gx'){
+    el.insertAdjacentHTML('beforeend', gxInner(w.wkind));
+    el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(w.label || '')}</span>`);
+    el.querySelector('.minus').addEventListener('click', e => { e.stopPropagation(); removeItem(el); });
+    return el;
+  }
+  el.insertAdjacentHTML('beforeend', w.widget === 'weather'
+    ? `<div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div>`
+    : `<div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/>
+      <line id="hh" x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+      <line id="mh" x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+      <line id="sh" x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="3" fill="#ff9500"/></svg></div>`);
+  el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(w.label || '')}</span>`);
+  el.querySelector('.minus').addEventListener('click', e => {
+    e.stopPropagation();
+    removeItem(el);
+  });
+  return el;
+}
+
+/* 固定栅格（类似 24 个抽屉）：每个图标拥有固定格子坐标 */
+let COLS = 4, CELL_H = CONFIG.iconSize + 19;
+const GAP = 16;
+const ROWS_PER_PAGE = 6;   /* 每页固定六行图标 */
+let ROW_GAP = 16;          /* 行间距（fit 里按时屏高算出，16 ~ 48） */
+let lastRows = 6;
+function sizeOf(it){ return it.widget ? (it.size === 'full' ? [4,2] : [2,2]) : [1,1]; }
+function mkGrid(rows){ return Array.from({length:rows}, () => Array(COLS).fill(false)); }
+function cellFits(grid, r, c, w, h){
+  if (r < 0 || c < 0 || r + h > grid.length || c + w > COLS) return false;
+  for (let i=0;i<h;i++) for (let j=0;j<w;j++) if (grid[r+i][c+j]) return false;
+  return true;
+}
+function fillGrid(grid, r, c, w, h, v){ for (let i=0;i<h;i++) for (let j=0;j<w;j++) grid[r+i][c+j]=v; }
+function firstFit(grid, w, h){ for (let r=0;r+h<=grid.length;r++) for (let c=0;c+w<=COLS;c++) if (cellFits(grid,r,c,w,h)) return [r,c]; return null; }
+/* 小组件可用摆放位置：
+   - 2:2（半宽）：只能靠左(列0)或靠右(列2)，不能中间；竖向 上/中/下 = 行 0/2/4 → 共6个位置
+   - 2:1（满宽）：整行，竖向 上/中/下 = 行 0/2/4 → 共3个位置 */
+function widgetSlotAnchors(w, h, rows){
+  const list = [];
+  const hA = [0];
+  if (w < COLS){ for (let c=2; c+w<=COLS; c+=2) hA.push(c); }  /* 半宽：0 或 2 */
+  for (let r=0; r+h<=rows; r+=2) for (const c of hA) list.push([r,c]);
+  return list;
+}
+function firstSlotFit(grid, w, h, rows){
+  const a = widgetSlotAnchors(w, h, rows);
+  for (const [r,c] of a){ if (cellFits(grid, r, c, w, h)) return [r,c]; }
+  return firstFit(grid, w, h);   /* 极端情况兜底 */
+}
+function snapSlot(row, col, w, h, rows){
+  const a = widgetSlotAnchors(w, h, rows);
+  let best = a[0] || [0,0], bd = Infinity;
+  for (const [r,c] of a){ const d = (r-row)*(r-row) + (c-col)*(c-col); if (d < bd){ bd = d; best = [r,c]; } }
+  return best;
+}
+function itemsInRegion(items, page, r0, c0, w, h, exclude){
+  return items.filter(it => {
+    if (it === exclude) return false;
+    if (it._p !== page || it._r == null || it._c == null) return false;
+    const s = sizeOf(it);
+    return !(it._c + s[0] <= c0 || it._c >= c0 + w || it._r + s[1] <= r0 || it._r >= r0 + h);
+  });
+}
+
+/* 按固定坐标排布；未分配坐标的放到第一个空位 */
+function buildLayout(rows){
+  const grids = [];
+  const getGrid = p => { while (grids.length <= p) grids.push(mkGrid(rows)); return grids[p]; };
+  const records = [];
+  const pending = [];
+  CONFIG.items.forEach(it => {
+    const [w,h] = sizeOf(it);
+    /* 小组件必须落在合法槽位，旧坐标不在槽位上则重新分配 */
+    if (it.widget){
+      const slots = widgetSlotAnchors(w, h, rows);
+      const onSlot = it._p != null && it._r != null && it._c != null &&
+                     slots.some(s => s[0] === it._r && s[1] === it._c);
+      if (!onSlot){ pending.push(it); return; }
+    }
+    if (it._p != null && it._r != null && it._c != null){
+      const g = getGrid(it._p);
+      if (it._r + h <= rows && it._c + w <= COLS && cellFits(g, it._r, it._c, w, h)){
+        fillGrid(g, it._r, it._c, w, h, true);
+        records.push({it, p:it._p, r:it._r, c:it._c, w, h});
+        return;
+      }
+    }
+    pending.push(it);
+  });
+  /* 没能落在原位（屏幕变矮/未分配坐标）的，临时找空位，但不覆盖原本坐标，回竖屏可复原 */
+  pending.forEach(it => {
+    const [w,h] = sizeOf(it);
+    const fitFor = g => it.widget ? firstSlotFit(g, w, h, rows) : firstFit(g, w, h);
+    let placed = false;
+    for (let p=0; p<grids.length && !placed; p++){
+      const pos = fitFor(grids[p]);
+      if (pos){ fillGrid(grids[p], pos[0], pos[1], w, h, true); records.push({it, p, r:pos[0], c:pos[1], w, h}); if(it._p==null || it.widget){it._p=p;it._r=pos[0];it._c=pos[1];} placed=true; }
+    }
+    if (!placed){ const p=grids.length; const g=getGrid(p); const pos=fitFor(g); fillGrid(g,pos[0],pos[1],w,h,true); records.push({it, p, r:pos[0], c:pos[1], w, h}); if(it._p==null || it.widget){it._p=p;it._r=pos[0];it._c=pos[1];} }
+  });
+  let maxP = 0; records.forEach(r => { if (r.p > maxP) maxP = r.p; });
+  const pageCount = Math.max(1, maxP + 1);
+  const pages = Array.from({length: pageCount}, () => []);
+  records.forEach(r => pages[r.p].push(r));
+  return pages;
+}
+
+let cur = 0, total = 1;
+function render(){
+  if (dragState) return; /* 拖拽中不重建，避免打断拖拽 */
+  /* 固定几何：图标区不得越过翻页圆点，且最多 6 行 */
+  const H = phone.clientHeight || 852;
+  /* 与 CSS 对齐：.page 上内边距 24 + 刘海；底部保留到翻页圆点上方 */
+  /* 与 fit() 完全一致的基准：圆点顶部再留 24px 给网格底部 */
+  const DOTS_TOP = H - (139 + 7 + 24 + SAFE_BOTTOM);
+  const bottomLimit = DOTS_TOP - 12;
+  const topMax = 24 + SAFE_TOP;
+  /* 校验：6 行必须整体落在圆点上方，宁可行高小 1px 也不越界 */
+  const band = Math.max(0, bottomLimit - topMax);
+  /* 无论什么屏幕，一页固定六行（图标尺寸已在 fit() 里按高度反推过，保证放得下） */
+  const rows = ROWS_PER_PAGE;
+  lastRows = rows;
+  const pages = buildLayout(rows);
+  total = pages.length;
+  pagesEl.innerHTML = ''; dots.innerHTML = '';
+  pages.forEach(pg => {
+    const p = document.createElement('div'); p.className = 'page';
+    const g = document.createElement('div'); g.className = 'grid';
+    g.style.gridTemplateRows = `repeat(${rows}, ${CELL_H}px)`;
+    g.style.gridTemplateColumns = `repeat(${COLS}, ${CONFIG.iconSize}px)`;
+    g.style.columnGap = '16px';
+    /* 让网格占满「刘海下 → Dock 上」的整条可用区，6 行均分排开，
+       这样底部不会留出一整块空白 */
+    g.style.height = Math.max(CELL_H * rows, band) + 'px';
+    pg.forEach(({it, r, c, w, h}) => {
+      ensureUid(it);
+      const el = it.widget ? widgetEl(it) : (it.folder ? folderEl(it) : appEl(it));
+      el.dataset.uid = it._uid;
+      el.style.gridColumn = `${c+1} / span ${w}`; el.style.gridRow = `${r+1} / span ${h}`;
+      g.appendChild(el);
+    });
+    p.appendChild(g); pagesEl.appendChild(p);
+    dots.appendChild(document.createElement('i'));
+  });
+  go(Math.min(cur, total - 1));
+  if (editing) staggerJiggle();
+  tick();
+  saveState();
+}
+
+/* 先恢复本机存储的内容，再渲染 Dock / 主屏 */
+loadState();
+try{ repaintWallpaper(); }catch(_){}
+$('dock').innerHTML = '';
+CONFIG.dock.forEach(a => $('dock').appendChild(appEl(a)));
+
+/* 翻页 */
+function go(n){
+  cur = Math.max(0, Math.min(total - 1, n));
+  pagesEl.style.transition = '';
+  pagesEl.style.transform = `translateX(${-cur * 100}%)`;
+  [...dots.children].forEach((d,i) => d.classList.toggle('on', i === cur));
+  resetIdle();
+}
+
+/* ===== 搜索栏空闲切换 ===== */
+let idleTimer = null;
+function resetIdle(){
+  dots.classList.remove('search-mode');
+  searchBar.classList.remove('show');
+  clearTimeout(idleTimer);
+  if (editing) return;
+  if (total <= 1){                     /* 只有一页：不显示翻页圆点，直接显示搜索按钮 */
+    dots.classList.add('search-mode');
+    searchBar.classList.add('show');
+    return;
+  }
+  idleTimer = setTimeout(() => {
+    if (editing) return;
+    dots.classList.add('search-mode');
+    searchBar.classList.add('show');
+  }, 3500);
+}
+searchBar.addEventListener('click', e => {
+  e.stopPropagation();
+  resetIdle();
+});
+
+/* ===== 编辑模式 ===== */
+let editing = false;
+function staggerJiggle(){
+  phone.querySelectorAll('.app .ic, .widget .w').forEach(el => {
+    el.style.animationDelay = (-Math.random() * 0.26).toFixed(2) + 's';
+  });
+}
+function enterEdit(){
+  if (editing) return;
+  editing = true;
+  phone.classList.add('editing');
+  staggerJiggle();
+  clearTimeout(idleTimer);
+  dots.classList.remove('search-mode');
+  searchBar.classList.remove('show');
+}
+function exitEdit(){
+  editing = false;
+  phone.classList.remove('editing');
+  editMenu.classList.remove('show');
+  resetIdle();
+}
+
+editBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  editMenu.classList.toggle('show');
+});
+editMenu.querySelectorAll('.mi').forEach(mi => {
+  mi.addEventListener('click', e => {
+    e.stopPropagation();
+    editMenu.classList.remove('show');
+    const _t = mi.textContent.trim();
+    if (_t === '自定义') openCustomize();
+    else if (_t === '预设') openPresetDrawer();
+    else if (_t === '编辑墙纸') openWallpaperEditor();
+    else if (_t.indexOf('小组件') >= 0) openWidgetLibrary();
+  });
+});
+doneBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  exitEdit();
+});
+
+/* ===== 拖拽排序 & 文件夹 ===== */
+let dragState = null, dragCandidate = null;
+
+function findItemForEl(el){
+  const uid = el.dataset.uid;
+  if (!uid) return null;
+  return CONFIG.items.find(it => it._uid === uid) || null;
+}
+function isApp(x){ return !!x && !x.widget && !x.folder; }
+function isFolder(x){ return !!x && !!x.folder; }
+
+function startDrag(el, e){
+  const rect = el.getBoundingClientRect();
+  const w = rect.width / S;
+  const h = rect.height / S;
+
+  const ghost = el.cloneNode(true);
+  ghost.querySelectorAll('.minus').forEach(x => x.style.display = 'none');
+  ghost.querySelectorAll('.ic, .w').forEach(x => x.style.animation = 'none');
+  ghost.style.cssText = `
+    position:fixed;top:0;left:0;
+    width:${w}px;height:${h}px;
+    transform-origin:0 0;
+    pointer-events:none;
+    z-index:9999;
+    opacity:.92;
+    filter:drop-shadow(0 12px 22px rgba(0,0,0,.28));
+  `;
+  document.body.appendChild(ghost);
+
+  el.classList.add('drag-source');
+
+  dragState = {
+    el, ghost, w, h,
+    srcItem: findItemForEl(el),
+    targetEl: null,
+    targetItem: null,
+    targetTime: 0,
+    px: e.clientX, py: e.clientY
+  };
+  updateGhost(e.clientX, e.clientY);
+}
+
+function updateGhost(x, y){
+  const { ghost, w, h } = dragState;
+  const tx = (x - w * S / 2) / S;
+  const ty = (y - h * S / 2) / S;
+  ghost.style.transform = `scale(${S}) translate(${tx}px, ${ty}px)`;
+}
+
+function inRect(r, x, y){ return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
+let _wdPreviewEl = null;
+function removeWidgetPreview(){ if (_wdPreviewEl){ _wdPreviewEl.remove(); _wdPreviewEl = null; } }
+function updateWidgetPreview(x, y){
+  if (!dragState || !dragState.srcItem) return;
+  const [sw, sh] = sizeOf(dragState.srcItem);
+  const a = slotAnchorFromPointer(x, y, sw, sh);
+  const padLeft = PAD_LEFT, padTop = 42 + SAFE_TOP;
+  const innerW = phone.clientWidth - padLeft*2;
+  const colStep = (innerW - CONFIG.iconSize) / (COLS - 1);
+  const firstCX = padLeft + CONFIG.iconSize/2;
+  const rowStep = CELL_H + ROW_GAP;
+  const firstCY = padTop + CELL_H/2;
+  const left = firstCX + a.col*colStep - CONFIG.iconSize/2;
+  const top = firstCY + a.row*rowStep - CELL_H/2;
+  const width = (sw - 1)*colStep + CONFIG.iconSize;
+  const height = (sh - 1)*rowStep + CELL_H;
+  if (!_wdPreviewEl){ _wdPreviewEl = document.createElement('div'); _wdPreviewEl.className = 'widget-drop-preview'; phone.appendChild(_wdPreviewEl); }
+  const el = _wdPreviewEl;
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+  el.style.width = width + 'px'; el.style.height = height + 'px';
+  el.style.display = 'block';
+}
+function updateTarget(x, y){
+  if (!dragState) return;
+  dragState.px = x; dragState.py = y;
+  /* 拖动小组件：不要图标黑描边（避免像要生成文件夹），改为显示磁贴落点预览 */
+  if (dragState.srcItem && dragState.srcItem.widget){
+    if (dragState.targetEl){ dragState.targetEl.classList.remove('drop-target'); dragState.targetEl = null; dragState.targetItem = null; }
+    removeWidgetPreview();
+    return;
+  }
+  const items = [...phone.querySelectorAll('.page .app, .page .widget')].filter(el => el !== dragState.el);
+  let found = null;
+  /* 优先命中某个图标（.ic/.w）——即两个图标发生重叠 */
+  for (const el of items){
+    const ic = el.querySelector('.ic, .w');
+    if (ic && inRect(ic.getBoundingClientRect(), x, y)){ found = el; break; }
+  }
+  /* 其次命中某个项目格子 */
+  if (!found) for (const el of items){
+    if (inRect(el.getBoundingClientRect(), x, y)){ found = el; break; }
+  }
+  if (found !== dragState.targetEl){
+    if (dragState.targetEl) dragState.targetEl.classList.remove('drop-target');
+    dragState.targetEl = found;
+    dragState.targetItem = found ? findItemForEl(found) : null;
+    dragState.targetTime = Date.now();
+    if (found) found.classList.add('drop-target');
+  }
+}
+
+/* 拖拽时临时新建一页（仅 DOM，落地后才真正存在） */
+function appendEmptyPage(){
+  const p = document.createElement('div'); p.className = 'page';
+  const g = document.createElement('div'); g.className = 'grid';
+  g.style.gridTemplateRows = `repeat(${lastRows}, ${CELL_H}px)`;
+  p.appendChild(g); pagesEl.appendChild(p);
+  dots.appendChild(document.createElement('i'));
+  total = pagesEl.children.length;
+}
+/* 拖动图标到屏幕左右边缘 → 翻到相邻页；最后一页继续往右 → 新建一页（#13） */
+function maybeEdgeFlip(x){
+  if (!dragState) return;
+  const pr = phone.getBoundingClientRect();
+  const edge = 44 * S;
+  const now = Date.now();
+  if (now - (dragState.lastFlip || 0) < 620) return;
+  if (x < pr.left + edge){
+    if (cur > 0){ dragState.targetEl = null; dragState.targetItem = null; go(cur - 1); dragState.lastFlip = now; }
+    return;
+  }
+  if (x > pr.right - edge){
+    if (cur < total - 1){ dragState.targetEl = null; dragState.targetItem = null; go(cur + 1); dragState.lastFlip = now; }
+    else { appendEmptyPage(); dragState.targetEl = null; dragState.targetItem = null; go(total - 1); dragState.lastFlip = now; }
+  }
+}
+
+/* ==== 位置调整（固定格子）/ 文件夹确认弹窗 ==== */
+function swapPosition(a, b){
+  const ap=a._p, ar=a._r, ac=a._c;
+  a._p=b._p; a._r=b._r; a._c=b._c;
+  b._p=ap; b._r=ar; b._c=ac;
+}
+/* 不计某个元素时的占用网格 */
+function occupancyWithout(exclude){
+  const grids = [];
+  const get = p => { while (grids.length <= p) grids.push(mkGrid(lastRows)); return grids[p]; };
+  CONFIG.items.forEach(it => {
+    if (it === exclude || it._p == null) return;
+    const [w,h] = sizeOf(it); const g = get(it._p);
+    for (let i=0;i<h;i++) for (let j=0;j<w;j++){ const rr=it._r+i, cc=it._c+j; if (rr<lastRows && cc<COLS) g[rr][cc]=true; }
+  });
+  return grids;
+}
+function freeAt(grids, page, r, c, w, h){
+  if (r<0||c<0||r+h>lastRows||c+w>COLS) return false;
+  const g = grids[page]; if (!g) return true;
+  for (let i=0;i<h;i++) for (let j=0;j<w;j++) if (g[r+i][c+j]) return false;
+  return true;
+}
+function nearestFreeAnchor(grids, page, r0, c0, w, h){
+  let best=null, bestD=Infinity;
+  for (let r=0;r+h<=lastRows;r++) for (let c=0;c+w<=COLS;c++){
+    if (!freeAt(grids,page,r,c,w,h)) continue;
+    const d=(r-r0)*(r-r0)+(c-c0)*(c-c0);
+    if (d<bestD){ bestD=d; best=[r,c]; }
+  }
+  return best;
+}
+function itemAtCell(items, page, r, c){
+  return items.find(it => {
+    if (it._p !== page || it._r == null) return false;
+    const [w,h]=sizeOf(it);
+    return r>=it._r && r<it._r+h && c>=it._c && c<it._c+w;
+  }) || null;
+}
+/* 指针坐标 → 目标格子（编辑态网格几何） */
+function computeTargetCell(px, py){
+  const pr = phone.getBoundingClientRect();
+  const lx = (px - pr.left) / S, ly = (py - pr.top) / S;
+  const padLeft = PAD_LEFT, padTop = 42 + SAFE_TOP;
+  const innerW = phone.clientWidth - padLeft*2;
+  const colStep = (innerW - CONFIG.iconSize) / (COLS - 1);
+  const firstCX = padLeft + CONFIG.iconSize/2;
+  const rowStep = CELL_H + ROW_GAP;
+  const firstCY = padTop + CELL_H/2;
+  let col = Math.round((lx - firstCX) / colStep);
+  let row = Math.round((ly - firstCY) / rowStep);
+  col = Math.max(0, Math.min(COLS-1, col));
+  row = Math.max(0, Math.min(lastRows-1, row));
+  return { row, col };
+}
+
+function makeFolderFrom(a, b){
+  const ia=CONFIG.items.indexOf(a), ib=CONFIG.items.indexOf(b);
+  if (ia<0||ib<0||ia===ib) return;
+  const folder = { name:'文件夹', folder:[a, b], _p:b._p, _r:b._r, _c:b._c };   /* 文件夹出现在落点位置（#3），存入完整图标对象（保留自定义图标） */
+  const idxs=[ia,ib].sort((x,y)=>x-y);
+  CONFIG.items.splice(idxs[1],1);
+  CONFIG.items.splice(idxs[0],1,folder);
+}
+
+
+/* 小组件落地：吸附到合法槽位，并把它所占区域内的图标自动推开到其它空位 */
+/* 指针坐标 → 小组件应吸附的磁贴（直接根据“指针即组件中心”计算，左右/上下都准确） */
+function slotAnchorFromPointer(px, py, sw, sh){
+  const pr = phone.getBoundingClientRect();
+  const lx = (px - pr.left) / S, ly = (py - pr.top) / S;
+  const padLeft = PAD_LEFT, padTop = 42 + SAFE_TOP;
+  const innerW = phone.clientWidth - padLeft*2;
+  const colStep = (innerW - CONFIG.iconSize) / (COLS - 1);
+  const firstCX = padLeft + CONFIG.iconSize/2;
+  const rowStep = CELL_H + ROW_GAP;
+  const firstCY = padTop + CELL_H/2;
+  /* 指针位于组件中心：换算成磁贴“左侧列 / 顶部行”的连续坐标 */
+  const cMid = (lx - firstCX) / colStep - (sw - 1) / 2;
+  const rMid = (ly - firstCY) / rowStep - (sh - 1) / 2;
+  const anchors = widgetSlotAnchors(sw, sh, lastRows);
+  let best = anchors[0] || [0,0], bd = Infinity;
+  for (const [r,c] of anchors){
+    const d = (r - rMid)*(r - rMid) + (c - cMid)*(c - cMid);
+    if (d < bd){ bd = d; best = [r,c]; }
+  }
+  return { row: best[0], col: best[1] };
+}
+
+function dropWidgetTo(srcItem, page, px, py){
+  const [sw, sh] = sizeOf(srcItem);
+  const anchor = slotAnchorFromPointer(px, py, sw, sh);
+  const tR = anchor.row, tC = anchor.col;
+
+  /* 整页重排：组件固定到目标磁贴；其余图标/文件夹按阅读顺序（行优先：左→右、上→下）
+     紧凑重新填充剩余格子。目标区被组件占据，后面的图标顺序前移补位，放不下的溢出到新的一页。 */
+  const g = mkGrid(lastRows);
+
+  /* 1) 组件落到目标磁贴 */
+  srcItem._p = page; srcItem._r = tR; srcItem._c = tC;
+  fillGrid(g, tR, tC, sw, sh, true);
+
+  /* 2) 本页其它小组件：原位可用则保留，否则挪到最近空闲磁贴，仍不行就溢出 */
+  const others = CONFIG.items.filter(it => it !== srcItem && it._p === page && it._r != null && it._c != null);
+  const otherWidgets = others.filter(it => it.widget);
+  const cellItems = others.filter(it => !it.widget);
+  const overflowWidgets = [];
+  otherWidgets.forEach(w => {
+    const [ww, wh] = sizeOf(w);
+    if (w._r + wh <= lastRows && w._c + ww <= COLS && cellFits(g, w._r, w._c, ww, wh)){
+      fillGrid(g, w._r, w._c, ww, wh, true); return;
+    }
+    let spot = null, bd = Infinity;
+    for (const [r,c] of widgetSlotAnchors(ww, wh, lastRows)){
+      if (cellFits(g, r, c, ww, wh)){
+        const d = (r - w._r)*(r - w._r) + (c - w._c)*(c - w._c);
+        if (d < bd){ bd = d; spot = [r,c]; }
+      }
+    }
+    if (spot){ w._r = spot[0]; w._c = spot[1]; fillGrid(g, spot[0], spot[1], ww, wh, true); }
+    else overflowWidgets.push(w);
+  });
+
+  /* 3) 图标/文件夹按阅读顺序紧凑填充剩余格子 */
+  cellItems.sort((a,b) => (a._r - b._r) || (a._c - b._c));
+  let curR = 0, curC = 0;
+  function nextFreeCell(){
+    while (curR < lastRows){
+      while (curC < COLS){
+        if (!g[curR][curC]){ const pos = [curR, curC]; g[curR][curC] = true; curC++; return pos; }
+        curC++;
+      }
+      curR++; curC = 0;
+    }
+    return null;
+  }
+  const overflowCells = [];
+  cellItems.forEach(it => {
+    const pos = nextFreeCell();
+    if (pos){ it._p = page; it._r = pos[0]; it._c = pos[1]; }
+    else overflowCells.push(it);
+  });
+
+  /* 4) 溢出项：先放到其它页里还没满的位置，全部页都满时再新建一页 */
+  const overflowItems = overflowWidgets.concat(overflowCells);
+  if (overflowItems.length){
+    /* 收集所有现存页号 */
+    let maxPage = 0;
+    CONFIG.items.forEach(it => { if (it._p != null && it._p > maxPage) maxPage = it._p; });
+
+    /* 现成页面的占用图 */
+    const pageGrids = {};
+    const gridOf = p => {
+      if (pageGrids[p]) return pageGrids[p];
+      const gg = mkGrid(lastRows);
+      CONFIG.items.forEach(it => {
+        if (it._p !== p || it._r == null || it._c == null) return;
+        /* 待安放的溢出项不计入；srcItem 已经落好位，必须计入（否则会被当成空格而重叠） */
+        if (overflowItems.indexOf(it) >= 0) return;
+        const [w,h] = sizeOf(it);
+        if (it._r + h <= lastRows && it._c + w <= COLS) fillGrid(gg, it._r, it._c, w, h, true);
+      });
+      pageGrids[p] = gg;
+      return gg;
+    };
+
+    let newPage = null;   /* 惰性创建的新页号 */
+    let nGrid = null;
+    function tryPlaceOn(p, it){
+      const gg = gridOf(p);
+      const [w,h] = sizeOf(it);
+      if (it.widget){
+        for (const [r,c] of widgetSlotAnchors(w, h, lastRows)){
+          if (cellFits(gg, r, c, w, h)){ it._p = p; it._r = r; it._c = c; fillGrid(gg, r, c, w, h, true); return true; }
+        }
+        return false;
+      }
+      for (let r=0;r<lastRows;r++) for (let c=0;c<COLS;c++){
+        if (cellFits(gg, r, c, 1, 1)){ it._p = p; it._r = r; it._c = c; gg[r][c] = true; return true; }
+      }
+      return false;
+    }
+
+    overflowItems.forEach(it => {
+      /* 先找现有页面（按页号从小到大）里第一个能放下的空位 */
+      for (let p = 0; p <= maxPage; p++){
+        if (p === page) continue;          /* 当前页已经排过了 */
+        if (tryPlaceOn(p, it)) return;
+      }
+      if (tryPlaceOn(page, it)) return;    /* 当前页剩余碎片位也利用上 */
+
+      /* 所有现有页都满了 → 加入同一张新页，满了再开下一张 */
+      while (true){
+        if (newPage == null){ newPage = maxPage + 1; nGrid = mkGrid(lastRows); }
+        const gg = nGrid;
+        const [w,h] = sizeOf(it);
+        let done = false;
+        if (it.widget){
+          for (const [r,c] of widgetSlotAnchors(w, h, lastRows)){
+            if (cellFits(gg, r, c, w, h)){ it._p = newPage; it._r = r; it._c = c; fillGrid(gg, r, c, w, h, true); done = true; break; }
+          }
+        } else {
+          for (let r=0;r<lastRows && !done;r++) for (let c=0;c<COLS;c++){
+            if (!gg[r][c]){ it._p = newPage; it._r = r; it._c = c; gg[r][c] = true; done = true; break; }
+          }
+        }
+        if (done) return;
+        /* 这张新页也满了 → 再开一张 */
+        maxPage = newPage; newPage = maxPage + 1; nGrid = mkGrid(lastRows);
+      }
+    });
+  }
+  render();
+}
+
+function endDrag(){
+  const st = dragState;
+  dragState = null;
+  if (!st) return;
+
+  const { ghost, el, srcItem, px, py } = st;
+  ghost.remove();
+  removeWidgetPreview();
+  el.classList.remove('drag-source');
+  if (st.targetEl) st.targetEl.classList.remove('drop-target');
+  dragCandidate = null;
+
+  if (!srcItem) return;
+  if (CONFIG.items.indexOf(srcItem) < 0) return;
+
+  /* 目标锚点：小组件按一半尺寸向上/左偏移，使落点居中于手指（#12） */
+  const cell = computeTargetCell(px, py);
+  const [sw, sh] = sizeOf(srcItem);
+  /* 小组件：只吸附到合法槽位（半宽仅左/右、竖向只上/中/下），并把区域内的图标自动推开 */
+  if (srcItem.widget){ dropWidgetTo(srcItem, cur, px, py); return; }
+  let row = cell.row, col = cell.col;
+  const page = cur;
+  const occ = itemAtCell(CONFIG.items, page, row, col);
+
+  /* 指针是否落在某个图标图形上（用于“两个图标重叠”判定） */
+  let overIcon = false;
+  if (st.targetEl){ const ic = st.targetEl.querySelector('.ic, .w'); overIcon = !!(ic && inRect(ic.getBoundingClientRect(), px, py)); }
+
+  if (occ && occ !== srcItem){
+    /* 两个普通 App 重叠 → 直接创建文件夹（不再弹确认） */
+    if (overIcon && isApp(srcItem) && isApp(occ)){ makeFolderFrom(srcItem, occ); render(); return; }
+    /* 目标是文件夹：只有 App 或文件夹能并入（小组件不可以，#2） */
+    if (isFolder(occ) && (isApp(srcItem) || isFolder(srcItem))){
+      const add = isFolder(srcItem) ? srcItem.folder : [srcItem];
+      occ.folder.push(...add);
+      CONFIG.items.splice(CONFIG.items.indexOf(srcItem), 1);
+      render(); return;
+    }
+    /* 源是文件夹、目标是普通 App → 把该 App 并入文件夹 */
+    if (isFolder(srcItem) && isApp(occ)){
+      srcItem.folder.push(occ);
+      CONFIG.items.splice(CONFIG.items.indexOf(occ), 1);
+      render(); return;
+    }
+    /* 两个 App（未压中图标）→ 与该位置 App 调换（“叫它走开”） */
+    if (isApp(srcItem) && isApp(occ)){ swapPosition(srcItem, occ); render(); return; }
+    /* 其它（含小组件的各种情况）→ 源移到最近空格，占据者保留 */
+    const g = occupancyWithout(srcItem);
+    const spot = nearestFreeAnchor(g, page, row, col, sw, sh);
+    if (spot){ srcItem._p = page; srcItem._r = spot[0]; srcItem._c = spot[1]; render(); }
+    return;
+  }
+
+  /* 落到空格：固定格子，直接落座 */
+  const g = occupancyWithout(srcItem);
+  if (freeAt(g, page, row, col, sw, sh)){
+    srcItem._p = page; srcItem._r = row; srcItem._c = col; render(); return;
+  }
+  const spot = nearestFreeAnchor(g, page, row, col, sw, sh);
+  if (spot){ srcItem._p = page; srcItem._r = spot[0]; srcItem._c = spot[1]; render(); }
+}
+
+/* ===== 打开应用 / 打开文件夹 ===== */
+const op = $('opening');
+/* 已存在的 App 页面（apps/<slug>.html）；未列出的进 apps/app.html 占位页 */
+var APP_PAGES = ['camera','image','calendar','clock','map','note','check','bag','sliders','cloud','folder','heart','wallet','calc','chat','tv','game','code','phone','compass','message','music'];
+function appSlug(a){ return (a && a.icon) ? a.icon : String((a && a.name) || 'app'); }
+function pageUrlFor(a){
+  var slug = appSlug(a);
+  var file = (APP_PAGES.indexOf(slug) >= 0) ? slug : 'app';
+  return 'apps/' + encodeURIComponent(file) + '.html?name=' + encodeURIComponent(a.name || '') + '&icon=' + encodeURIComponent(slug);
+}
+function openApp(a, ic){
+  if (editing) return;
+  if (Math.abs(dx) > 8) return;
+  if (a.url){ window.open(a.url, '_blank'); return; }   /* 外链：新窗口打开 */
+  /* 跳转到该 App 自己的页面文件 */
+  try{ sessionStorage.setItem('ios_app_open', JSON.stringify({ name: a.name || '', icon: appSlug(a) })); }catch(_){}
+  location.href = pageUrlFor(a);
+}
+function closeApp(){ /* 每个 App 是独立页面，返回由页面内的「主屏幕」按钮完成 */ }
+
+function openFolder(it, icEl, manage){
+  if (phone.querySelector('.folder-overlay')) return;
+  manage = !!manage;
+  var ov = document.createElement('div');
+  ov.className = 'folder-overlay';
+  var pages = [];
+  function computePages(){
+    var apps = it.folder || [];
+    pages = [];
+    for (var i = 0; i < apps.length; i += 9) pages.push(apps.slice(i, i + 9));
+    if (!pages.length) pages.push([]);
+  }
+  computePages();
+
+  var titleHtml = manage
+    ? '<input class="folder-title-input" value="' + esc(it.name || "文件夹") + '" placeholder="文件夹名称">'
+    : esc(it.name || "文件夹");
+
+  function pagesHtmlBuild(){
+    var pagesHtml = "";
+    pages.forEach(function(pg){
+      var cells = "";
+      pg.forEach(function(app){
+        cells += '<div class="app" data-url="' + esc(app.url || "") + '"><div class="ic"></div><span>' + esc(app.name) + '</span>' + (manage ? '<div class="minus">' + MINUS_SVG + '</div>' : '') + '</div>';
+      });
+      pagesHtml += '<div class="folder-page' + (pg.length < 9 ? ' top' : '') + '">' + cells + '</div>';
+    });
+    return pagesHtml;
+  }
+  function dotsHtmlBuild(){
+    var d = "";
+    if (pages.length > 1){ for (var i = 0; i < pages.length; i++) d += '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }
+    return d;
+  }
+
+  var titleCls = 'folder-title' + (manage ? ' title-wide' : '');
+  ov.innerHTML = '<div class="folder-wrap"><div class="' + titleCls + '">' + titleHtml + '</div><div class="folder-panel"><div class="folder-viewport"><div class="folder-pages">' + pagesHtmlBuild() + '</div></div><div class="folder-dots">' + dotsHtmlBuild() + '</div></div></div>';
+  phone.appendChild(ov);
+  var pagesWrap = ov.querySelector('.folder-pages');
+  var pageIndex = 0;
+  var suppressClick = false;
+
+  function paintIcons(){
+    var flat = [];
+    pages.forEach(function(pg){ pg.forEach(function(a){ flat.push(a); }); });
+    ov.querySelectorAll('.folder-page .app .ic').forEach(function(ic, i){
+      var ap = flat[i];
+      if (ap && ap.iconImage){
+        ic.style.setProperty('background-image', 'url("' + ap.iconImage + '")', 'important');
+        ic.style.setProperty('background-size', 'cover', 'important');
+        ic.style.setProperty('background-position', 'center', 'important');
+      }
+    });
+  }
+  function goPage(n){
+    pageIndex = Math.max(0, Math.min(pages.length - 1, n));
+    pagesWrap.style.transition = '';
+    pagesWrap.style.transform = 'translateX(' + (-pageIndex * 100) + '%)';
+    var dn = ov.querySelectorAll('.folder-dots i');
+    dn.forEach(function(d, i){ d.classList.toggle('on', i === pageIndex); });
+  }
+  function bindInner(){
+    paintIcons();
+    var dn = ov.querySelectorAll('.folder-dots i');
+    dn.forEach(function(d, i){ d.addEventListener('click', function(ev){ ev.stopPropagation(); goPage(i); }); });
+    if (manage){
+      var flat = [];
+      pages.forEach(function(pg){ pg.forEach(function(a){ flat.push(a); }); });
+      ov.querySelectorAll('.folder-page .app').forEach(function(aEl, idx){
+        var btn = aEl.querySelector('.minus');
+        if (btn) btn.addEventListener('click', function(ev){ ev.stopPropagation(); removeFromFolder(flat[idx]); });
+      });
+    } else {
+      ov.querySelectorAll('.folder-page .app').forEach(function(aEl){
+        aEl.addEventListener('click', function(ev){ ev.stopPropagation(); if (suppressClick) return; var u = aEl.getAttribute('data-url'); if (u) window.open(u, '_blank'); });
+      });
+    }
+  }
+  function rebuildFolder(){
+    if ((it.folder || []).length === 0){
+      var fi = CONFIG.items.indexOf(it);
+      if (fi >= 0) CONFIG.items.splice(fi, 1);
+      close();
+      render();
+      return;
+    }
+    computePages();
+    pageIndex = Math.min(pageIndex, pages.length - 1);
+    pagesWrap.innerHTML = pagesHtmlBuild();
+    ov.querySelector('.folder-dots').innerHTML = dotsHtmlBuild();
+    goPage(pageIndex);
+    bindInner();
+  }
+  function removeFromFolder(app){
+    var idx = (it.folder || []).indexOf(app);
+    if (idx >= 0) it.folder.splice(idx, 1);
+    delete app._p; delete app._r; delete app._c;
+    CONFIG.items.push(app);
+    rebuildFolder();
+  }
+
+  function setManage(){
+    if (manage) return;
+    manage = true;
+    if (typeof enterEdit === 'function' && !editing){ enterEdit(); }
+    var tw = ov.querySelector('.folder-title');
+    if (tw){
+      tw.classList.add('title-wide');
+      tw.innerHTML = '<input class="folder-title-input" value="' + esc(it.name || "文件夹") + '" placeholder="文件夹名称">';
+      var ti2 = tw.querySelector('.folder-title-input');
+      ti2.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+      ti2.addEventListener('click', function(ev){ ev.stopPropagation(); });
+      ti2.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); ti2.blur(); } });
+      ti2.addEventListener('change', function(){ var v = (ti2.value || '').trim(); if (v) it.name = v; });
+    }
+    computePages();
+    pagesWrap.innerHTML = pagesHtmlBuild();
+    ov.querySelector('.folder-dots').innerHTML = dotsHtmlBuild();
+    goPage(pageIndex);
+    bindInner();
+  }
+
+  var panel = ov.querySelector('.folder-panel');
+  if (icEl){
+    var pr = phone.getBoundingClientRect();
+    var ir = icEl.getBoundingClientRect();
+    var cx = ((ir.left - pr.left) + ir.width / 2) / S;
+    var cy = ((ir.top - pr.top) + ir.height / 2) / S;
+    var pw = panel.offsetWidth, ph = panel.offsetHeight;
+    var left = phone.clientWidth / 2 - pw / 2;
+    var top = phone.clientHeight / 2 - ph / 2;
+    panel.style.transformOrigin = (cx - left) + 'px ' + (cy - top) + 'px';
+  }
+
+  var sgx = null, sdx = 0, sdrag = false;
+  var onDown = function(ev){ if (pages.length < 2) return; if (manage) return; sgx = ev.clientX; sdx = 0; sdrag = false; pagesWrap.style.transition = 'none'; ev.stopPropagation(); };
+  var onMove = function(ev){ if (sgx === null) return; sdx = ev.clientX - sgx; if (Math.abs(sdx) > 6) sdrag = true; pagesWrap.style.transform = 'translateX(calc(' + (-pageIndex * 100) + '% + ' + (sdx / S) + 'px))'; };
+  var onUp = function(){ if (sgx === null) return; pagesWrap.style.transition = ''; if (sdrag){ if (sdx < -40) goPage(pageIndex + 1); else if (sdx > 40) goPage(pageIndex - 1); else goPage(pageIndex); } else { pagesWrap.style.transform = 'translateX(' + (-pageIndex * 100) + '%)'; } sgx = null; sdx = 0; sdrag = false; };
+  if (pages.length > 1){ panel.addEventListener('pointerdown', onDown); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); }
+
+  function close(){
+    if (lpTimer) clearTimeout(lpTimer);
+    window.removeEventListener('pointermove', onLpMove);
+    window.removeEventListener('pointerup', onLpUp);
+    window.removeEventListener('pointercancel', onLpUp);
+    pagesWrap.style.transition = '';
+    if (pages.length > 1){ window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); }
+    var ti = ov.querySelector('.folder-title-input');
+    if (ti){ var v = (ti.value || '').trim(); if (v) it.name = v; }
+    ov.classList.remove('open');
+    setTimeout(function(){ ov.remove(); }, 520);
+    if (manage) render();
+  }
+  ov.addEventListener('click', function(ev){ if (suppressClick) return; if (ev.target === ov) close(); });
+
+  var tInput = ov.querySelector('.folder-title-input');
+  if (tInput){
+    tInput.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+    tInput.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    tInput.addEventListener('keydown', function(ev){ if (ev.key === 'Enter'){ ev.preventDefault(); tInput.blur(); } });
+    tInput.addEventListener('change', function(){ var v = (tInput.value || '').trim(); if (v){ it.name = v; try{ saveState(); }catch(_){} } });
+  }
+
+  var fdrag = null;
+  function clearDropHighlight(){
+    ov.querySelectorAll('.folder-page .app.fdrop').forEach(function(x){ x.classList.remove('fdrop'); });
+  }
+  function setGhostPos(x, y){
+    if (!fdrag) return;
+    var tx = (x - fdrag.w * S / 2) / S;
+    var ty = (y - fdrag.h * S / 2) / S;
+    fdrag.ghost.style.transform = 'scale(' + S + ') translate(' + tx + 'px,' + ty + 'px)';
+  }
+  function startDrag(appEl, ev){
+    var flat = []; pages.forEach(function(pg){ pg.forEach(function(a){ flat.push(a); }); });
+    var all = Array.prototype.slice.call(ov.querySelectorAll('.folder-page .app'));
+    var appObj = flat[all.indexOf(appEl)];
+    if (!appObj) return;
+    var rect = appEl.getBoundingClientRect();
+    var w = rect.width / S, h = rect.height / S;
+    var ghost = appEl.cloneNode(true);
+    ghost.querySelectorAll('.minus').forEach(function(x){ x.remove(); });
+    var gic = ghost.querySelector('.ic');
+    if (gic){ gic.style.width = '60px'; gic.style.height = '60px'; gic.style.borderRadius = '11px'; }
+    ghost.style.cssText = 'position:fixed;top:0;left:0;width:' + w + 'px;height:' + h + 'px;transform-origin:0 0;pointer-events:none;z-index:9999;opacity:.92;filter:drop-shadow(0 10px 20px rgba(0,0,0,.28))';
+    document.body.appendChild(ghost);
+    fdrag = { appEl: appEl, appObj: appObj, ghost: ghost, w: w, h: h, active: true, overEl: null, inside: true, lastX: ev ? ev.clientX : (rect.left + rect.width/2), lastY: ev ? ev.clientY : (rect.top + rect.height/2) };
+    setGhostPos(fdrag.lastX, fdrag.lastY);
+    appEl.style.opacity = '.3';
+    suppressClick = true;
+    if (lp) { lp.moved = true; if (lpTimer) clearTimeout(lpTimer); }
+  }
+  function moveDrag(ev){
+    if (!fdrag) return;
+    fdrag.lastX = ev.clientX; fdrag.lastY = ev.clientY;
+    setGhostPos(ev.clientX, ev.clientY);
+    var pr = panel.getBoundingClientRect();
+    fdrag.inside = ev.clientX >= pr.left && ev.clientX <= pr.right && ev.clientY >= pr.top && ev.clientY <= pr.bottom;
+    if (!fdrag.inside){
+      if (!fdrag.handedOff){
+        fdrag.handedOff = true;
+        clearDropHighlight();
+        ov.classList.remove('open');   /* 拖到文件夹外：文件夹缩回原样回到主页面 */
+      }
+      return;
+    }
+    if (fdrag.handedOff) return;
+    var over = null;
+    ov.querySelectorAll('.folder-page .app').forEach(function(aEl){
+      if (aEl === fdrag.appEl) return;
+      var r = aEl.getBoundingClientRect();
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) over = aEl;
+    });
+    if (over !== fdrag.overEl){ clearDropHighlight(); fdrag.overEl = over; if (over) over.classList.add('fdrop'); }
+  }
+  function finishDrag(){
+    var fd = fdrag; if (!fd) return;
+    if (fd.ghost) fd.ghost.remove();
+    if (fd.appEl) fd.appEl.style.opacity = '';
+    clearDropHighlight();
+    fdrag = null;
+    if (fd.handedOff){
+      /* 拖出文件夹：放到用户拖到的主屏位置，文件夹已缩回 */
+      var arr = it.folder || [];
+      var i = arr.indexOf(fd.appObj);
+      if (i >= 0) arr.splice(i, 1);
+      if ((it.folder || []).length === 0){ var fi = CONFIG.items.indexOf(it); if (fi >= 0) CONFIG.items.splice(fi, 1); }
+      var cell = computeTargetCell(fd.lastX, fd.lastY);
+      var row = cell.row, col = cell.col;
+      var occ = itemAtCell(CONFIG.items, cur, row, col);
+      if (occ){ var g2 = occupancyWithout(fd.appObj); var spot2 = nearestFreeAnchor(g2, cur, row, col, 1, 1); if (spot2){ row = spot2[0]; col = spot2[1]; } }
+      fd.appObj._p = cur; fd.appObj._r = row; fd.appObj._c = col;
+      CONFIG.items.push(fd.appObj);
+      suppressClick = true; setTimeout(function(){ suppressClick = false; }, 450);
+      close();
+      return;
+    }
+    if (fd.overEl && fd.overEl !== fd.appEl){
+      var arr2 = it.folder || [];
+      var flat = []; pages.forEach(function(pg){ pg.forEach(function(a){ flat.push(a); }); });
+      var all = Array.prototype.slice.call(ov.querySelectorAll('.folder-page .app'));
+      var dstObj = flat[all.indexOf(fd.overEl)];
+      var src = arr2.indexOf(fd.appObj), dst = arr2.indexOf(dstObj);
+      if (src >= 0 && dst >= 0 && src !== dst){ var mv = arr2.splice(src, 1)[0]; arr2.splice(dst, 0, mv); }
+      rebuildFolder();
+    }
+    suppressClick = true; setTimeout(function(){ suppressClick = false; }, 400);
+  }
+  var lp = null, lpTimer = null;
+  var onLpDown = function(ev){
+    if (ev.target.closest('.minus') || ev.target.closest('.folder-title-input') || ev.target.closest('.folder-dots')) return;
+    lp = { x: ev.clientX, y: ev.clientY, appEl: ev.target.closest('.folder-page .app'), moved: false };
+    if (lpTimer) clearTimeout(lpTimer);
+    lpTimer = setTimeout(function(){
+      if (!lp || lp.moved) return;
+      suppressClick = true;
+      setTimeout(function(){ suppressClick = false; }, 500);
+      var el = lp.appEl; lp = null;
+      if (el){
+        var flat = []; pages.forEach(function(pg){ pg.forEach(function(a){ flat.push(a); }); });
+        var all = Array.prototype.slice.call(ov.querySelectorAll('.folder-page .app'));
+        var idx = all.indexOf(el);
+        var appObj = flat[idx];
+        if (appObj){
+          openContextMenu(el, appObj, {
+            afterImage: function(){ paintIcons(); },
+            onRemove: function(){ removeFromFolder(appObj); },
+            onEditMain: function(){ close(); setTimeout(function(){ enterEdit(); }, 60); }
+          });
+        }
+      } else {
+        setManage();
+      }
+    }, 500);
+  };
+  var onLpMove = function(ev){
+    if (fdrag && fdrag.active){ moveDrag(ev); return; }
+    if (!lp) return;
+    if (Math.abs(ev.clientX - lp.x) > 8 || Math.abs(ev.clientY - lp.y) > 8){
+      lp.moved = true;
+      if (lpTimer) clearTimeout(lpTimer);
+      if (manage && lp.appEl){ startDrag(lp.appEl, ev); }
+    }
+  };
+  var onLpUp = function(){ if (lpTimer) clearTimeout(lpTimer); if (fdrag && fdrag.active){ finishDrag(); } lp = null; };
+  ov.addEventListener('pointerdown', onLpDown, true);
+  window.addEventListener('pointermove', onLpMove);
+  window.addEventListener('pointerup', onLpUp);
+  window.addEventListener('pointercancel', onLpUp);
+
+  bindInner();
+  goPage(0);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ ov.classList.add('open'); }); });
+}
+
+/* ===== 自定义抽屉（替换图标封面 / 修改名称） ===== */
+function loadPresets(){ try{ return JSON.parse(localStorage.getItem('ios_home_presets') || '{}'); }catch(_){ return {}; } }
+function flashEdit(root, text){
+  let t = root.querySelector('.edit-toast');
+  if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; root.appendChild(t); }
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 1200);
+}
+let activeCoverPicker = null;
+function openCoverPicker(onChoose){
+  if (activeCoverPicker) return;
+  const m = document.createElement('div'); m.className = 'cover-modal';
+  m.innerHTML = `<div class="cover-dialog">
+      <div class="cm-head">
+        <div class="cm-tabs">
+          <button class="cm-tab active" data-tab="file">文件上传</button>
+          <button class="cm-tab" data-tab="url">URL图床</button>
+        </div>
+        <button class="cm-cancel" data-cancel>Cancel</button>
+      </div>
+      <div class="cm-panel" data-panel="file"><div class="cm-drop" data-drop><div class="cm-drop-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div><div>拖拽图片到此处，或点击上传</div></div></div>
+      <div class="cm-panel" data-panel="url" style="display:none"><input class="cm-url" data-url placeholder="输入图片链接 https://..."><button class="cm-url-confirm" data-url-confirm>确认</button></div>
+    </div>`;
+  phone.appendChild(m); activeCoverPicker = m;
+  requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('show')));
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none'; m.appendChild(fi);
+  const close = () => { if (!activeCoverPicker) return; const mm = activeCoverPicker; activeCoverPicker = null; mm.classList.remove('show'); setTimeout(() => mm.remove(), 280); };
+  const finish = (val) => { if (val != null){ try { onChoose(val); } catch(_){} } close(); };
+  m.querySelector('[data-cancel]').addEventListener('click', e => { e.stopPropagation(); close(); });
+  const tabs = [...m.querySelectorAll('.cm-tab')];
+  const pFile = m.querySelector('[data-panel="file"]'), pUrl = m.querySelector('[data-panel="url"]');
+  tabs.forEach(t => t.addEventListener('click', e => {
+    e.stopPropagation();
+    tabs.forEach(x => x.classList.remove('active')); t.classList.add('active');
+    const k = t.getAttribute('data-tab');
+    pFile.style.display = k === 'file' ? '' : 'none';
+    pUrl.style.display = k === 'url' ? '' : 'none';
+  }));
+  const readFi = (file) => { const r = new FileReader(); r.onload = () => finish(r.result); r.readAsDataURL(file); };
+  const drop = m.querySelector('[data-drop]');
+  drop.addEventListener('click', e => { e.stopPropagation(); fi.click(); });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readFi(f); });
+  fi.addEventListener('change', () => { const f = fi.files && fi.files[0]; if (f) readFi(f); fi.value = ''; });
+  const urlInput = m.querySelector('[data-url]');
+  const applyUrl = () => { const v = (urlInput.value || '').trim(); if (v) finish(v); };
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); applyUrl(); } });
+  urlInput.addEventListener('change', applyUrl);
+  m.querySelector('[data-url-confirm]').addEventListener('click', e => { e.stopPropagation(); applyUrl(); });
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+}
+
+function openContextMenu(el, item, opts){
+  opts = opts || {};
+  if (phone.querySelector('.ctx-layer')) return;
+  const pr = phone.getBoundingClientRect();
+  const ic = el.querySelector('.ic'); if (!ic) return;
+  const ir = ic.getBoundingClientRect();
+  const left = (ir.left - pr.left) / S, top = (ir.top - pr.top) / S, w = ir.width / S, h = ir.height / S;
+  el.style.visibility = 'hidden';
+  const layer = document.createElement('div'); layer.className = 'ctx-layer';
+  const fc = document.createElement('div'); fc.className = 'ctx-focus';
+  fc.style.left = left + 'px'; fc.style.top = top + 'px'; fc.style.width = w + 'px'; fc.style.height = h + 'px';
+  const clone = ic.cloneNode(true); clone.style.width = '100%'; clone.style.height = '100%'; clone.style.margin = '0';
+  fc.appendChild(clone);
+  const menu = document.createElement('div'); menu.className = 'ctx-menu';
+  menu.innerHTML = '<button class="ctx-item" data-act="edit"><i class="iconfont icon-bianji"></i><span>修改图标</span></button><div class="ctx-div"></div><button class="ctx-item" data-act="editmode"><i class="iconfont icon-tongyong"></i><span>编辑主屏幕</span></button><div class="ctx-div"></div><button class="ctx-item ctx-danger" data-act="remove"><i class="iconfont icon-shanchu"></i><span>移除app</span></button>';
+  layer.appendChild(fc); layer.appendChild(menu);
+  phone.appendChild(layer);
+  const PH = phone.clientHeight || 852, PW = phone.clientWidth || 393;
+  const iconL = left, iconR = left + w;
+  const mw = menu.offsetWidth || 158;
+  const rightmost = iconR >= PW - 27 - 20;   /* 最右列图标 → 菜单右对齐图标右边 */
+  let mL = rightmost ? (iconR - mw) : iconL;
+  mL = Math.max(8, Math.min(mL, PW - mw - 8));
+  menu.style.transformOrigin = rightmost ? 'top right' : 'top left';
+  let mT = top + h + 10;
+  menu.style.left = mL + 'px'; menu.style.top = mT + 'px';
+  const mh = menu.offsetHeight || 100;
+  if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
+  menu.style.top = mT + 'px';
+  requestAnimationFrame(() => layer.classList.add('show'));
+  const close = () => { layer.classList.remove('show'); el.style.visibility = ''; setTimeout(() => layer.remove(), 180); };
+  menu.querySelector('[data-act="edit"]').addEventListener('click', e => { e.stopPropagation(); close(); setTimeout(() => { openCoverPicker(d => { item.iconImage = d; render(); if (opts.afterImage) opts.afterImage(); }); }, 70); });
+  menu.querySelector('[data-act="remove"]').addEventListener('click', e => { e.stopPropagation(); close(); if (opts.onRemove) { opts.onRemove(); } else { const i = CONFIG.items.indexOf(item); if (i >= 0) CONFIG.items.splice(i, 1); render(); } });
+  menu.querySelector('[data-act="editmode"]').addEventListener('click', e => { e.stopPropagation(); close(); setTimeout(() => { if (opts.onEditMain) opts.onEditMain(); else enterEdit(); }, 70); });
+  layer.addEventListener('click', e => { if (e.target === layer) close(); });
+}
+
+function wlSheetDismiss(drawer, sheet, scrollEl, close){
+  var sX=null, sY=null, pid=null, drag=false, dy=0, scroll0=0, suppress=false;
+  sheet.addEventListener('pointerdown', function(e){
+    if (e.button != null && e.button !== 0) return;
+    sX=e.clientX; sY=e.clientY; pid=e.pointerId; drag=false; dy=0;
+    scroll0 = scrollEl ? scrollEl.scrollTop : 0;
+  }, true);
+  sheet.addEventListener('pointermove', function(e){
+    if (sY===null) return;
+    var dx=e.clientX-sX, dY=e.clientY-sY;
+    if (!drag){
+      if (dY > 8 && dY > Math.abs(dx)*1.2 && scroll0 <= 0){
+        drag=true; suppress=true; sheet.style.transition='none';
+        try{ sheet.setPointerCapture(pid); }catch(_){}
+      } else if (Math.abs(dx) > 8 || dY < -6 || (dY > 8 && scroll0 > 0)){
+        sY=null; return;
+      } else { return; }
+    }
+    if (drag){
+      dy = Math.max(0, dY);
+      sheet.style.transform = 'translateY('+dy+'px)';
+      if (e.cancelable) e.preventDefault();
+    }
+  }, {passive:false});
+  function end(){
+    if (sY===null) return;
+    if (drag){
+      sheet.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
+      if (dy > 110){ close(); } else { sheet.style.transform = 'translateY(0)'; }
+    }
+    sY=null; drag=false;
+    if (suppress){ setTimeout(function(){ suppress=false; }, 80); }
+  }
+  sheet.addEventListener('pointerup', end);
+  sheet.addEventListener('pointercancel', end);
+  drawer.addEventListener('click', function(e){ if (suppress){ e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
+function openCustomize(blank){
+  if (phone.querySelector('.custom-drawer')) return;
+  const drawer = document.createElement('div');
+  drawer.className = 'custom-drawer';
+  drawer.innerHTML = blank
+    ? `<div class="custom-sheet"><div class="custom-grab" data-grab><div class="custom-grabber"></div></div><div class="custom-body"></div></div>`
+    : `<div class="custom-sheet">
+      <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
+      <div class="custom-body">
+        <div class="custom-block">
+          <div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>
+          <div class="custom-sec"><div class="custom-grid" data-grid></div></div>
+        </div>
+        <div class="custom-block">
+          <div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>
+          <div class="custom-sec"><div class="custom-edit" data-edit></div></div>
+        </div>
+      </div>
+    </div>`;
+  phone.appendChild(drawer);
+  const sheet = drawer.querySelector('.custom-sheet');
+  const gridEl = drawer.querySelector('[data-grid]');
+  const editEl = drawer.querySelector('[data-edit]');
+  let selected = null, pendingImage = null, closing = false, coverModal = null;
+
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+  drawer.appendChild(fileInput);
+
+  function listApps(){
+    const arr = [];
+    CONFIG.items.forEach(function(it){
+      if (isApp(it)) arr.push(it);
+      else if (isFolder(it)) (it.folder || []).forEach(function(x){ if (x && !x.folder) arr.push(x); });
+    });
+    return arr.sort(function(a,b){ return (a.name||'').localeCompare(b.name||'', 'zh'); });
+  }
+  function buildGrid(){
+    const list = listApps();
+    gridEl.innerHTML = '';
+    list.forEach(it => {
+      const cell = document.createElement('div'); cell.className = 'custom-cell' + (it === selected ? ' sel' : '');
+      const im = document.createElement('div'); im.className = 'custom-cell-ic';
+      if (it.iconImage) im.style.backgroundImage = `url("${it.iconImage}")`;
+      const nm = document.createElement('span'); nm.className = 'custom-cell-name'; nm.textContent = it.name || '';
+      cell.appendChild(im); cell.appendChild(nm);
+      cell.addEventListener('click', () => selectApp(it));
+      gridEl.appendChild(cell);
+    });
+  }
+  function renderEdit(){
+    if (!selected){ editEl.innerHTML = `<div class="edit-empty">点击上方图标进行修改</div>`; return; }
+    editEl.innerHTML = `<div class="edit-cover" data-cover></div>
+      <input class="edit-name" data-name value="${esc(selected.name || '')}" placeholder="应用名称">
+      <div class="edit-btns"><button class="edit-btn-apply" data-apply>应用</button><button class="edit-btn-preset" data-preset>保存为预设</button></div>`;
+    const cover = editEl.querySelector('[data-cover]');
+    if (pendingImage) cover.style.backgroundImage = `url("${pendingImage}")`;
+    cover.addEventListener('click', () => openCoverModal());
+    editEl.querySelector('[data-apply]').addEventListener('click', e => { e.stopPropagation(); applyEdit(); });
+    editEl.querySelector('[data-preset]').addEventListener('click', e => { e.stopPropagation(); savePreset(); });
+  }
+  function selectApp(it){ selected = it; pendingImage = it.iconImage || null; renderEdit(); buildGrid(); }
+  function applyEdit(){
+    if (!selected) return;
+    const v = (editEl.querySelector('[data-name]').value || '').trim();
+    if (v) selected.name = v;
+    if (pendingImage) selected.iconImage = pendingImage;
+    render(); buildGrid();
+    flashEdit(editEl, '已应用');
+  }
+  function savePreset(){
+    if (!selected) return;
+    const v = (editEl.querySelector('[data-name]').value || '').trim() || selected.name;
+    const presets = loadPresets();
+    presets[selected._uid || selected.name] = { name: v, image: pendingImage || selected.iconImage || '' };
+    try { localStorage.setItem('ios_home_presets', JSON.stringify(presets)); } catch(_){}
+    flashEdit(editEl, '已保存为预设');
+  }
+  function updateCoverPreview(){ const c = editEl.querySelector('[data-cover]'); if (!c) return; c.style.backgroundImage = pendingImage ? `url("${pendingImage}")` : ''; }
+  function applyImage(dataUrl){ pendingImage = dataUrl; updateCoverPreview(); }
+  function readFileToImage(file){ const reader = new FileReader(); reader.onload = () => { applyImage(reader.result); closeCoverModal(); }; reader.readAsDataURL(file); }
+  fileInput.addEventListener('change', () => { const f = fileInput.files && fileInput.files[0]; if (f) readFileToImage(f); fileInput.value = ''; });
+
+  function closeCoverModal(){ if (!coverModal) return; const mm = coverModal; coverModal = null; mm.classList.remove('show'); setTimeout(() => mm.remove(), 280); }
+  function openCoverModal(){
+    if (coverModal) return;
+    const m = document.createElement('div'); m.className = 'cover-modal';
+    m.innerHTML = `<div class="cover-dialog">
+        <div class="cm-head">
+          <div class="cm-tabs">
+            <button class="cm-tab active" data-tab="file">文件上传</button>
+            <button class="cm-tab" data-tab="url">URL图床</button>
+          </div>
+          <button class="cm-cancel" data-cancel>Cancel</button>
+        </div>
+        <div class="cm-panel" data-panel="file"><div class="cm-drop" data-drop><div class="cm-drop-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div><div>拖拽图片到此处，或点击上传</div></div></div>
+        <div class="cm-panel" data-panel="url" style="display:none"><input class="cm-url" data-url placeholder="输入图片链接 https://..."><button class="cm-url-confirm" data-url-confirm>确认</button></div>
+      </div>`;
+    phone.appendChild(m); coverModal = m;
+    requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('show')));
+    m.querySelector('[data-cancel]').addEventListener('click', e => { e.stopPropagation(); closeCoverModal(); });
+    const tabs = [...m.querySelectorAll('.cm-tab')];
+    const pFile = m.querySelector('[data-panel="file"]'), pUrl = m.querySelector('[data-panel="url"]');
+    tabs.forEach(t => t.addEventListener('click', e => {
+      e.stopPropagation();
+      tabs.forEach(x => x.classList.remove('active')); t.classList.add('active');
+      const k = t.getAttribute('data-tab');
+      pFile.style.display = k === 'file' ? '' : 'none';
+      pUrl.style.display = k === 'url' ? '' : 'none';
+    }));
+    const drop = m.querySelector('[data-drop]');
+    drop.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readFileToImage(f); });
+    const urlInput = m.querySelector('[data-url]');
+    const applyUrl = () => { const v = (urlInput.value || '').trim(); if (v){ applyImage(v); closeCoverModal(); } };
+    urlInput.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); applyUrl(); } });
+    urlInput.addEventListener('change', applyUrl);
+    m.querySelector('[data-url-confirm]').addEventListener('click', e => { e.stopPropagation(); applyUrl(); });
+    m.addEventListener('click', e => { if (e.target === m) closeCoverModal(); });
+  }
+
+  if (!blank){ buildGrid(); renderEdit(); }
+  requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
+
+  function close(){
+    if (closing) return; closing = true;
+    drawer.classList.remove('open');
+    sheet.style.transition = 'transform .28s ease';
+    sheet.style.transform = 'translateY(100%)';
+    setTimeout(() => drawer.remove(), 300);
+  }
+  drawer.addEventListener('click', e => { if (e.target === drawer) close(); });
+
+  /* 顶部小灰条：下滑收起 */
+  wlSheetDismiss(drawer, sheet, drawer.querySelector('.custom-body'), close);
+}
+
+/* ===== 小组件库（添加小组件） ===== */
+const WIDGET_LIB = [
+  {name:'天气',   ratio:'2:1', kind:'weather',   size:'full'},
+  {name:'时钟',   ratio:'2:2', kind:'clock',     size:'half'},
+  {name:'日历',   ratio:'2:2', kind:'calendar',  size:'half'},
+  {name:'照片',   ratio:'4:3', kind:'photos',    size:'half'},
+  {name:'电池',   ratio:'4:3', kind:'battery',   size:'half'},
+  {name:'提醒事项', ratio:'2:1', kind:'reminders', size:'full'},
+  {name:'备忘录', ratio:'2:2', kind:'notes',     size:'half'},
+  {name:'健身记录', ratio:'2:2', kind:'fitness',  size:'half'},
+  {name:'地图',   ratio:'4:3', kind:'map',       size:'half'},
+  {name:'天气',   ratio:'2:2', kind:'weather',   size:'half'}
+];
+
+function wlSvgClock(){ return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><line x1="50" y1="50" x2="50" y2="28" stroke="#111" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="17" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#ff9500"/></svg>'; }
+function wlSvgPhoto(){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.2" width="18" height="15.6" rx="2.6"/><circle cx="8.3" cy="9.2" r="1.5" fill="currentColor" stroke="none"/><path d="M4 17.4l4.8-4.8 3.6 3.6 3-3 4.6 4.6"/></svg>'; }
+function wlSvgRings(){ return '<svg viewBox="0 0 100 100"><g fill="none" stroke-linecap="round"><circle cx="50" cy="50" r="37" stroke="#ff375f" stroke-width="10" stroke-dasharray="150 240"/><circle cx="50" cy="50" r="23" stroke="#a7ff1a" stroke-width="10" stroke-dasharray="95 150"/><circle cx="50" cy="50" r="11" stroke="#22e0e0" stroke-width="10" stroke-dasharray="45 70"/></g></svg>'; }
+function wlSvgPin(){ return '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z"/></svg>'; }
+
+function pvInner(kind){
+  switch(kind){
+    case 'weather': return '<div class="pv pv-weather"><span class="t">上海</span><span class="b">22°</span></div>';
+    case 'clock': return '<div class="pv pv-clock">'+wlSvgClock()+'</div>';
+    case 'calendar': return '<div class="pv pv-cal"><span class="dow">周一</span><span class="day">12</span></div>';
+    case 'photos': return '<div class="pv pv-photos">'+wlSvgPhoto()+'</div>';
+    case 'battery': return '<div class="pv pv-batt"><span class="pct">78%</span><div class="bar"><i style="width:78%"></i></div></div>';
+    case 'reminders': return '<div class="pv pv-rem"><div class="row"><span class="ck on"></span>买牛奶</div><div class="row"><span class="ck"></span>写周报</div></div>';
+    case 'notes': return '<div class="pv pv-notes"><span class="ln" style="width:82%"></span><span class="ln" style="width:58%"></span><span class="ln" style="width:70%"></span></div>';
+    case 'fitness': return '<div class="pv pv-fitness">'+wlSvgRings()+'</div>';
+    case 'map': return '<div class="pv pv-map">'+wlSvgPin()+'</div>';
+    default: return '<div class="pv pv-clock">'+wlSvgClock()+'</div>';
+  }
+}
+
+function gxInner(kind){
+  switch(kind){
+    case 'calendar': return '<div class="w cal"><div class="dow">周一</div><div class="day">12</div></div>';
+    case 'photos': return '<div class="w photos">'+wlSvgPhoto()+'</div>';
+    case 'battery': return '<div class="w batt"><div class="pct">78%</div><div class="bar"><i style="width:78%"></i></div></div>';
+    case 'reminders': return '<div class="w rem"><div class="row"><span class="ck on"></span>买牛奶</div><div class="row"><span class="ck"></span>写周报</div><div class="row"><span class="ck"></span>健身 30 分钟</div></div>';
+    case 'notes': return '<div class="w notes"><div class="ln" style="width:84%"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:72%"></div><div class="ln" style="width:50%"></div></div>';
+    case 'fitness': return '<div class="w fit">'+wlSvgRings()+'</div>';
+    case 'map': return '<div class="w map">'+wlSvgPin()+'</div>';
+    default: return '<div class="w"></div>';
+  }
+}
+
+function addWidget(entry){
+  const w = { widget: (entry.kind === 'weather' ? 'weather' : (entry.kind === 'clock' ? 'clock' : 'gx')), size: entry.size, label: (entry.name || '') };
+  if (w.widget === 'gx'){ w.wkind = entry.kind; w.wname = entry.name; w.wratio = entry.ratio; }
+  CONFIG.items.push(w);
+  render();
+}
+
+function openWidgetLibrary(){
+  if (phone.querySelector('.custom-drawer')) return;
+  const drawer = document.createElement('div');
+  drawer.className = 'custom-drawer';
+  drawer.innerHTML = `
+    <div class="custom-sheet wl-sheet">
+      <div class="wl-head">
+        <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
+        <div class="wl-top">
+          <div class="wl-search">
+            <input type="text" data-q placeholder="搜索小组件" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="16.4" y1="16.4" x2="21" y2="21"/></svg>
+          </div>
+          <div class="wl-tools">
+            <button class="wl-tool" data-import title="导入" aria-label="导入"><i class="iconfont icon-xiazai"></i></button>
+            <button class="wl-tool" data-custom title="自定义" aria-label="自定义"><i class="iconfont icon-tiaoshi"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="wl-body">
+        <div class="wl-toggle-wrap"><div class="preset-toggle"><div class="preset-toggle-text"><div class="preset-toggle-title">显示小组件名称</div><div class="preset-toggle-desc">开启后在小组件下方显示名称</div></div><label class="ios-switch"><input type="checkbox" data-show-name><span class="ios-switch-track"></span></label></div></div>
+        <div class="wl-sec-label">组件库</div>
+        <div class="wl-list" data-list></div>
+      </div>
+    </div>`;
+  phone.appendChild(drawer);
+  const sheet = drawer.querySelector('.custom-sheet');
+  const listEl = drawer.querySelector('[data-list]');
+  const qInput = drawer.querySelector('[data-q]');
+  const showNameInput = drawer.querySelector('[data-show-name]');
+  if (showNameInput){
+    let sOn = true; try{ sOn = localStorage.getItem('ios_show_widget_names') !== '0'; }catch(_){}
+    showNameInput.checked = sOn;
+    showNameInput.addEventListener('change', function(e){ e.stopPropagation(); const on = showNameInput.checked; try{ localStorage.setItem('ios_show_widget_names', on ? '1' : '0'); }catch(_){} applyShowWidgetNames(on); });
+  }
+
+  function toast(txt){ let t = drawer.querySelector('.edit-toast'); if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; drawer.appendChild(t); } t.textContent = txt; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 1200); }
+
+  function buildList(){
+    const q = (qInput.value || '').trim();
+    listEl.innerHTML = '';
+    const items = WIDGET_LIB.filter(e => !q || e.name.indexOf(q) >= 0);
+    if (!items.length){ listEl.innerHTML = '<div class="wl-empty">未找到小组件</div>'; return; }
+    items.forEach(entry => {
+      const card = document.createElement('div'); card.className = 'wl-card';
+      const slot = document.createElement('div'); slot.className = 'wl-preview-slot';
+      const pvBox = document.createElement('div'); pvBox.className = 'wl-preview';
+      const parts = entry.ratio.split(':');
+      const rw = Number(parts[0]) || 1, rh = Number(parts[1]) || 1;
+      const H = 56, maxW = 112;
+      let pw = H * rw / rh, ph = H;
+      if (pw > maxW){ ph = maxW * rh / rw; pw = maxW; }
+      pvBox.style.width = Math.round(pw) + 'px';
+      pvBox.style.height = Math.round(ph) + 'px';
+      pvBox.innerHTML = pvInner(entry.kind);
+      slot.appendChild(pvBox);
+      const info = document.createElement('div'); info.className = 'wl-info';
+      const top = document.createElement('div');
+      const nm = document.createElement('div'); nm.className = 'wl-name'; nm.textContent = entry.name;
+      const rt = document.createElement('div'); rt.className = 'wl-ratio'; rt.textContent = entry.ratio;
+      top.appendChild(nm); top.appendChild(rt);
+      const add = document.createElement('button'); add.className = 'wl-add';
+      add.innerHTML = '<i class="iconfont icon-jia"></i><span>添加</span>';
+      add.addEventListener('click', e => { e.stopPropagation(); addWidget(entry); close(); });
+      info.appendChild(top); info.appendChild(add);
+      card.appendChild(slot); card.appendChild(info);
+      listEl.appendChild(card);
+    });
+  }
+
+  qInput.addEventListener('input', buildList);
+  qInput.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  drawer.querySelector('[data-custom]').addEventListener('click', e => { e.stopPropagation(); close(); setTimeout(() => openCustomize(), 150); });
+  drawer.querySelector('[data-import]').addEventListener('click', e => { e.stopPropagation(); toast('已导入小组件'); });
+
+  buildList();
+
+  let closing = false;
+  function close(){
+    if (closing) return; closing = true;
+    drawer.classList.remove('open');
+    sheet.style.transition = 'transform .28s ease';
+    sheet.style.transform = 'translateY(100%)';
+    setTimeout(() => drawer.remove(), 300);
+  }
+  drawer.addEventListener('click', e => { if (e.target === drawer) close(); });
+
+  wlSheetDismiss(drawer, sheet, drawer.querySelector('.wl-body'), close);
+
+  requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
+}
+
+/* ===== 桌面预设抽屉 ===== */
+function saveDesktopPreset(name, cover){
+  try{
+    var data = { name: name, cover: cover || '', items: CONFIG.items.map(function(it){ return { name: it.name, icon: it.icon, url: it.url, widget: it.widget, size: it.size, label: it.label, wkind: it.wkind, wname: it.wname, wratio: it.wratio, folder: it.folder, iconImage: it.iconImage, _p: it._p, _r: it._r, _c: it._c }; }), dock: CONFIG.dock, wallBg: CONFIG.wallBg, wallImg: CONFIG.wallImg, wallBlur: CONFIG.wallBlur };
+    var all = JSON.parse(localStorage.getItem('ios_desktop_presets') || '{}');
+    all[name] = data;
+    localStorage.setItem('ios_desktop_presets', JSON.stringify(all));
+    return true;
+  }catch(_){ return false; }
+}
+
+var PRESET_SAVE_SVG = '<i class="iconfont icon-baocun1"></i>';
+var PRESET_TRASH_SVG = '<i class="iconfont icon-shanchu"></i>';
+var PRESET_EXPORT_SVG = '<i class="iconfont icon-shangchuan"></i>';
+function getPresets(){ try{ return JSON.parse(localStorage.getItem('ios_desktop_presets') || '{}'); }catch(_){ return {}; } }
+function applyDesktopPreset(data){
+  try{
+    CONFIG.items = JSON.parse(JSON.stringify(data.items || []));
+    CONFIG.items.forEach(function(it){ delete it._uid; if (it.folder) it.folder.forEach(function(c){ delete c._uid; }); });
+    if (data.dock) CONFIG.dock = JSON.parse(JSON.stringify(data.dock));
+    if (data.wallBg != null) CONFIG.wallBg = data.wallBg;
+    CONFIG.wallImg = data.wallImg || '';
+    CONFIG.wallBlur = !!data.wallBlur;
+    var dk = document.getElementById('dock'); if (dk){ dk.innerHTML = ''; CONFIG.dock.forEach(function(a){ dk.appendChild(appEl(a)); }); }
+    render();
+    repaintWallpaper();
+  }catch(_){}
+}
+
+function openPresetDrawer(){
+  if (phone.querySelector('.custom-drawer')) return;
+  var drawer = document.createElement('div'); drawer.className = 'custom-drawer';
+  drawer.innerHTML =
+    '<div class="custom-sheet preset-sheet">' +
+      '<div class="custom-grab"><div class="custom-grabber"></div></div>' +
+      '<div class="preset-titlebar">预设</div>' +
+      '<div class="preset-body">' +
+        '<div class="preset-toggle"><div class="preset-toggle-text"><div class="preset-toggle-title">暗黑模式</div><div class="preset-toggle-desc">开启后界面切换为深色外观</div></div><label class="ios-switch"><input type="checkbox" data-dark><span class="ios-switch-track"></span></label></div>' +
+        '<button class="preset-btn" data-import><i class="iconfont icon-xiazai"></i>导入桌面预设</button>' +
+        '<div class="preset-sec-label">桌面预设</div>' +
+        '<div class="preset-card"><div class="preset-row">' +
+          '<input class="preset-input" data-name placeholder="预设名称">' +
+          '<button class="preset-plus preset-upload" data-upload aria-label="上传封面"><i class="iconfont icon-tupian-tianjia"></i></button>' +
+          '<button class="preset-plus" data-plus aria-label="添加"><i class="iconfont icon-jia"></i></button>' +
+        '</div><div class="preset-list" data-list></div></div>' +
+      '</div>' +
+    '</div>';
+  phone.appendChild(drawer);
+  var sheet = drawer.querySelector('.custom-sheet');
+  var nameInput = drawer.querySelector('[data-name]');
+  var listEl = drawer.querySelector('[data-list]');
+  var pendingCover = '';
+  var darkInput = drawer.querySelector('[data-dark]');
+  var darkOn = false; try{ darkOn = localStorage.getItem('ios_dark_mode') === '1'; }catch(_){}
+  if (darkInput){ darkInput.checked = darkOn; darkInput.addEventListener('change', function(e){ e.stopPropagation(); try{ localStorage.setItem('ios_dark_mode', darkInput.checked ? '1' : '0'); }catch(_){} applyDarkTheme(darkInput.checked); }); }
+  var closing = false;
+  function close(){ if (closing) return; closing = true; drawer.classList.remove('open'); sheet.style.transition = 'transform .28s ease'; sheet.style.transform = 'translateY(100%)'; setTimeout(function(){ drawer.remove(); }, 300); }
+  function toast(txt){ var t = drawer.querySelector('.edit-toast'); if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; drawer.appendChild(t); } t.textContent = txt; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(function(){ t.classList.remove('show'); }, 1300); }
+  function renderList(){
+    var all = getPresets(); var names = Object.keys(all);
+    listEl.innerHTML = '';
+    if (!names.length){ listEl.innerHTML = '<div class="preset-list-empty">暂无预设</div>'; return; }
+    names.forEach(function(name){
+      var row = document.createElement('div'); row.className = 'preset-item';
+      var thumb = document.createElement('div'); thumb.className = 'preset-item-thumb';
+      var pd = all[name]; if (pd && pd.cover){ thumb.style.backgroundImage = 'url("' + pd.cover + '")'; }
+      var nm = document.createElement('span'); nm.className = 'preset-item-name'; nm.textContent = name;
+      var acts = document.createElement('div'); acts.className = 'preset-item-actions';
+      var bSave = document.createElement('button'); bSave.title = '保存'; bSave.innerHTML = PRESET_SAVE_SVG;
+      bSave.addEventListener('click', function(e){ e.stopPropagation(); var d = getPresets()[name]; if (d){ applyDesktopPreset(d); toast('已应用预设：' + name); } });
+      var bDel = document.createElement('button'); bDel.title = '删除'; bDel.innerHTML = PRESET_TRASH_SVG;
+      bDel.addEventListener('click', function(e){ e.stopPropagation(); var a2 = getPresets(); delete a2[name]; try{ localStorage.setItem('ios_desktop_presets', JSON.stringify(a2)); }catch(_){ } renderList(); toast('已删除预设：' + name); });
+      var bExp = document.createElement('button'); bExp.title = '导出'; bExp.innerHTML = PRESET_EXPORT_SVG;
+      bExp.addEventListener('click', function(e){ e.stopPropagation(); toast('已导出预设：' + name); });
+      acts.appendChild(bSave); acts.appendChild(bDel); acts.appendChild(bExp);
+      row.appendChild(thumb); row.appendChild(nm); row.appendChild(acts); listEl.appendChild(row);
+    });
+  }
+  drawer.addEventListener('click', function(e){ if (e.target === drawer) close(); });
+  drawer.querySelector('[data-import]').addEventListener('click', function(e){ e.stopPropagation(); toast('导入桌面预设'); });
+  drawer.querySelector('[data-plus]').addEventListener('click', function(e){ e.stopPropagation(); var n = (nameInput.value || '').trim(); if (!n){ toast('请输入预设名称'); return; } saveDesktopPreset(n, pendingCover); pendingCover = ''; nameInput.value = ''; renderList(); toast('已保存预设：' + n); });
+  drawer.querySelector('[data-upload]').addEventListener('click', function(e){ e.stopPropagation(); openCoverPicker(function(d){ if (!d) return; pendingCover = d; toast('已选择封面'); }); });
+  nameInput.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  nameInput.addEventListener('click', function(e){ e.stopPropagation(); });
+  wlSheetDismiss(drawer, sheet, null, close);
+  renderList();
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ drawer.classList.add('open'); }); });
+}
+
+/* ===== 编辑墙纸（微缩预览 + 底部壁纸样式） ===== */
+var PLUS_SVG = '<i class="iconfont icon-jia"></i>';
+var DROP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6C12 2.6 4.8 10.3 4.8 14.8a7.2 7.2 0 0 0 14.4 0C19.2 10.3 12 2.6 12 2.6Z"/></svg>';
+
+function repaintWallpaper(){
+  var css = CONFIG.wallBg || '#ffffff';
+  document.querySelectorAll('.wallpaper').forEach(function(w){
+    w.style.background = css;
+    w.classList.toggle('wp-blurred', !!CONFIG.wallBlur);
+  });
+  /* 页面/文档底色也设为壁纸色，避免缩放时屏幕两侧出现白色细缝；暗黑模式下用黑色 */
+  var _base = document.documentElement.classList.contains('dark') ? '#000' : css;
+  try { document.documentElement.style.background = _base; document.body.style.background = _base; } catch(_){}
+  var _vp = document.getElementById('vpbg');
+  if (_vp){ _vp.style.background = _base; }
+  updateWallpaperContrast();
+  try{ saveState(); }catch(_){}
+}
+
+/* 壁纸深浅/混杂检测 */
+function parseLum(c){
+  if (c == null) return null;
+  c = String(c).trim();
+  var r, g, b;
+  if (c.charAt(0) === '#'){
+    var h = c.slice(1);
+    if (h.length === 3){ r = parseInt(h.charAt(0)+h.charAt(0),16); g = parseInt(h.charAt(1)+h.charAt(1),16); b = parseInt(h.charAt(2)+h.charAt(2),16); }
+    else if (h.length >= 6){ r = parseInt(h.slice(0,2),16); g = parseInt(h.slice(2,4),16); b = parseInt(h.slice(4,6),16); }
+    else return null;
+  } else {
+    var m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    var p = m[1].split(',');
+    r = parseFloat(p[0]); g = parseFloat(p[1]); b = parseFloat(p[2]);
+  }
+  if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+  return (0.299*r + 0.587*g + 0.114*b) / 255;
+}
+function sampleImageStats(src, cb){
+  var img = new Image();
+  img.onload = function(){
+    try {
+      var cv = document.createElement('canvas'); cv.width = 32; cv.height = 32;
+      var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, 32, 32);
+      var d = ctx.getImageData(0, 0, 32, 32).data;
+      var n = 0, sum = 0, sum2 = 0;
+      for (var i = 0; i < d.length; i += 4){
+        if (d[i+3] < 16) continue;
+        var L = (0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]) / 255;
+        sum += L; sum2 += L*L; n++;
+      }
+      if (!n){ cb(null); return; }
+      var mean = sum / n; var varr = Math.max(0, sum2/n - mean*mean);
+      cb({ lum: mean, std: Math.sqrt(varr) });
+    } catch(e){ cb(null); }
+  };
+  img.onerror = function(){ cb(null); };
+  try { img.src = src; } catch(e){ cb(null); }
+}
+function analyzeWallpaper(cb){
+  var bg = CONFIG.wallBg || '#ffffff';
+  if (CONFIG.wallImg){ sampleImageStats(CONFIG.wallImg, cb); return; }
+  var murl = bg.match(/url\(['"]?([^'")]+)['"]?\)/);
+  if (murl){ sampleImageStats(murl[1], cb); return; }
+  if (/gradient/i.test(bg)){
+    var cols = bg.match(/#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}|rgba?\([^)]*\)/g) || [];
+    var lums = cols.map(parseLum).filter(function(x){ return x != null; });
+    if (!lums.length){ cb(null); return; }
+    var mean = lums.reduce(function(a,b){ return a+b; }, 0) / lums.length;
+    var varr = lums.reduce(function(a,b){ return a + (b-mean)*(b-mean); }, 0) / lums.length;
+    cb({ lum: mean, std: Math.sqrt(varr) });
+    return;
+  }
+  var L = parseLum(bg);
+  if (L == null){ cb(null); return; }
+  cb({ lum: L, std: 0 });
+}
+function applyWallpaperContrast(st){
+  if (!st || st.lum == null) return;
+  var dark = st.lum < 0.5;
+  var mixed = (st.std || 0) > 0.16;
+  phone.classList.toggle('wp-dark', dark);
+  phone.classList.toggle('wp-light', !dark);
+  phone.classList.toggle('wp-mixed', mixed);
+}
+function updateWallpaperContrast(){
+  analyzeWallpaper(function(st){ applyWallpaperContrast(st); });
+}
+
+function openWallpaperEditor(){
+  if (phone.querySelector('.wp-editor')) return;
+  exitEdit();
+  var ov = document.createElement('div'); ov.className = 'wp-editor';
+  var preview = document.createElement('div'); preview.className = 'wp-preview';
+  var inner = document.createElement('div'); inner.className = 'wp-preview-inner';
+  inner.style.transform = 'scale(' + (300 / 393) + ')';
+  var wl = document.createElement('div'); wl.className = 'wallpaper';
+  inner.appendChild(wl);
+  var pagesClone = document.createElement('div'); pagesClone.className = 'pages'; pagesClone.style.transform = 'none';
+  var curPageEl = pagesEl.children[cur];
+  if (curPageEl){ var pc = curPageEl.cloneNode(true); pc.querySelectorAll('.minus').forEach(function(m){ m.remove(); }); pagesClone.appendChild(pc); }
+  inner.appendChild(pagesClone);
+  var dockClone = document.createElement('div'); dockClone.className = 'dock'; dockClone.innerHTML = $('dock').innerHTML;
+  inner.appendChild(dockClone);
+  preview.appendChild(inner); ov.appendChild(preview);
+
+  var cancel = document.createElement('button'); cancel.className = 'wp-btn wp-cancel'; cancel.textContent = '取消';
+  var done = document.createElement('button'); done.className = 'wp-btn wp-done'; done.textContent = '完成';
+  ov.appendChild(cancel); ov.appendChild(done);
+
+  var opts = document.createElement('div'); opts.className = 'wp-options';
+  var photoCircle = null;
+  var defs = [
+    {k:'color', label:'颜色', cls:'wp-c-color', photo:false},
+    {k:'grad',  label:'渐变', cls:'wp-c-grad',  photo:false},
+    {k:'photo', label:'照片', cls:'wp-c-photo', photo:true},
+    {k:'blur',  label:'模糊', cls:'wp-c-blur',  photo:false, html: DROP_SVG}
+  ];
+  defs.forEach(function(o){
+    var b = document.createElement('button'); b.className = 'wp-opt'; b.dataset.k = o.k;
+    var c = document.createElement('div'); c.className = 'wp-opt-c ' + o.cls;
+    if (o.photo){
+      photoCircle = c;
+      c.innerHTML = PLUS_SVG;
+      if (CONFIG.wallImg){ c.style.backgroundImage = 'url("' + CONFIG.wallImg + '")'; c.style.backgroundSize = 'cover'; c.style.backgroundPosition = 'center'; c.style.color = '#fff'; }
+      else { c.style.color = '#8a96a8'; }
+    }
+    else if (o.html){ c.innerHTML = o.html; }
+    var t = document.createElement('span'); t.textContent = o.label;
+    b.appendChild(c); b.appendChild(t);
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      markSelected(c);
+      if (o.k === 'color') openColorPanel();
+      else if (o.k === 'grad') openGradientPanel();
+      else if (o.k === 'photo') pickPhoto();
+      else if (o.k === 'blur') toggleBlur(c);
+    });
+    opts.appendChild(b);
+  });
+  ov.appendChild(opts);
+  phone.appendChild(ov);
+
+  function markSelected(el){ ov.querySelectorAll('.wp-opt-c').forEach(function(x){ x.classList.remove('sel'); }); if (el) el.classList.add('sel'); }
+  function pickPhoto(){
+    openCoverPicker(function(d){
+      if (!d) return;
+      CONFIG.wallImg = d;
+      CONFIG.wallBg = '#ffffff url("' + d + '") center/cover no-repeat';
+      CONFIG.wallBlur = false;
+      repaintWallpaper();
+      if (photoCircle){ photoCircle.style.backgroundImage = 'url("' + d + '")'; photoCircle.style.backgroundSize = 'cover'; photoCircle.style.backgroundPosition = 'center'; photoCircle.style.color = '#fff'; }
+    });
+  }
+  function toggleBlur(c){
+    CONFIG.wallBlur = !CONFIG.wallBlur;
+    repaintWallpaper();
+  }
+
+  var panel = null;
+  function closePanel(){
+    if (!panel) return;
+    var p = panel; panel = null;
+    p.classList.remove('show');
+    setTimeout(function(){ p.remove(); }, 320);
+  }
+  function buildPanel(title){
+    closePanel();
+    var p = document.createElement('div'); p.className = 'wp-panel';
+    var head = document.createElement('div'); head.className = 'wp-panel-head';
+    var tt = document.createElement('span'); tt.className = 'wp-panel-title'; tt.textContent = title;
+    var dbb = document.createElement('button'); dbb.className = 'wp-panel-done'; dbb.textContent = '完成';
+    head.appendChild(tt); head.appendChild(dbb);
+    var body = document.createElement('div'); body.className = 'wp-panel-body';
+    p.appendChild(head); p.appendChild(body);
+    ov.appendChild(p); panel = p;
+    dbb.addEventListener('click', function(ev){ ev.stopPropagation(); closePanel(); });
+    p.addEventListener('click', function(ev){ ev.stopPropagation(); });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ p.classList.add('show'); }); });
+    return body;
+  }
+
+  var SWATCHES = ['#F2F2F7','#111111','#FF3B30','#FF9500','#FFCC00','#34C759','#00C7BE','#30B0C7','#007AFF','#5856D6','#AF52DE','#FF2D55','#A2845E','#8E8E93'];
+  function openColorPanel(){
+    var body = buildPanel('颜色');
+    var grid = document.createElement('div'); grid.className = 'wp-swatch-grid';
+    SWATCHES.forEach(function(col){
+      var sw = document.createElement('button'); sw.className = 'wp-swatch'; sw.style.background = col;
+      sw.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        CONFIG.wallBg = col; CONFIG.wallImg = ''; CONFIG.wallBlur = false; repaintWallpaper();
+        if (photoCircle){ photoCircle.style.backgroundImage = ''; photoCircle.style.color = '#8a96a8'; }
+        grid.querySelectorAll('.wp-swatch').forEach(function(x){ x.classList.remove('sel'); }); sw.classList.add('sel');
+      });
+      grid.appendChild(sw);
+    });
+    body.appendChild(grid);
+    var row = document.createElement('div'); row.className = 'wp-color-row';
+    var lab = document.createElement('span'); lab.textContent = '自定义颜色';
+    var inp = document.createElement('input'); inp.type = 'color'; inp.value = '#5B6271';
+    inp.addEventListener('input', function(){
+      CONFIG.wallBg = inp.value; CONFIG.wallImg = ''; CONFIG.wallBlur = false; repaintWallpaper();
+      if (photoCircle){ photoCircle.style.backgroundImage = ''; photoCircle.style.color = '#8a96a8'; }
+    });
+    row.appendChild(lab); row.appendChild(inp);
+    body.appendChild(row);
+  }
+
+  var gradColors = ['#333333', '#5c5c5c'];
+  function applyGrad(){ CONFIG.wallBg = 'linear-gradient(135deg,' + gradColors.join(',') + ')'; CONFIG.wallImg = ''; CONFIG.wallBlur = false; repaintWallpaper(); if (photoCircle){ photoCircle.style.backgroundImage = ''; photoCircle.style.color = '#8a96a8'; } }
+  function openGradientPanel(){
+    var body = buildPanel('渐变');
+    var stops = document.createElement('div'); stops.className = 'wp-grad-stops';
+    function rebuildStops(){
+      stops.innerHTML = '';
+      gradColors.forEach(function(col, idx){
+        var wrap = document.createElement('div'); wrap.className = 'wp-grad-stop';
+        var inp = document.createElement('input'); inp.type = 'color'; inp.value = col;
+        inp.addEventListener('input', function(){ gradColors[idx] = inp.value; applyGrad(); });
+        wrap.appendChild(inp);
+        if (gradColors.length > 2){
+          var del = document.createElement('button'); del.className = 'wp-grad-del'; del.textContent = '×';
+          del.addEventListener('click', function(ev){ ev.stopPropagation(); gradColors.splice(idx, 1); rebuildStops(); applyGrad(); });
+          wrap.appendChild(del);
+        }
+        stops.appendChild(wrap);
+      });
+      if (gradColors.length < 5){
+        var add = document.createElement('button'); add.className = 'wp-grad-add'; add.textContent = '+ 添加颜色';
+        add.addEventListener('click', function(ev){ ev.stopPropagation(); gradColors.push('#ffffff'); rebuildStops(); applyGrad(); });
+        stops.appendChild(add);
+      }
+    }
+    body.appendChild(stops);
+    rebuildStops();
+    applyGrad();
+  }
+
+  repaintWallpaper();
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ ov.classList.add('show'); }); });
+  var close = function(){ ov.classList.remove('show'); setTimeout(function(){ ov.remove(); }, 340); };
+  cancel.addEventListener('click', function(ev){ ev.stopPropagation(); close(); });
+  done.addEventListener('click', function(ev){ ev.stopPropagation(); close(); });
+}
+
+/* ===== 手势整合 ===== */
+let startX = null, startY = null, dx = 0, moved = false;
+let pressTimer = null, longPressed = false;
+
+phone.addEventListener('pointerdown', e => {
+  startX = e.clientX; startY = e.clientY;
+  dx = 0; moved = false; longPressed = false;
+  dragCandidate = null;
+  resetIdle();
+
+  if (e.target.closest('.edit-btn') || e.target.closest('.edit-menu') ||
+      e.target.closest('.done-btn') || e.target.closest('.minus') ||
+      e.target.closest('.search-bar') || e.target.closest('.dots') ||
+      e.target.closest('.folder-overlay') || e.target.closest('.folder-confirm') || e.target.closest('.custom-drawer') || e.target.closest('.ctx-layer') || e.target.closest('.cover-modal') || e.target.closest('.wp-editor') || e.target.closest('.app-page')) { startX = null; return; }
+
+  const itemEl = e.target.closest('.page .app, .page .widget');
+
+  if (editing){
+    if (itemEl) dragCandidate = itemEl;
+    return;
+  }
+
+  pressTimer = setTimeout(() => {
+    longPressed = true;
+    const _it = itemEl ? findItemForEl(itemEl) : null;
+    if (_it && isApp(_it) && itemEl.closest('.page')){
+      startX = null;
+      openContextMenu(itemEl, _it);
+      dragCandidate = null;
+    } else {
+      enterEdit();
+      if (itemEl) dragCandidate = itemEl;
+    }
+  }, 500);
+});
+
+window.addEventListener('pointermove', e => {
+  if (startX === null) return;
+  const d = e.clientX - startX;
+  if (Math.abs(d) > 8 || Math.abs(e.clientY - startY) > 8){
+    moved = true;
+    if (pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+  }
+
+  /* 拖拽中 */
+  if (dragState){
+    updateGhost(e.clientX, e.clientY);
+    updateTarget(e.clientX, e.clientY);
+    maybeEdgeFlip(e.clientX);
+    return;
+  }
+
+  /* 启动拖拽 */
+  if (dragCandidate && editing && moved){
+    startDrag(dragCandidate, e);
+    return;
+  }
+
+  /* 翻页 */
+  dx = d / S;
+  if (moved){
+    pagesEl.style.transition = 'none';
+    pagesEl.style.transform = `translateX(calc(${-cur * 100}% + ${dx}px))`;
+  }
+});
+
+function onPointerEnd(e){
+  if (pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+  if (startX === null) return;
+
+  if (dragState){
+    endDrag();
+    startX = null;
+    return;
+  }
+  dragCandidate = null;
+
+  if (!longPressed && moved){
+    if (dx < -50) go(cur + 1);
+    else if (dx > 50) go(cur - 1);
+    else go(cur);
+  }
+
+  if (editing && !moved && !longPressed){
+    if (!e.target.closest('.edit-btn') && !e.target.closest('.edit-menu') &&
+        !e.target.closest('.done-btn') && !e.target.closest('.app') &&
+        !e.target.closest('.widget') && !e.target.closest('.minus') &&
+        !e.target.closest('.search-bar') && !e.target.closest('.dots')){
+      exitEdit();
+    }
+  }
+
+  startX = null;
+}
+window.addEventListener('pointerup', onPointerEnd);
+window.addEventListener('pointercancel', onPointerEnd);
+
+let _fitRaf = null;
+function scheduleFit(force){
+  if (_fitRaf) return;
+  _fitRaf = requestAnimationFrame(() => {
+    _fitRaf = null;
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+    if (typing && !force) return;   /* 输入框聚焦(键盘弹出)时不重排，避免整站缩小/上下跳 */
+    fit(); render();
+  });
+}
+window.addEventListener('resize', () => scheduleFit(false));
+window.addEventListener('orientationchange', () => setTimeout(() => scheduleFit(true), 250));
+/* 加到主屏幕（全屏）时浏览器一开始报的视口高度不准，这几处补量一次，避免底部空一条 */
+if (window.visualViewport){
+  window.visualViewport.addEventListener('resize', () => scheduleFit(true));
+  window.visualViewport.addEventListener('scroll', () => scheduleFit(false));
+}
+window.addEventListener('pageshow', () => setTimeout(() => scheduleFit(true), 60));
+[0, 120, 400, 900].forEach(function(d){ setTimeout(function(){ try{ scheduleFit(true); }catch(_){} }, d); });
+
+/* 时钟小组件指针 */
+function tick(){
+  const d = new Date();
+  const s = d.getSeconds(), m = d.getMinutes() + s/60, h = (d.getHours()%12) + m/60;
+  const set = (id,deg) => { const e = $(id); if (e) e.setAttribute('transform', `rotate(${deg} 50 50)`); };
+  set('hh', h*30); set('mh', m*6); set('sh', s*6);
+}
+try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
+try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
+fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
+window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
+
+/* ===== PWA：注册 Service Worker（离线可用 / 秒开） =====
+   v3 关键修正：以前装到主屏后一直显示旧 index.html（SW 缓存命中），
+   现在每次启动都强制检查更新，新 SW 接管时自动重载一次页面。 */
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
