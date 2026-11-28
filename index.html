@@ -30,7 +30,8 @@ html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-beha
 /* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
 #vpbg{position:fixed;inset:0;z-index:0;background:#fff;pointer-events:none}
 body{display:block;margin:0;overflow:hidden}
-body.app-lock{position:fixed;inset:0;height:100%;overflow:hidden;overscroll-behavior:none}
+/* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
+body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
 .stage{position:relative;width:393px;height:852px}
 
 /* 铺满整个视口：宽高由 JS 用「各来源实测最大值」写成 px，
