@@ -1,0 +1,50 @@
+{
+  "name": "iOS 17 主屏幕",
+  "short_name": "主屏幕",
+  "description": "一个模拟 iOS 主屏幕的可安装网页应用（图标、小组件、Dock、壁纸、预设）。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "设置",
+      "short_name": "设置",
+      "url": "./apps/sliders.html?name=%E8%AE%BE%E7%BD%AE",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "计算器",
+      "short_name": "计算器",
+      "url": "./apps/calc.html?name=%E8%AE%A1%E7%AE%97%E5%99%A8",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
