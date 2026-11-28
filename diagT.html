@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="diagS.webmanifest">
+<meta name="apple-mobile-web-app-title" content="诊断T">
+<title>诊断T</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#fff;font-family:-apple-system,sans-serif}
+.s{position:fixed;top:0;width:25%;display:flex;align-items:flex-end;justify-content:center;color:#fff;font:700 13px/1.2 sans-serif;text-align:center;padding-bottom:6px}
+#a{left:0;bottom:0;background:#e53935}
+#b{left:25%;height:100lvh;background:#1e88e5}
+#c{left:50%;height:100dvh;background:#43a047}
+#d{left:75%;height:100vh;background:#fb8c00}
+#t{position:fixed;left:8px;right:8px;top:90px;z-index:9;background:rgba(0,0,0,.78);color:#fff;font:12px/1.5 ui-monospace,monospace;padding:10px;border-radius:10px;white-space:pre-wrap}
+.p{position:fixed;left:-9px;top:0;width:1px;visibility:hidden}
+</style></head><body>
+<div class="s" id="a">A<br>inset:0</div><div class="s" id="b">B<br>100lvh</div><div class="s" id="c">C<br>100dvh</div><div class="s" id="d">D<br>100vh</div>
+<button onclick="location.href='diagT.html?n='+Date.now()" style="position:fixed;left:8px;right:8px;bottom:70px;z-index:9;height:44px;border:0;border-radius:12px;background:#fff;font-size:15px;font-weight:700">再跳转一次(location.href)</button>
+<div id="t"></div>
+<div class="p" id="p1" style="height:100vh"></div><div class="p" id="p2" style="height:100lvh"></div><div class="p" id="p3" style="height:100dvh"></div><div class="p" id="p4" style="height:100svh"></div>
+<div class="p" id="p5" style="padding-top:env(safe-area-inset-top)"></div><div class="p" id="p6" style="padding-bottom:env(safe-area-inset-bottom)"></div>
+<script>
+function r(){
+ var g=function(i){return document.getElementById(i).getBoundingClientRect().height};
+ var cs=function(i,k){return parseFloat(getComputedStyle(document.getElementById(i))[k])||0};
+ var vv=window.visualViewport;
+ document.getElementById('t').textContent=
+ 'standalone: '+navigator.standalone+'\n'+
+ 'innerW x innerH: '+innerWidth+' x '+innerHeight+'\n'+
+ 'screen: '+screen.width+' x '+screen.height+'\n'+
+ 'docEl.clientH: '+document.documentElement.clientHeight+'\n'+
+ 'visualViewport.h: '+(vv?vv.height:'n/a')+'\n'+
+ 'A inset:0 h: '+g('a')+'\n'+
+ 'B 100lvh: '+g('p2')+'  C 100dvh: '+g('p3')+'\n'+
+ 'D 100vh: '+g('p1')+'  svh: '+g('p4')+'\n'+
+ 'safe top: '+cs('p5','paddingTop')+'  bottom: '+cs('p6','paddingBottom');
+}
+r();addEventListener('resize',r);setInterval(r,800);
+</script></body></html>
