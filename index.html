@@ -40,7 +40,8 @@ body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
    从根上避免“高度少报一截 → 底部空一条、Dock 被顶上去” */
 .phone{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform-origin:0 0;border-radius:0;overflow:hidden;background:transparent}
 .wallpaper{position:absolute;inset:-2px;background:#fff}
-#phone>.wallpaper{background:transparent}
+/* 主屏壁纸层真实绘制壁纸（由 JS 赋值），不要继承 .phone 的 transparent，
+   否则 .phone 内部是空的：顶部磨砂无从模糊，底部还会漏出底色。 */
 
 /* ===== 顶部沉浸式模糊（状态栏/刘海区域） =====
    高度 = 刘海高度(--st) + 10px 羽化；背景用 backdrop-filter 模糊壁纸，
@@ -796,10 +797,10 @@ function fit(){
   phone.style.transformOrigin = '0 0';
 
   SAFE_TOP = measureSafeTop();
-  SAFE_BOTTOM = measureSafeBottom();
-  /* 把底部安全区写成 --sb，供 .dock / .dots / .search-bar 使用；
-     浸沉式模式下它 > 0，内容就不会被 home 指针条盖住。 */
-  try{ document.documentElement.style.setProperty('--sb', SAFE_BOTTOM + 'px'); }catch(_){}
+  /* 不使用底部安全区（按你的要求）：--sb 恒为 0。
+     否则 iPhone 上会把底部整块顶上去 34px，留下一道白条，Dock 也跟着抬高。 */
+  SAFE_BOTTOM = 0;
+  try{ document.documentElement.style.setProperty('--sb', '0px'); }catch(_){}
   try{ document.documentElement.classList.toggle('sbar', SAFE_TOP === 0 && (navigator.standalone === true)); }catch(_){}
   var vw = phone.clientWidth  || window.innerWidth  || 393;
   var vh = phone.clientHeight || window.innerHeight || 852;
@@ -836,7 +837,7 @@ function fit(){
   var DOTS_H      = 7;
 
   var gridTop    = 24 + SAFE_TOP;
-  var dotsTop    = vh - SAFE_BOTTOM - DOTS_BOTTOM - DOTS_H;   /* 浸沉式下扣掉底部指针条 */
+  var dotsTop    = vh - DOTS_BOTTOM - DOTS_H;   /* 不含底部安全区 */
   var gridMaxBottom = dotsTop - GRID_DOTS_GAP;   /* 硬上限：vh - 146 - GRID_DOTS_GAP */
   var availH     = Math.max(120, gridMaxBottom - gridTop);
 
@@ -2589,10 +2590,9 @@ function repaintWallpaper(){
   var css = CONFIG.wallBg || '#ffffff';
   var _dk = document.documentElement.classList.contains('dark');
   document.querySelectorAll('.wallpaper').forEach(function(w){
-    /* 主屏幕这层壁纸平时透明，由 html/body 背景显示同样的壁纸（这样 iOS 状态栏顶部的系统模糊才会出现）；
-       壁纸模糊/深色模式需要这一层，保持原样。壁纸选择器里的预览层不受影响 */
-    var _main = !!(w.parentNode && w.parentNode.id === 'phone');
-    w.style.background = (_main && !CONFIG.wallBlur && !_dk) ? 'transparent' : css;
+    /* 主屏幕这层壁纸真实绘制壁纸色：顶部沉浸式磨砂层（.top-blur）的 backdrop-filter
+       需要有内容可模糊才会有效果，所以不能再让它透明。 */
+    w.style.background = css;
     w.classList.toggle('wp-blurred', !!CONFIG.wallBlur);
   });
   /* 页面/文档底色也设为壁纸色，避免缩放时屏幕两侧出现白色细缝；暗黑模式下用黑色 */
@@ -2600,6 +2600,8 @@ function repaintWallpaper(){
   try { document.documentElement.style.background = _base; document.body.style.background = _base; } catch(_){}
   var _vp = document.getElementById('vpbg');
   if (_vp){ _vp.style.background = _base; }
+  /* .phone 自己也铺上壁纸底：即使有 1px 取整误差也不会漏出白边 */
+  try{ if (phone) phone.style.background = _dk ? '#000' : css; }catch(_){}
   updateWallpaperContrast();
   try{ saveState(); }catch(_){}
 }
