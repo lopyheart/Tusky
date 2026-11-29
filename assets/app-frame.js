@@ -1,7 +1,7 @@
 /* App 页面公共脚本：
    0) 入场门槛：没有通过 Discord 服务器验证就把页面退回 gate.html
    1) 暗黑模式：在 <head> 里就同步到 <html>，避免「先白后黑」闪一下
-   2) 注入与主屏幕完全一致的字体 SiteFont
+   2) 字体由 app.css 统一指定（本机 FxyeLuMuHei100），不再远程加载
    3) 全局手机边框（与主屏幕共用 localStorage 的同一个开关 ios_phone_frame）
    4) 返回主屏幕的淡出过渡（与主屏幕的图标放大动画衔接） */
 (function(){
@@ -35,17 +35,7 @@
   window.addEventListener('pageshow', syncDark);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncDark(); });
 
-  /* ---- 1. 字体：与主屏幕同一个 @font-face 源 ---- */
-  try{
-    if (!document.getElementById('siteFontFace')){
-      var u = 'https:' + '//' + 'img.baibai.cv' + '/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';
-      var css = '@font-face{font-family:"SiteFont";src:url("' + u + '") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';
-      var st = document.createElement('style');
-      st.id = 'siteFontFace';
-      st.textContent = css;
-      document.head.appendChild(st);
-    }
-  }catch(e){}
+  /* ---- 1. 字体：统一用本机安装的 FxyeLuMuHei100（见 app.css），不再注入远程 @font-face ---- */
 
   /* ---- 2. 返回主屏幕：先淡出再跳转（替代生硬的瞬间切换） ---- */
   function goHome(href){

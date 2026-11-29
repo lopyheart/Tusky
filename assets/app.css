@@ -1,6 +1,6 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-/* 字体与主屏幕完全一致：优先 SiteFont（运行时由 app-frame.js 注入 @font-face） */
-:root{font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+/* 字体与主屏幕完全一致：本机安装的 FxyeLuMuHei100，不加载任何字体文件 */
+:root{font-family:"FxyeLuMuHei100",sans-serif;
   /* 给 JS 读的刘海探测值：不用等 body，head 里就能拿到 */
   --frm-st:env(safe-area-inset-top,0px);
   --frm-sb:env(safe-area-inset-bottom,0px);}
