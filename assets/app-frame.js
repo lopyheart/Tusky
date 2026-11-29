@@ -27,7 +27,8 @@
     }
     var W = window.innerWidth  || 393;
     var H = window.innerHeight || 852;
-    var k = Math.min(W / (440 + 34), H / (956 + 58 + 84), 1);
+    var BOT = 130;   /* 底部边框带（抬高 Home 键） */
+    var k = Math.min(W / (440 + 34), H / (956 + 58 + BOT), 1);
     k = Math.max(0.5, Math.round(k * 10000) / 10000);
 
     /* 真机刘海高度（探测） */
@@ -40,19 +41,26 @@
       p.remove();
     }catch(e){}
 
+    /* 刘海检测：有刘海时把顶部边框带加高为「刘海 + 34k」，
+       让听筒/摄像头下移到刘海下方可见位置，而不是隐藏掉 */
+    var notch = safeTop > 0;
+    var fTop = notch ? (safeTop + 34 * k) : (58 * k);
+    if (fTop < 58 * k) fTop = 58 * k;
+    document.body.classList.remove('no-notch-hw');   /* 硬件始终显示 */
+
     var rs = root.style;
     rs.setProperty('--frm-k', k.toFixed(4) + 'px');
-    rs.setProperty('--frm-top', Math.max(58 * k, safeTop).toFixed(1) + 'px');
+    rs.setProperty('--frm-top', fTop.toFixed(1) + 'px');
     rs.setProperty('--frm-side', (17 * k).toFixed(1) + 'px');
-    rs.setProperty('--frm-bottom', (84 * k).toFixed(1) + 'px');
-    rs.setProperty('--frm-radius', (44 * k).toFixed(1) + 'px');
+    rs.setProperty('--frm-bottom', (BOT * k).toFixed(1) + 'px');
+    rs.setProperty('--frm-radius', '0px');   /* 直角 */
     root.classList.add('frame');
 
     if (!document.getElementById('device')){
       var d = document.createElement('div');
       d.id = 'device';
       d.setAttribute('aria-hidden','true');
-      d.innerHTML = '<div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-home"><i></i></div>';
+      d.innerHTML = '<div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div>';
       document.body.appendChild(d);
     }
   }

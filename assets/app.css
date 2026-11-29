@@ -70,11 +70,12 @@ html.frame #device{display:block}
   position:absolute;left:var(--frm-side,0px);right:var(--frm-side,0px);
   top:var(--frm-top,0px);bottom:var(--frm-bottom,0px);
   border-radius:var(--frm-radius,0px);
-  border:calc(2 * var(--frm-k,1px)) solid #242427;
+  border:1.5px solid #111113;   /* 黑色描边 */
   box-sizing:border-box;
 }
+/* 听筒（刘海屏上会自动下移到刘海下方可见位置） */
 #device .dev-ear{
-  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 26 * var(--frm-k,1px));
   width:calc(64 * var(--frm-k,1px));height:calc(6 * var(--frm-k,1px));
   margin-left:calc(-32 * var(--frm-k,1px));border-radius:999px;
   background:linear-gradient(180deg,#3b3b40,#111114 38%,#08080a 58%,#252529);
@@ -84,7 +85,7 @@ html.frame #device{display:block}
     0 calc(1 * var(--frm-k,1px)) calc(1 * var(--frm-k,1px)) rgba(0,0,0,.14);
 }
 #device .dev-cam{
-  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 26 * var(--frm-k,1px));
   width:calc(12 * var(--frm-k,1px));height:calc(12 * var(--frm-k,1px));
   margin-left:calc(-64 * var(--frm-k,1px));border-radius:50%;
   background:radial-gradient(circle at 38% 34%,#52628a,#263456 16%,#11182c 34%,#07080d 62%,#18181c);
@@ -92,10 +93,20 @@ html.frame #device{display:block}
     inset 0 0 calc(2 * var(--frm-k,1px)) rgba(255,255,255,.24),
     0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.12);
 }
+/* 听筒上侧的小圆点（传感器），水平居中、比摄像头小一丢丢 */
+#device .dev-dot{
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 48 * var(--frm-k,1px));
+  width:calc(9.5 * var(--frm-k,1px));height:calc(9.5 * var(--frm-k,1px));
+  margin-left:calc(-4.75 * var(--frm-k,1px));border-radius:50%;
+  background:radial-gradient(circle at 38% 34%, #3a4256, #1b2233 40%, #0c0f16 70%, #141418);
+  box-shadow:
+    inset 0 0 calc(1.5 * var(--frm-k,1px)) rgba(255,255,255,.16),
+    0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.12);
+}
 #device .dev-home{
-  position:absolute;left:50%;bottom:calc(2 * var(--frm-k,1px));
-  width:calc(56 * var(--frm-k,1px));height:calc(56 * var(--frm-k,1px));
-  margin-left:calc(-28 * var(--frm-k,1px));border-radius:50%;
+  position:absolute;left:50%;bottom:calc(34 * var(--frm-k,1px));   /* 再往上 */
+  width:calc(78 * var(--frm-k,1px));height:calc(78 * var(--frm-k,1px));
+  margin-left:calc(-39 * var(--frm-k,1px));border-radius:50%;
   background:
     radial-gradient(130% 105% at 50% 118%, rgba(255,255,255,.95), rgba(255,255,255,0) 58%),
     linear-gradient(180deg,#e3e3ea,#f1f1f5 52%,#fbfbfd);
@@ -108,10 +119,10 @@ html.frame #device{display:block}
 }
 #device .dev-home i{
   position:absolute;left:50%;top:50%;
-  width:calc(20 * var(--frm-k,1px));height:calc(20 * var(--frm-k,1px));
+  width:calc(24 * var(--frm-k,1px));height:calc(24 * var(--frm-k,1px));
   transform:translate(-50%,-50%);
-  border-radius:calc(4.6 * var(--frm-k,1px));
-  border:calc(1.8 * var(--frm-k,1px)) solid #b3b3bc;
+  border-radius:calc(5.5 * var(--frm-k,1px));
+  border:calc(2 * var(--frm-k,1px)) solid #b3b3bc;
 }
 html.dark #device .dev-bezel{border-color:#3a3a3d}
 html.dark #device .dev-home{background:
