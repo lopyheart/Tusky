@@ -160,12 +160,15 @@ html.hide-widget-names .page .widget .wl{display:none!important}
    - 图标间距固定 --colgap
    上面的网格用「--dockinset + --dockpad」作为左右边距、同一个 --colgap，
    所以 4 列与 4 个 Dock 图标逐一对齐，而 Dock 自己的内间距保持不变。 */
-.dock{position:absolute;left:var(--dockinset,15px);right:var(--dockinset,15px);bottom:16px;height:auto;background:none;border:none;border-radius:0;
+/* Dock 贴住容器底边：盒子一直延伸到屏幕底，16px 的视觉间距用内部 padding-bottom 做。
+   这样即使容器高度有 1px 误差，也不会在 Dock 下面露出一条另一个颜色的带子。 */
+.dock{position:absolute;left:var(--dockinset,15px);right:var(--dockinset,15px);bottom:0;height:auto;background:none;border:none;border-radius:0;
   /* 高度不再写死：由「图标高 + 固定的上下内边距」自动决定。
      左右内边距 --dockpad 固定 12px；上下内边距同样固定（--dockvpad）。
      图标变大 → 胶囊变高；图标变小 → 胶囊变矮，内间距始终不变。 */
-  display:flex;justify-content:center;align-items:center;gap:var(--colgap,16px);padding:var(--dockvpad,12px) var(--dockpad,12px);z-index:10;box-sizing:border-box}
-.dock::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:30px;background:rgba(235,235,240,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:.5px solid rgba(255,255,255,.5);z-index:0}
+  display:flex;justify-content:center;align-items:center;gap:var(--colgap,16px);padding:var(--dockvpad,12px) var(--dockpad,12px);padding-bottom:calc(var(--dockvpad,12px) + 16px);z-index:10;box-sizing:border-box}
+/* 胶囊只画在图标区域（底部让出那 16px），保持悬浮观感 */
+.dock::before{content:'';position:absolute;left:0;right:0;top:0;bottom:16px;border-radius:30px;background:rgba(235,235,240,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:.5px solid rgba(255,255,255,.5);z-index:0}
 .dock > *{position:relative;z-index:1}
 /* 宽度与网格列同宽（--icon），图标就在列中心；满 4 个时与上方每一列逐一对齐 */
 .dock .app{width:var(--icon);height:auto;flex:none}.dock .app span{display:none}
