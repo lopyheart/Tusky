@@ -6,11 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="主屏幕">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
 <meta name="theme-color" content="#ffffff">
 <meta name="application-name" content="主屏幕">
 <meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
@@ -33,7 +28,7 @@ html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-beha
 /* 不再使用整屏不透明的固定层：它会让 iOS 状态栏顶部的系统模糊效果消失；底色已由 html/body 背景承担 */
 /* 下部 50% 的壁纸色垫底：浸沉式下如果手机容器比真实屏幕矮一截，
    露出的只会是壁纸色（看不出白条）；上半部保持透明，iOS 状态栏的系统模糊不会被挡掉 */
-#vpbg{position:fixed;left:0;right:0;bottom:0;height:50%;z-index:0;background:#fff;pointer-events:none}
+#vpbg{position:fixed;inset:0;z-index:0;background:#fff;pointer-events:none}
 body{display:block;margin:0;overflow:hidden}
 /* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
 body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -46,6 +41,27 @@ body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
 .phone{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform-origin:0 0;border-radius:0;overflow:hidden;background:transparent}
 .wallpaper{position:absolute;inset:-2px;background:#fff}
 #phone>.wallpaper{background:transparent}
+
+/* ===== 顶部沉浸式模糊（状态栏/刘海区域） =====
+   高度 = 刘海高度(--st) + 10px 羽化；背景用 backdrop-filter 模糊壁纸，
+   底部用 mask 渐变淡出，形成 iOS 那种“顶部慢慢化开”的效果。 */
+.top-blur{position:absolute;left:0;right:0;top:0;z-index:6;pointer-events:none;
+  height:calc(var(--st,0px) + 10px);
+  /* 磨砂层：一层很淡的白（暗色壁纸时换黑），底部用 mask 渐变淡出 */
+  background:linear-gradient(to bottom,rgba(255,255,255,.55),rgba(255,255,255,.30) 62%,rgba(255,255,255,0));
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 55%,rgba(0,0,0,.6) 78%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0,#000 55%,rgba(0,0,0,.6) 78%,transparent 100%);
+}
+/* 羽化边缘再加一道极淡的亮线，让磨砂层有可见的“玻璃边界” */
+.top-blur::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.phone.wp-dark .top-blur::after,html.dark .top-blur::after{
+  background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.18),rgba(255,255,255,0))}
+/* 深色壁纸/暗黑模式：换成暗色磨砂，避免顶部一片白 */
+.phone.wp-dark .top-blur{background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.30) 62%,rgba(0,0,0,0))}
+html.dark .top-blur{background:linear-gradient(to bottom,rgba(0,0,0,.62),rgba(0,0,0,.34) 62%,rgba(0,0,0,0))}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
 .page{flex:0 0 100%;padding:calc(24px + var(--st,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
@@ -143,7 +159,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
    - 图标间距固定 --colgap
    上面的网格用「--dockinset + --dockpad」作为左右边距、同一个 --colgap，
    所以 4 列与 4 个 Dock 图标逐一对齐，而 Dock 自己的内间距保持不变。 */
-.dock{position:absolute;left:var(--dockinset,15px);right:var(--dockinset,15px);bottom:calc(16px + var(--sb,0px));height:auto;background:none;border:none;border-radius:0;
+.dock{position:absolute;left:var(--dockinset,15px);right:var(--dockinset,15px);bottom:16px;height:auto;background:none;border:none;border-radius:0;
   /* 高度不再写死：由「图标高 + 固定的上下内边距」自动决定。
      左右内边距 --dockpad 固定 12px；上下内边距同样固定（--dockvpad）。
      图标变大 → 胶囊变高；图标变小 → 胶囊变矮，内间距始终不变。 */
@@ -651,6 +667,7 @@ html.dark .pv-notes .ln{background:#4a4a3f}
 <div id="vpbg"></div>
 <div class="stage" id="stage"><div class="phone" id="phone">
   <div class="wallpaper"></div>
+  <div class="top-blur"></div>
   <div class="pages" id="pages"><div class="page"><div class="grid" style="grid-template-rows:repeat(6,77px)"><div class="widget" style="grid-column:1 / span 2;grid-row:1 / span 2"><div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div><span class="wl">ovo</span></div><div class="widget" style="grid-column:3 / span 2;grid-row:1 / span 2"><div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff" /><line x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round" /><line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round" /><line x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round" /><circle cx="50" cy="50" r="3" fill="#ff9500" /></svg></div><span class="wl">uxu</span></div><div class="app" style="grid-column:1 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>相机</span></div><div class="app" style="grid-column:2 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>照片</span></div><div class="app" style="grid-column:3 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>日历</span></div><div class="app" style="grid-column:4 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>时钟</span></div><div class="app" style="grid-column:1 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>地图</span></div><div class="app" style="grid-column:2 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>备忘录</span></div><div class="app" style="grid-column:3 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>提醒事项</span></div><div class="app" style="grid-column:4 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>App Store</span></div><div class="app" style="grid-column:1 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>设置</span></div><div class="app" style="grid-column:2 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>天气</span></div><div class="app" style="grid-column:3 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>文件</span></div><div class="app" style="grid-column:4 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>健康</span></div><div class="app" style="grid-column:1 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>钱包</span></div><div class="app" style="grid-column:2 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>计算器</span></div><div class="app" style="grid-column:3 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>微信</span></div><div class="app" style="grid-column:4 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>哔哩哔哩</span></div></div></div></div>
   <div class="dots" id="dots"><i class="on"></i><i></i></div>
   <div class="search-bar" id="searchBar">
