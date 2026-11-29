@@ -76,9 +76,7 @@ try{
 <style>
 :root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
   /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
-  --st:env(safe-area-inset-top,0px)}
-/* 全站默认字体：用本机已安装的 FxyeLuMuHei100，不加载任何字体文件 */
-body{font-family:"FxyeLuMuHei100",sans-serif}
+  --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 button,input,textarea,select{font-family:inherit}
@@ -400,8 +398,8 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
-.custom-sec-title{font-family:"FxyeLuMuHei100",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
-.custom-sec-sub{display:block;font-family:"FxyeLuMuHei100",sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
+.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
+.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
 .custom-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;justify-items:center}
 .custom-cell{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;cursor:pointer}
 .custom-cell-ic{width:50px;height:50px;border-radius:13px;background:#D9D9D9;background-size:cover;background-position:center;position:relative}
@@ -871,7 +869,7 @@ html.dark #device .dev-home{background:
     setTimeout(function(){ de.classList.remove('booting'); }, 700);
   }catch(e){ try{ document.documentElement.classList.remove('booting'); }catch(_){} }
 })();</script>
-<!-- 字体：改用本机安装的 FxyeLuMuHei100，不再远程加载（无闪烁、无等待） -->
+<script>(function(){var b='https:'+'//'+'fontsapi.'+'zeoseven'+'.com/bb/';var f=[['bold','700'],['light','300'],['main','400']];var css='';for(var i=0;i<f.length;i++){css+='@font-face{font-family:"ZSFT-bb";src:url("'+b+f[i][0]+'.woff2") format("woff2");font-style:normal;font-weight:'+f[i][1]+';font-display:swap;}';}var u='https:'+'//'+'img.baibai.cv'+'/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';css+='@font-face{font-family:"SiteFont";src:url("'+u+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https:'+'//'+'at.ali'+'cdn.com'+'/t/c/font_5256519_bmzauxia9ll.css';document.head.appendChild(lk);})();</script>
 <div id="vpbg"></div>
 <div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div></div>
 <div class="stage" id="stage"><div class="phone" id="phone">

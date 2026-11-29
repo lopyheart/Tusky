@@ -18,7 +18,7 @@
   --shade:#f2f3f5;
   --ok:#1c1c1e;
   --err:#c0392b;
-  font-family:"FxyeLuMuHei100",sans-serif;
+  font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
@@ -534,7 +534,18 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
   if (token){ verify(token); }
 })();
 </script>
-<!-- 字体：与主屏幕一致，用本机安装的 FxyeLuMuHei100，不再远程加载 -->
+<script>
+/* 字体：与主屏幕同一个源，运行时注入 */
+(function(){
+  try{
+    var u = 'https:' + '//' + 'img.baibai.cv' + '/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';
+    var css = '@font-face{font-family:"SiteFont";src:url("' + u + '") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';
+    var st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+  }catch(e){}
+})();
+</script>
 <script>
 /* PWA 清单与图标：用脚本挂上去，保持单文件可直接分发 */
 (function(){
