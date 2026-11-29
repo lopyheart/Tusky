@@ -186,7 +186,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
     </button>
 
     <a class="btn ghost" id="joinBtn" href="https://discord.com/channels/1523537256126746735" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
       <span>先去加入服务器</span>
     </a>
 
@@ -196,14 +196,17 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
 
   <!-- ================= 激活码 ================= -->
   <section class="pane" data-pane="code">
-    <input class="field" id="codeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入激活码">
+    <input class="field" id="codeInput" type="text" inputmode="text" autocomplete="off"
+           autocapitalize="characters" spellcheck="false"
+           placeholder="输入激活码">
     <p class="hint">激活码不区分大小写，可以带或不带横线。</p>
     <button class="btn dark" id="codeBtn" type="button">用激活码进入</button>
   </section>
 
   <!-- ================= QQ ================= -->
   <section class="pane" data-pane="qq">
-    <input class="field" id="qqInput" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="输入你的 QQ 号">
+    <input class="field" id="qqInput" type="tel" inputmode="numeric" autocomplete="off"
+           maxlength="11" placeholder="输入你的 QQ 号">
     <p class="hint">5–11 位数字。填写后会记录在本机，方便下次直接进入。</p>
     <button class="btn dark" id="qqBtn" type="button">用 QQ 号进入</button>
   </section>
@@ -263,6 +266,8 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
   }
 
   /* ---------- 已通过则直接放行 ---------- */
+  /* 只认「未过期」这一个条件 —— 主屏 index.html 的守卫用的是同一套判断。
+     两边判断不一致就会来回跳（gate → index → gate → …），像一闪一闪。 */
   function readPass(){
     try{
       var p = JSON.parse(localStorage.getItem(PASS_KEY) || 'null');
@@ -270,18 +275,36 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
     }catch(e){}
     return null;
   }
-  if (readPass()){ location.replace(HOME); return; }
+
+  /* 防死循环的保险：刚跳过主屏又被弹回来（2.5 秒内），说明凭证不被接受，
+     就清掉凭证并在本页停住，绝不再自动跳。这样最坏情况是“停在 gate”，
+     不会出现无限闪烁。 */
+  var BOUNCE_KEY = 'ios_gate_jump';
+  var bounced = false;
+  try{
+    var jt = parseInt(sessionStorage.getItem(BOUNCE_KEY) || '0', 10) || 0;
+    if (jt && Date.now() - jt < 2500) bounced = true;
+    sessionStorage.removeItem(BOUNCE_KEY);
+  }catch(e){}
+  if (bounced){
+    try{ localStorage.removeItem(PASS_KEY); }catch(e){}
+    setStatus('上次验证没被主屏接受，请重新验证一次', 'err');
+  }
+
+  if (!bounced && readPass()){ location.replace(HOME); return; }
 
   function pass(info){
+    try{ sessionStorage.removeItem('ios_gate_bounce'); }catch(e){}
     try{
       localStorage.setItem(PASS_KEY, JSON.stringify({
         t: Date.now() + TTL,
-        guild: GUILD_ID,
+        guild: GUILD_ID,          /* 必须和 index.html 守卫里的 SERVER_ID 一致 */
         uid: (info && info.uid) || '',
         name: (info && info.name) || '',
         via: (info && info.via) || ''
       }));
     }catch(e){}
+    try{ sessionStorage.setItem(BOUNCE_KEY, String(Date.now())); }catch(e){}
     setStatus('验证通过，正在进入主屏幕…', 'ok');
     setTimeout(function(){ location.replace(HOME); }, 260);
   }
@@ -488,7 +511,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-b
       var t = e.target;
       if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
       setTimeout(apply, 60);
-      setTimeout(apply, 320);   /* 等键盘动画结杨再校正一次 */
+      setTimeout(apply, 320);   /* 等键盘动画结束后再校正一次 */
     });
     document.addEventListener('focusout', function(){
       setTimeout(function(){

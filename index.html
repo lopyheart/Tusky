@@ -15,7 +15,29 @@
 <title>iOS 17 主屏幕</title>
 <script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native');if(localStorage.getItem('ios_dark_mode')==='1'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
 <!-- 入场门槛：没有通过 Discord 服务器验证就进不了主屏幕（验证结果由 gate.html 写入） -->
-<script>try{var _ok=false;try{var _gp=JSON.parse(localStorage.getItem('ios_gate_pass_v1')||'null');_ok=!!(_gp&&_gp.t&&_gp.t>Date.now());}catch(x){}if(!_ok&&document.cookie.indexOf('ios_gate=1')<0){var _t=Date.now(),_prev=0;try{_prev=parseInt(sessionStorage.getItem('ios_gate_bounce')||'0',10)||0;}catch(x){}if(_prev&&_t-_prev<2500){try{localStorage.removeItem('ios_gate_pass_v1');sessionStorage.removeItem('ios_gate_bounce');}catch(x){}}else{try{sessionStorage.setItem('ios_gate_bounce',String(_t));}catch(x){}}location.replace('gate.html');}}catch(e){}</script>
+<script>
+/* 入场门槛守卫。SERVER_ID 必须和 gate.html 里的 GUILD_ID 完全一致，
+   不一致就会 gate → index → gate 无限来回跳（表现为一直闪）。 */
+try{
+  var SERVER_ID = '1523537256126746735';
+  var _ok = false;
+  try{
+    var _gp = JSON.parse(localStorage.getItem('ios_gate_pass_v1') || 'null');
+    _ok = !!(_gp && _gp.t && _gp.t > Date.now() && _gp.guild === SERVER_ID);
+  }catch(x){}
+  if (!_ok && document.cookie.indexOf('ios_gate=1') < 0){
+    /* 防无限闪烁：2.5 秒内被弹回第二次，就清掉凭证并停住，只弹一次 */
+    var _t = Date.now(), _prev = 0;
+    try{ _prev = parseInt(sessionStorage.getItem('ios_gate_bounce') || '0', 10) || 0; }catch(x){}
+    if (_prev && _t - _prev < 2500){
+      try{ localStorage.removeItem('ios_gate_pass_v1'); sessionStorage.removeItem('ios_gate_bounce'); }catch(x){}
+    } else {
+      try{ sessionStorage.setItem('ios_gate_bounce', String(_t)); }catch(x){}
+    }
+    location.replace('gate.html');
+  }
+}catch(e){}
+</script>
 <style>
 :root{--icon:58px;--radius:14px;font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
