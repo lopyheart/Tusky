@@ -27,6 +27,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 /* 系统把网页放在状态栏下面(非沉浸)时，壁纸预览整体上移补回这段高度 */
 html.sbar .wp-preview{top:23px}
 /* html/body 不能 overflow:hidden：文档必须可滚动，iOS 才给完整窗口(顶部透明、底部无白条)。界面是 fixed，不会跟着滚 */
+html{min-height:calc(100vh + 2px)}
 html,body{width:100%;background:#fff;overscroll-behavior:none}
 /* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
 /* 不再使用整屏不透明的固定层：它会让 iOS 状态栏顶部的系统模糊效果消失；底色已由 html/body 背景承担 */
@@ -1755,7 +1756,7 @@ function openApp(a, ic){
   if (a.url){ window.open(a.url, '_blank'); return; }   /* 外链：新窗口打开 */
   /* 跳转到该 App 自己的页面文件 */
   try{ sessionStorage.setItem('ios_app_open', JSON.stringify({ name: a.name || '', icon: appSlug(a) })); }catch(_){}
-  location.href = pageUrlFor(a);
+  location.replace(pageUrlFor(a));   /* 用 replace：不在历史里新增一页，避免从边缘右滑“后退”又进入 app */
 }
 function closeApp(){ /* 每个 App 是独立页面，返回由页面内的「主屏幕」按钮完成 */ }
 
