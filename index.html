@@ -184,6 +184,11 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .dock > *{position:relative;z-index:1}
 /* 宽度与网格列同宽（--icon），图标就在列中心；满 4 个时与上方每一列逐一对齐 */
 .dock .app{width:var(--icon);height:auto;flex:none}.dock .app span{display:none}
+/* Dock 里的文件夹：尺寸/圆角跟图标一致，3×3 迷你格居中 */
+.dock .app.folder-app{width:var(--icon)}
+.dock .app.folder-app .ic.folder-ic{width:var(--icon)!important;height:var(--icon)!important}
+.dock .app.folder-app .minus{display:none!important}
+.editing .dock .app.folder-app .minus{display:flex!important}
 
 
 .opening{position:absolute;z-index:40;background:#f2f2f7;border-radius:14px;display:none;place-items:center;
@@ -1496,8 +1501,13 @@ function renderDock(){
   if (!dk) return;
   dk.innerHTML = '';
   CONFIG.dock.forEach(function(a, i){
-    const el = appEl(a);
+    /* Dock 现在也能放文件夹：用 folderEl 渲染，点击进文件夹 */
+    const el = a && a.folder ? folderEl(a) : appEl(a);
     el.dataset.dockIndex = i;
+    if (a && a.folder){
+      el.classList.add('dock-folder');
+      el.querySelectorAll('span').forEach(function(s){ s.remove(); });   /* Dock 不显名字 */
+    }
     dk.appendChild(el);
   });
 }
@@ -1693,16 +1703,33 @@ function computeTargetCell(px, py){
 /* Dock 图标与主屏图标重叠 → 也生成文件夹。
    文件夹放在“主屏那个图标”的位置（Dock 不支持显示文件夹），
    Dock 里的那个图标被收进文件夹，Dock 数量 -1。 */
-function makeFolderWithDock(homeItem, dockIndex){
+/* 主屏 App 拖到 Dock 的某个图标上 → 文件夹就出现在【Dock 那个图标的位置】。
+   Dock 现在支持放文件夹（用 folderEl 渲染，点开就是文件夹面板）。 */
+function makeFolderHomeToDock(homeItem, dockIndex){
   if (!isApp(homeItem)) return false;
   if (dockIndex == null || dockIndex < 0 || dockIndex >= CONFIG.dock.length) return false;
   const dockApp = CONFIG.dock[dockIndex];
-  if (!isApp(dockApp)) return false;
+  if (!dockApp || dockApp.folder) return false;         /* 目标是文件夹：走“并入”分支 */
+  const hi = CONFIG.items.indexOf(homeItem);
+  if (hi < 0) return false;
+  const folder = { name: '文件夹', folder: [dockApp, homeItem] };
+  CONFIG.items.splice(hi, 1);                    /* 主屏那个图标被收进文件夹 */
+  CONFIG.dock.splice(dockIndex, 1, folder);      /* 文件夹占 Dock 目标图标的位置 */
+  renderDock(); render(); saveState();
+  return true;
+}
+
+/* Dock 图标拖到主屏某个图标上 → 文件夹出现在【主屏那个图标的位置】 */
+function makeFolderDockToHome(homeItem, dockIndex){
+  if (!isApp(homeItem)) return false;
+  if (dockIndex == null || dockIndex < 0 || dockIndex >= CONFIG.dock.length) return false;
+  const dockApp = CONFIG.dock[dockIndex];
+  if (!dockApp || dockApp.folder) return false;
   const hi = CONFIG.items.indexOf(homeItem);
   if (hi < 0) return false;
   const folder = { name: '文件夹', folder: [homeItem, dockApp], _p: homeItem._p, _r: homeItem._r, _c: homeItem._c };
-  CONFIG.dock.splice(dockIndex, 1);
-  CONFIG.items.splice(hi, 1, folder);
+  CONFIG.dock.splice(dockIndex, 1);              /* Dock 数量 -1 */
+  CONFIG.items.splice(hi, 1, folder);            /* 文件夹占主屏目标图标的位置 */
   renderDock(); render(); saveState();
   return true;
 }
@@ -1916,7 +1943,7 @@ function endDrag(){
 
     /* Dock → 主屏：把 Dock 图标拖到上面某个图标上 → 直接生成文件夹 */
     const app = CONFIG.dock[from];
-    if (isFolder(app)) return;              /* 文件夹不能被拖进 Dock，也不会出现 */
+    if (!app) return;
     {
       const hitEl = st.targetEl;
       const hitItem = hitEl ? findItemForEl(hitEl) : null;
@@ -1926,7 +1953,7 @@ function endDrag(){
         overIcon = !!(ic && inRect(ic.getBoundingClientRect(), px, py));
       }
       if (hitItem && hitItem !== app && overIcon && isApp(hitItem)){
-        if (makeFolderWithDock(hitItem, from)) return;
+        if (makeFolderDockToHome(hitItem, from)) return;
       }
       /* 落在文件夹上 → 并入（文件夹相当于把里面的 app 一起带走） */
       if (hitItem && isFolder(hitItem) && overIcon){
@@ -1954,7 +1981,17 @@ function endDrag(){
   /* (B0) 主屏图标拖到 Dock 里某个图标上 → 生成文件夹 */
   if (overDock && isApp(srcItem)){
     const dockHit = dockIconHit(px, py);
-    if (dockHit != null && makeFolderWithDock(srcItem, dockHit)) return;
+    if (dockHit != null && makeFolderHomeToDock(srcItem, dockHit)) return;
+    /* 拖到 Dock 里的文件夹上 → 直接并进去 */
+    if (dockHit != null){
+      const dockT = CONFIG.dock[dockHit];
+      if (dockT && dockT.folder){
+        CONFIG.items.splice(CONFIG.items.indexOf(srcItem), 1);
+        delete srcItem._p; delete srcItem._r; delete srcItem._c;
+        dockT.folder.push(srcItem);
+        renderDock(); render(); saveState(); return;
+      }
+    }
   }
 
   /* (B) 从主屏拖到 Dock */
@@ -3345,26 +3382,58 @@ try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
 applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
-/* ===== 首屏揭开：等「布局算完 + 字体就绪」再一起显示 =====
+/* ===== 首屏揭开：等「布局算完 + 字体就绪 + 视口稳定」再一起显示 =====
    这样图标尺寸、组件坐标、刘海留白、字体字形同时到位，
-   不会出现“先默认→再刷一下”的跳动。字体最多等 900ms，
-   超时也先显示（文字先用系统字体占位）。 */
+   不会出现“先默认→再刷一下”的跳动。 */
+
+/* 从 App 页返回时，iOS 会恢复上一次的滚动位置，导致主屏先“偏上”再回到全屏。
+   直接把历史滚动恢复禁掉，并在揭屏前把滚动位置拉回 0。 */
+try{ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(_){}
+function resetScroll(){
+  try{
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+  }catch(_){}
+}
+resetScroll();
+
+var _revealed = false;
 function revealHome(){
-  document.documentElement.classList.remove('booting');
+  if (_revealed) return;
+  _revealed = true;
+  resetScroll();
+  requestAnimationFrame(function(){ document.documentElement.classList.remove('booting'); });
+}
+
+var _fontsDone = false, _loadDone = false;
+function tryReveal(){
+  if (_fontsDone && _loadDone) revealHome();
 }
 try{
   var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : null;
   if (fontsReady && fontsReady.then){
-    var shown = false;
-    var show = function(){ if (shown) return; shown = true; requestAnimationFrame(revealHome); };
-    fontsReady.then(show, show);
-    setTimeout(show, 900);        /* 字体慢也不会一直白屏 */
-  } else {
-    requestAnimationFrame(revealHome);
-  }
-}catch(_){ requestAnimationFrame(revealHome); }
-setTimeout(revealHome, 1400);      /* 兼底，任何异常都不会永久隐藏 */
-window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
+    fontsReady.then(function(){ _fontsDone = true; tryReveal(); },
+                     function(){ _fontsDone = true; tryReveal(); });
+    setTimeout(function(){ _fontsDone = true; tryReveal(); }, 900);   /* 字体慢也不卡白屏 */
+  } else { _fontsDone = true; }
+}catch(_){ _fontsDone = true; }
+
+if (document.readyState === 'complete'){ _loadDone = true; tryReveal(); }
+else window.addEventListener('load', function(){ _loadDone = true; tryReveal(); }, { once: true });
+setTimeout(function(){ _fontsDone = true; _loadDone = true; revealHome(); }, 1500);   /* 兼底 */
+
+window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); resetScroll(); }, 60); });
+
+/* 从 App 返回（含 bfcache 恢复）：先盖住 → 重新套尺寸 → 拉回顶部 → 再揭 */
+window.addEventListener('pageshow', function(){
+  resetScroll();
+  _revealed = false;
+  document.documentElement.classList.add('booting');
+  setTimeout(function(){ try{ fit(); render(); }catch(_){} resetScroll(); }, 16);
+  setTimeout(function(){ resetScroll(); revealHome(); }, 120);
+  setTimeout(revealHome, 600);
+});
 
 /* ===== PWA：注册 Service Worker（离线可用 / 秒开） =====
    v3 关键修正：以前装到主屏后一直显示旧 index.html（SW 缓存命中），
