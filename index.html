@@ -13,7 +13,9 @@
 <meta name="application-name" content="主屏幕">
 <meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
 <title>iOS 17 主屏幕</title>
-<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native')}catch(e){}</script>
+<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native');if(localStorage.getItem('ios_dark_mode')==='1'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
+<!-- 入场门槛：没有通过 Discord 服务器验证就进不了主屏幕（验证结果由 gate.html 写入） -->
+<script>try{var _ok=false;try{var _gp=JSON.parse(localStorage.getItem('ios_gate_pass_v1')||'null');_ok=!!(_gp&&_gp.t&&_gp.t>Date.now()&&_gp.guild==='1379304008157499423');}catch(x){}if(!_ok&&document.cookie.indexOf('ios_gate=1')<0){location.replace('gate.html');}}catch(e){}</script>
 <style>
 :root{--icon:58px;--radius:14px;font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
@@ -159,6 +161,17 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .opening.show{display:grid}
 .opening .name{font-size:22px;font-weight:600;color:#111;opacity:0;transition:opacity .2s .15s}
 .opening.full .name{opacity:1}
+/* ===== 打开 App 的过渡：图标位置的一层垫片放大到全屏，并跟 App 页面颜色一致 ===== */
+.app-open{position:fixed;z-index:900;pointer-events:none;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
+.app-opening .page{transform:scale(.965);transform-origin:center center;transition:transform .34s cubic-bezier(.32,.72,0,1)}
+.app-opening .dock,.app-opening .dots,.app-opening .search-bar{opacity:.45;transition:opacity .3s ease}
+/* 从 App 返回时主屏淡入，避免黑白跳变 */
+@keyframes homeEnter{from{opacity:0}to{opacity:1}}
+.stage{animation:homeEnter .26s ease-out}
+@media (prefers-reduced-motion: reduce){
+  .stage{animation:none}
+  .app-open{display:none}
+}
 
 /* ===== 编辑模式 ===== */
 @keyframes jiggle{
@@ -1901,9 +1914,48 @@ function openApp(a, ic){
   if (editing) return;
   if (Math.abs(dx) > 8) return;
   if (a.url){ window.open(a.url, '_blank'); return; }   /* 外链：新窗口打开 */
-  /* 跳转到该 App 自己的页面文件 */
+  var url = pageUrlFor(a);
   try{ sessionStorage.setItem('ios_app_open', JSON.stringify({ name: a.name || '', icon: appSlug(a) })); }catch(_){}
-  location.replace(pageUrlFor(a));   /* 用 replace：不在历史里新增一页，避免从边缘右滑“后退”又进入 app */
+  /* 用 replace：不在历史里新增一页，避免从边缘右滑“后退”又进入 app */
+  var nav = function(){ location.replace(url); };
+  var reduce = false;
+  try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
+  if (reduce || !ic || !ic.getBoundingClientRect){ nav(); return; }
+
+  /* 丝滑打开：从图标的位置和圆角出发，一层与 App 页面同色的垫片放大到整屏，
+     底下的图标同时轻微缩小、Dock 与圆点淡出，然后才真正跳转 */
+  var r = ic.getBoundingClientRect();
+  var pr = phone.getBoundingClientRect();
+  if (!r.width || !pr.width || !pr.height){ nav(); return; }
+  var dark = document.documentElement.classList.contains('dark');
+  var rad = Math.max(6, Math.round(r.width * 0.225));
+  var layer = document.createElement('div');
+  layer.className = 'app-open';
+  layer.style.left = r.left + 'px';
+  layer.style.top = r.top + 'px';
+  layer.style.width = r.width + 'px';
+  layer.style.height = r.height + 'px';
+  layer.style.borderRadius = rad + 'px';
+  layer.style.background = dark ? '#000' : '#fff';
+  layer.style.willChange = 'left,top,width,height,border-radius';
+  document.body.appendChild(layer);
+  phone.classList.add('app-opening');
+
+  var DUR = 340;
+  var ease = 'cubic-bezier(.32,.72,0,1)';
+  layer.style.transition = 'left ' + DUR + 'ms ' + ease + ', top ' + DUR + 'ms ' + ease +
+                           ', width ' + DUR + 'ms ' + ease + ', height ' + DUR + 'ms ' + ease +
+                           ', border-radius ' + DUR + 'ms ' + ease;
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      layer.style.left = pr.left + 'px';
+      layer.style.top = pr.top + 'px';
+      layer.style.width = pr.width + 'px';
+      layer.style.height = pr.height + 'px';
+      layer.style.borderRadius = '0px';
+    });
+  });
+  setTimeout(nav, DUR - 20);
 }
 function closeApp(){ /* 每个 App 是独立页面，返回由页面内的「主屏幕」按钮完成 */ }
 
