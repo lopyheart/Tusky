@@ -1,7 +1,4 @@
-/* Service Worker：离线缓存 + 秒开
-   v3：修掉「装到主屏后一直显示旧 index.html」的问题
-   —— 页面导航改为 no-store 网络优先，并且新 SW 立即接管后让页面自动重载一次。 */
-var CACHE = 'ios-home-v38';
+var CACHE = 'ios-home-v39';
 var PRECACHE = [
   './',
   './index.html',
@@ -36,7 +33,6 @@ var PRECACHE = [
   './apps/wallet.html'
 ];
 
-/* 安装：拉新缓存，并立刻跳过等待 */
 self.addEventListener('install', function(e){
   self.skipWaiting();
   e.waitUntil(
@@ -48,7 +44,6 @@ self.addEventListener('install', function(e){
   );
 });
 
-/* 激活：删旧缓存 + 立刻接管所有页面 */
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
@@ -57,7 +52,6 @@ self.addEventListener('activate', function(e){
   );
 });
 
-/* 让页面可以主动要求跳过等待 */
 self.addEventListener('message', function(e){
   if (e.data === 'skip-waiting') self.skipWaiting();
 });
@@ -68,10 +62,8 @@ self.addEventListener('fetch', function(e){
 
   var url;
   try { url = new URL(req.url); } catch(err){ return; }
-  if (url.origin !== self.location.origin) return;   /* 外部字体/图标交给网络 */
+  if (url.origin !== self.location.origin) return;
 
-  /* ---- 页面导航：永远先问网络（禁用 HTTP 缓存），离线才用缓存 ----
-     这是关键：以前会命中旧的 index.html，导致主屏里看到的还是旧版本 */
   if (req.mode === 'navigate'){
     e.respondWith(
       fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
@@ -89,7 +81,6 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
-  /* ---- 静态资源：缓存优先（版本号变了自然会换新） ---- */
   e.respondWith(
     caches.match(req).then(function(hit){
       if (hit) return hit;
