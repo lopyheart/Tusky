@@ -39,7 +39,7 @@ try{
 }catch(e){}
 </script>
 <style>
-:root{--icon:58px;--radius:14px;font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+:root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 button,input,textarea,select{font-family:inherit}
@@ -60,6 +60,12 @@ body{display:block;margin:0}
 /* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
 body.app-lock{overscroll-behavior:none}
 .stage{position:relative;width:100%;height:calc(100vh + 2px)}
+/* ===== 首屏防跳：JS 算好尺寸前先隐藏，避免“先默认尺寸→再刷新”的闪动 =====
+   head 里的早算脚本会先把 --icon / --pad / --st 写成正确值，
+   所以这层隐藏实际上只持续一两帧，正常看不出黑块。 */
+html.booting .stage{opacity:0}
+html.booting .page{transition:none!important}
+html.booting .phone,html.booting .grid{transition:none!important}
 
 /* 铺满整个视口：宽高由 JS 用「各来源实测最大值」写成 px，
    因为 iOS「加到主屏幕」时 vh/dvh/innerHeight 会少报一截，导致底部空一条 */
@@ -764,6 +770,61 @@ html.dark #device .dev-home{background:
 </style>
 </head>
 <body>
+<!-- ===== 首屏早算：在绘制之前就把图标尺寸/边距/刘海算好，避免“先默认→再刷一下”的闪动 ===== -->
+<script>(function(){
+  try{
+    var de = document.documentElement;
+    de.classList.add('booting');
+
+    /* 刘海高度：CSS 里 :root 定义了 --stp:env(safe-area-inset-top)，这里直接读计算值 */
+    var st = 0;
+    try{ st = Math.round(parseFloat(getComputedStyle(de).getPropertyValue('--stp')) || 0); }catch(_){}
+    if (!st && navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) st = 0;
+
+    var vw = window.innerWidth || 393, vh = window.innerHeight || 852;
+    var GAP = 16, ROWS = 6, MAXW = 480;
+    var layoutW = Math.min(vw, MAXW), sideGap = (vw - layoutW) / 2;
+    var DOCK_INSET = 15 + sideGap, DOCK_PAD = 12, DOCK_VPAD = 12;
+    var pad = DOCK_INSET + DOCK_PAD, contentW = vw - pad * 2;
+
+    var iconW = (contentW - GAP * 3) / 4;
+    iconW = Math.max(40, Math.min(64, iconW));
+
+    var gridTop = 24 + st;
+    var gridMaxBottom = vh - 146 - 32;
+    var availH = Math.max(120, gridMaxBottom - gridTop);
+    var iconH = Math.max(24, (availH - GAP * (ROWS - 1)) / ROWS - 18);
+
+    var icon = Math.round(Math.min(iconW, iconH) * 2) / 2;
+    if (icon > iconH) icon = Math.floor(iconH * 2) / 2;
+
+    var colGap = (contentW - icon * 4) / 3;
+    var cellH = icon + 18;
+    var freeH = availH - cellH * ROWS;
+    var rowGap = Math.max(GAP, freeH > 0 ? freeH / (ROWS - 1) : 0);
+    rowGap = Math.round(rowGap * 100) / 100;
+
+    var rs = de.style;
+    rs.setProperty('--st', st + 'px');
+    rs.setProperty('--icon', icon + 'px');
+    rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
+    rs.setProperty('--pad', pad.toFixed(2) + 'px');
+    rs.setProperty('--cols', '4');
+    rs.setProperty('--cellh', cellH + 'px');
+    rs.setProperty('--rowgap', rowGap + 'px');
+    rs.setProperty('--colgap', colGap.toFixed(3) + 'px');
+    rs.setProperty('--dockinset', DOCK_INSET.toFixed(2) + 'px');
+    rs.setProperty('--dockpad', DOCK_PAD + 'px');
+    rs.setProperty('--dockvpad', DOCK_VPAD + 'px');
+    rs.setProperty('--dockh', (icon + DOCK_VPAD * 2) + 'px');
+    var wSpan = icon * 2 + colGap;
+    rs.setProperty('--wsize', wSpan.toFixed(2) + 'px');
+    rs.setProperty('--wu', Math.max(0.82, Math.min(1.2, wSpan / 156)).toFixed(3));
+
+    /* 真正 fit() 跑完后会移除这个类；这里再放一个兼底，避免异常时一直隐着 */
+    setTimeout(function(){ de.classList.remove('booting'); }, 700);
+  }catch(e){ try{ document.documentElement.classList.remove('booting'); }catch(_){} }
+})();</script>
 <script>(function(){var b='https:'+'//'+'fontsapi.'+'zeoseven'+'.com/bb/';var f=[['bold','700'],['light','300'],['main','400']];var css='';for(var i=0;i<f.length;i++){css+='@font-face{font-family:"ZSFT-bb";src:url("'+b+f[i][0]+'.woff2") format("woff2");font-style:normal;font-weight:'+f[i][1]+';font-display:swap;}';}var u='https:'+'//'+'img.baibai.cv'+'/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';css+='@font-face{font-family:"SiteFont";src:url("'+u+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https:'+'//'+'at.ali'+'cdn.com'+'/t/c/font_5256519_bmzauxia9ll.css';document.head.appendChild(lk);})();</script>
 <div id="vpbg"></div>
 <div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div></div>
@@ -3186,6 +3247,9 @@ try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
 applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
+/* 尺寸已算好，放开首屏隐藏（下一帧再放开，保证用的是新布局） */
+requestAnimationFrame(function(){ document.documentElement.classList.remove('booting'); });
+setTimeout(function(){ document.documentElement.classList.remove('booting'); }, 260);
 window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
 
 /* ===== PWA：注册 Service Worker（离线可用 / 秒开） =====
