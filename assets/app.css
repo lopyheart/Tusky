@@ -1,6 +1,9 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 /* 字体与主屏幕完全一致：优先 SiteFont（运行时由 app-frame.js 注入 @font-face） */
-:root{font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+:root{font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  /* 给 JS 读的刘海探测值：不用等 body，head 里就能拿到 */
+  --frm-st:env(safe-area-inset-top,0px);
+  --frm-sb:env(safe-area-inset-bottom,0px);}
 button,input,textarea,select{font-family:inherit}
 /* 关键：html/body 不能写 overflow:hidden，文档必须“可滚动”，iOS 才会给完整窗口（顶部透明、底部不留白条）。
    用 body::after 撑出比屏幕多 2px 的高度；界面本身是 fixed，不会随文档滚动 */

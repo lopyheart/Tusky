@@ -84,11 +84,18 @@
     /* 真机刘海高度（探测） */
     var safeTop = 0;
     try{
-      var p = document.createElement('div');
-      p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
-      document.body.appendChild(p);
-      safeTop = Math.round(parseFloat(getComputedStyle(p).paddingTop) || 0);
-      p.remove();
+      /* body 还没就绪时（head 里首次执行）直接读 CSS 里的 env 探测值，
+         不依赖 DOM，避免“要刷新一下才出现刘海” */
+      var probe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--frm-st')) || 0;
+      if (probe > 0){
+        safeTop = Math.round(probe);
+      } else if (document.body){
+        var p = document.createElement('div');
+        p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
+        document.body.appendChild(p);
+        safeTop = Math.round(parseFloat(getComputedStyle(p).paddingTop) || 0);
+        p.remove();
+      }
     }catch(e){}
 
     /* 刘海检测：有刘海时把顶部边框带加高为「刘海 + 34k」，
@@ -96,7 +103,7 @@
     var notch = safeTop > 0;
     var fTop = notch ? (safeTop + 34 * k) : (58 * k);
     if (fTop < 58 * k) fTop = 58 * k;
-    document.body.classList.remove('no-notch-hw');   /* 硬件始终显示 */
+    if (document.body) document.body.classList.remove('no-notch-hw');   /* 硬件始终显示 */
 
     var rs = root.style;
     rs.setProperty('--frm-k', k.toFixed(4) + 'px');
@@ -106,16 +113,31 @@
     rs.setProperty('--frm-radius', '0px');   /* 直角 */
     root.classList.add('frame');
 
-    if (!document.getElementById('device')){
+    /* 硬件 DOM：必须等 body 存在。之前在 <head> 里直接 appendChild 会报错，
+       导致听筒/摄像头（刘海屏硬件）要等 resize 或 pageshow 才出现。 */
+    injectDevice();
+  }
+
+  function injectDevice(){
+    try{
+      if (!document.body) return false;
+      if (document.getElementById('device')) return true;
       var d = document.createElement('div');
       d.id = 'device';
       d.setAttribute('aria-hidden','true');
       d.innerHTML = '<div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div>';
       document.body.appendChild(d);
-    }
+      return true;
+    }catch(e){ return false; }
   }
 
+  /* 立即跑一次（CSS 变量在 head 就能算，所以边框不会闪） */
   build();
+  /* body 就绪后补插硬件，并把边框尺寸按最终视口再校一次 */
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', build, { once: true });
+  }
+  window.addEventListener('load', build);
   window.addEventListener('resize', build);
   window.addEventListener('orientationchange', function(){ setTimeout(build, 120); });
   /* 其它页面切换开关后，回到本页（含从 bfcache 返回）时同步一次 */
