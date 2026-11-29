@@ -37,5 +37,6 @@ if(q('[data-ym]'))q('[data-ym]').textContent=d.getFullYear()+' 年 '+(d.getMonth
 })();
 try{ if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('../sw.js',{updateViaCache:'none'}).then(function(r){ try{r.update();}catch(e){} }).catch(function(){}); var rl=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(rl)return; rl=true; location.reload(); }); }); }catch(e){}
 </script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.back,a.homebar');if(a){e.preventDefault();location.replace(a.getAttribute('href'));}},true);</script>
 </body>
 </html>
