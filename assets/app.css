@@ -1,7 +1,10 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{font-family:-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 button{font-family:inherit}
-html,body{height:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
+/* 关键：html/body 不能写 overflow:hidden，文档必须“可滚动”，iOS 才会给完整窗口（顶部透明、底部不留白条）。
+   用 body::after 撑出比屏幕多 2px 的高度；界面本身是 fixed，不会随文档滚动 */
+html,body{background:#fff;overscroll-behavior:none}
+body::after{content:"";display:block;height:calc(100vh + 2px);pointer-events:none}
 *{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 .wrap{position:fixed;inset:0;display:flex;flex-direction:column}
@@ -10,7 +13,7 @@ html,body{height:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
 .back:active{filter:brightness(.94)}
 .back svg{width:14px;height:14px;margin-top:.5px}
 .title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.1px;margin-left:2px}
-.body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 34px;color:#111}
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 16px 34px;color:#111}
 .homebar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(0,0,0,.26);text-decoration:none}
 .sec{font-size:10px;font-weight:600;color:#5E5E61;letter-spacing:.4px;margin:12px 2px 8px}
 .card{background:#F2F2F7;border-radius:16px;padding:14px;margin-bottom:10px}
