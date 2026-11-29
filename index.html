@@ -400,11 +400,18 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
 .custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
 .custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
-.custom-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;justify-items:center}
-.custom-cell{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;cursor:pointer}
-.custom-cell-ic{width:50px;height:50px;border-radius:13px;background:#D9D9D9;background-size:cover;background-position:center;position:relative}
-.custom-cell.sel .custom-cell-ic{box-shadow:0 0 0 2px #454545,0 0 0 4px #fff}
-.custom-cell-name{background:#fff;border-radius:6px;padding:1px 5px;font-size:10px;color:#333;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:15px}
+/* Icon 区块：列表样式（一行一个 app），不再是网格 */
+.custom-sec.no-pad{padding:0;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
+.custom-list{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.custom-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;position:relative}
+.custom-row + .custom-row::before{content:'';position:absolute;left:62px;right:0;top:0;height:.5px;background:rgba(0,0,0,.08)}
+.custom-row:active{background:rgba(0,0,0,.04)}
+.custom-row.sel{background:#F2F2F7}
+.custom-row-ic{width:38px;height:38px;border-radius:10px;background:#D9D9D9;background-size:cover;background-position:center;flex:none}
+.custom-row-name{flex:1;min-width:0;font-size:14px;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
+.custom-row-tick{width:17px;height:17px;flex:none;opacity:0;color:#454545;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.custom-row.sel .custom-row-tick{opacity:1}
+.custom-empty{padding:22px 14px;text-align:center;font-size:13px;color:#8a8f98}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:10px;text-align:center;padding:3px 0}
@@ -629,6 +636,14 @@ html.dark .custom-sec{background:#2C2C2E}
 html.dark .custom-sec-title{color:#fff}
 html.dark .custom-sec-sub{color:#8E8E93}
 html.dark .custom-cell-name{background:#3A3A3C;color:#fff}
+/* Icon 列表（深色） */
+html.dark .custom-sec.no-pad{background:#1C1C1E;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
+html.dark .custom-row:active{background:rgba(255,255,255,.06)}
+html.dark .custom-row.sel{background:#2C2C2E}
+html.dark .custom-row-name{color:#fff}
+html.dark .custom-row + .custom-row::before{background:rgba(255,255,255,.1)}
+html.dark .custom-row-tick{color:#c7c7cc}
+html.dark .custom-empty{color:#8E8E93}
 html.dark .edit-name{background:#2C2C2E;color:#fff}
 html.dark .edit-btn-preset{background:#2C2C2E;color:#fff}
 html.dark .edit-empty{color:#8E8E93}
@@ -2626,18 +2641,18 @@ function openCustomize(blank){
       <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
       <div class="custom-body">
         <div class="custom-block">
-          <div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>
-          <div class="custom-sec"><div class="custom-grid" data-grid></div></div>
-        </div>
-        <div class="custom-block">
           <div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>
           <div class="custom-sec"><div class="custom-edit" data-edit></div></div>
+        </div>
+        <div class="custom-block">
+          <div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>
+          <div class="custom-sec no-pad"><div class="custom-list" data-list></div></div>
         </div>
       </div>
     </div>`;
   phone.appendChild(drawer);
   const sheet = drawer.querySelector('.custom-sheet');
-  const gridEl = drawer.querySelector('[data-grid]');
+  const listEl = drawer.querySelector('[data-list]');
   const editEl = drawer.querySelector('[data-edit]');
   let selected = null, pendingImage = null, closing = false, coverModal = null;
 
@@ -2653,21 +2668,25 @@ function openCustomize(blank){
     });
     return arr.sort(function(a,b){ return (a.name||'').localeCompare(b.name||'', 'zh'); });
   }
-  function buildGrid(){
+  const TICK_SVG = '<svg class="custom-row-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.2 5.2L20 7"/></svg>';
+  function buildList(){
     const list = listApps();
-    gridEl.innerHTML = '';
+    listEl.innerHTML = '';
+    if (!list.length){ listEl.innerHTML = '<div class="custom-empty">还没有可修改的 App</div>'; return; }
     list.forEach(it => {
-      const cell = document.createElement('div'); cell.className = 'custom-cell' + (it === selected ? ' sel' : '');
-      const im = document.createElement('div'); im.className = 'custom-cell-ic';
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'custom-row' + (it === selected ? ' sel' : '');
+      const im = document.createElement('div'); im.className = 'custom-row-ic';
       if (it.iconImage) im.style.backgroundImage = `url("${it.iconImage}")`;
-      const nm = document.createElement('span'); nm.className = 'custom-cell-name'; nm.textContent = it.name || '';
-      cell.appendChild(im); cell.appendChild(nm);
-      cell.addEventListener('click', () => selectApp(it));
-      gridEl.appendChild(cell);
+      const nm = document.createElement('span'); nm.className = 'custom-row-name'; nm.textContent = it.name || '';
+      row.appendChild(im); row.appendChild(nm); row.insertAdjacentHTML('beforeend', TICK_SVG);
+      row.addEventListener('click', e => { e.stopPropagation(); selectApp(it); });
+      listEl.appendChild(row);
     });
   }
   function renderEdit(){
-    if (!selected){ editEl.innerHTML = `<div class="edit-empty">点击上方图标进行修改</div>`; return; }
+    if (!selected){ editEl.innerHTML = `<div class="edit-empty">从下方列表选择一个 App 进行修改</div>`; return; }
     editEl.innerHTML = `<div class="edit-cover" data-cover></div>
       <input class="edit-name" data-name value="${esc(selected.name || '')}" placeholder="应用名称">
       <div class="edit-btns"><button class="edit-btn-apply" data-apply>应用</button><button class="edit-btn-preset" data-preset>保存为预设</button></div>`;
@@ -2677,13 +2696,23 @@ function openCustomize(blank){
     editEl.querySelector('[data-apply]').addEventListener('click', e => { e.stopPropagation(); applyEdit(); });
     editEl.querySelector('[data-preset]').addEventListener('click', e => { e.stopPropagation(); savePreset(); });
   }
-  function selectApp(it){ selected = it; pendingImage = it.iconImage || null; renderEdit(); buildGrid(); }
+  function selectApp(it, noScroll){
+    selected = it; pendingImage = it.iconImage || null;
+    renderEdit(); buildList();
+    /* 点列表：修改区在上方，自动滚回顶部让人直接看到改后的封面/名称 */
+    if (!noScroll){
+      const bodyEl = drawer.querySelector('.custom-body');
+      if (bodyEl){
+        try{ bodyEl.scrollTo({ top: 0, behavior: 'smooth' }); }catch(_){ bodyEl.scrollTop = 0; }
+      }
+    }
+  }
   function applyEdit(){
     if (!selected) return;
     const v = (editEl.querySelector('[data-name]').value || '').trim();
     if (v) selected.name = v;
     if (pendingImage) selected.iconImage = pendingImage;
-    render(); buildGrid();
+    render(); buildList();
     flashEdit(editEl, '已应用');
   }
   function savePreset(){
@@ -2739,7 +2768,12 @@ function openCustomize(blank){
     m.addEventListener('click', e => { if (e.target === m) closeCoverModal(); });
   }
 
-  if (!blank){ buildGrid(); renderEdit(); }
+  if (!blank){
+    /* 默认选中第一个图标，打开就能看到修改块 */
+    const _first = listApps()[0];
+    if (_first){ selected = _first; pendingImage = _first.iconImage || null; }
+    buildList(); renderEdit();
+  }
   requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
 
   function close(){
