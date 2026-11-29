@@ -4,205 +4,236 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="主屏幕">
-<meta name="theme-color" content="#0b0b10">
-<title>进入前请验证 · iOS 主屏幕</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<title>Yokiphone</title>
 <style>
-/* ===== 字体：与主屏幕同一套 SiteFont（运行时注入，避免多请求一次 CSS） ===== */
 :root{
-  --ink:#fff;
-  --dim:rgba(235,235,245,.62);
-  --dim2:rgba(235,235,245,.42);
-  --blurple:#5865F2;
-  --blurple-hi:#6b76ff;
-  --line:rgba(255,255,255,.10);
-  --card:rgba(255,255,255,.055);
+  --ink:#0b0b0f;
+  --ink2:#3c3c43;
+  --dim:#6e6e78;
+  --dim2:#9a9aa4;
+  --line:rgba(0,0,0,.10);
+  --shade:#f2f3f5;
+  --ok:#1c1c1e;
+  --err:#c0392b;
   font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
-html,body{height:100%}
+input,textarea{user-select:text;-webkit-user-select:text}
+
+/* =========================================================
+   文档可滚动 → iOS 才给完整窗口（否则底部白条）；
+   但绝对不能用 position:fixed 做整页容器：
+   键盘弹出时 visualViewport 变矮，iOS 会去滚动底下的文档，
+   fixed 层却跟着视口钉住 → 整屏被推到很上面。
+   所以这里用普通流布局 + min-height，由 iOS 自己把输入框
+   滚到键盘上方，就像原生表单一样。
+   ========================================================= */
+html{min-height:calc(100vh + 2px);background:#fff}
+html,body{background:#fff}
 body{
-  background:#08080c;color:var(--ink);
-  display:flex;align-items:center;justify-content:center;
-  padding:calc(env(safe-area-inset-top,0px) + 18px) 22px calc(env(safe-area-inset-bottom,0px) + 22px);
-  overflow:hidden;
+  display:block;margin:0;color:var(--ink);position:relative;
+  min-height:calc(100vh + 2px);
+  min-height:calc(100dvh + 2px);      /* 有 dvh 的设备用真实可视高度 */
 }
-/* 背景光斑：低饱和的紫蓝，和 Discord 的视觉语言一致，但不抢戏 */
-.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.bg i{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.55}
-.bg i:nth-child(1){width:340px;height:340px;left:-110px;top:-90px;background:#5865F2}
-.bg i:nth-child(2){width:300px;height:300px;right:-120px;top:26%;background:#8b5cf6;opacity:.42}
-.bg i:nth-child(3){width:360px;height:360px;left:-60px;bottom:-140px;background:#1f6feb;opacity:.32}
 
-.gate{position:relative;z-index:1;width:100%;max-width:352px;text-align:center}
+.gate-scroll{
+  position:relative;z-index:1;
+  min-height:100vh;
+  min-height:100dvh;
+  max-width:100%;
+  display:flex;flex-direction:column;
+  /* --kb = 键盘占的高度，由 JS 写入：这样键盘弹出时文档能多出一段可滚空间，
+     输入框才能正好停在键盘上方，而不是被盖住或被整页推上去 */
+  padding:calc(env(safe-area-inset-top,0px) + 24px) 22px calc(env(safe-area-inset-bottom,0px) + 24px + var(--kb, 0px));
+  background:#fff;
+}
+/* margin:auto = 内容矮时垂直居中；内容超高时自动归零（不像 justify-content:center 会切顶） */
+.gate{width:100%;max-width:352px;margin:auto auto;text-align:center;padding-bottom:2px}
 
-/* 图标 */
-.mark{
-  width:76px;height:76px;margin:0 auto 18px;border-radius:24px;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,#6b76ff,#4752c4);
-  box-shadow:0 14px 34px rgba(88,101,242,.42),inset 0 1px 0 rgba(255,255,255,.35);
+/* 顶部颜文字（原来的 Discord 图标位置） */
+.emoji{
+  display:block;font-size:26px;line-height:1.3;font-weight:400;
+  letter-spacing:1px;color:var(--ink);margin:0 0 12px;
+  white-space:nowrap;
 }
-.mark svg{width:42px;height:42px;fill:#fff}
 
-h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-bottom:9px}
-.sub{font-size:12.5px;line-height:1.62;color:var(--dim);margin-bottom:20px}
+h1{font-size:26px;font-weight:600;letter-spacing:-.6px;line-height:1.25;margin-bottom:8px}
+.sub{font-size:12.5px;line-height:1.6;color:var(--dim);margin-bottom:20px;text-wrap:balance}
 
-/* 服务器信息卡 */
-.server{
-  display:flex;align-items:center;gap:11px;text-align:left;
-  background:var(--card);border:.5px solid var(--line);border-radius:16px;
-  padding:12px;margin-bottom:16px;
-  backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+/* 分段控件 */
+.tabs{display:flex;gap:3px;padding:3px;background:var(--shade);border-radius:12px;margin-bottom:18px}
+.tab{
+  flex:1;height:34px;border:none;background:none;border-radius:9px;cursor:pointer;
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--dim);
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
 }
-.server-txt{flex:1;min-width:0}
-.server-t{font-size:12.5px;font-weight:600;letter-spacing:-.1px}
-.server-id{font-size:10.5px;color:var(--dim2);margin-top:3px;letter-spacing:.2px;
-  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.server-ico{
-  width:36px;height:36px;flex:none;border-radius:12px;
-  background:linear-gradient(160deg,#5865F2,#3b45a8);
-  display:flex;align-items:center;justify-content:center;
-  font-size:15px;font-weight:700;color:#fff;letter-spacing:.5px;
-}
-.copy{
-  flex:none;height:28px;padding:0 10px;border-radius:14px;cursor:pointer;
-  border:.5px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);
-  font-family:inherit;font-size:11px;font-weight:600;
-}
-.copy:active{filter:brightness(1.15)}
+.tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.13),0 0 0 .5px rgba(0,0,0,.05)}
+.pane{display:none}
+.pane.on{display:block;animation:fade .22s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
 /* 按钮 */
 .btn{
   display:flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;height:48px;border-radius:14px;border:none;cursor:pointer;
+  width:100%;height:48px;border-radius:13px;border:none;cursor:pointer;
   font-family:inherit;font-size:15px;font-weight:600;letter-spacing:-.1px;
   transition:transform .14s ease,filter .14s ease,opacity .2s ease;
 }
-.btn:active{transform:scale(.975)}
+.btn:active{transform:scale(.978)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btn.primary{
-  background:linear-gradient(180deg,var(--blurple-hi),var(--blurple));color:#fff;
-  box-shadow:0 10px 26px rgba(88,101,242,.38),inset 0 1px 0 rgba(255,255,255,.26);
+  background:var(--ink);color:#fff;
   margin-bottom:10px;
 }
-.btn.primary svg{width:19px;height:19px;fill:#fff}
-.btn.ghost{
-  background:rgba(255,255,255,.07);color:var(--ink);
-  border:.5px solid var(--line);height:44px;font-size:14px;
-  margin-bottom:10px;text-decoration:none;
+.btn.dark{
+  background:var(--ink);color:#fff;
+  margin-bottom:10px;
 }
-.btn.ghost svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.4;
-  stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.btn.ghost{
+  background:#fff;color:var(--ink2);border:.5px solid var(--line);
+  height:44px;font-size:14px;margin-bottom:10px;text-decoration:none;
+}
 .btn.link{background:none;color:var(--dim);height:34px;font-size:12px;font-weight:500}
-.btn.link:active{filter:brightness(1.3)}
+/* 按钮里的图标：必须显式定尺寸。
+   不给尺寸的 inline SVG 默认是 300×150 且黑色填充，
+   会变成一大块黑方块盖住按钮（之前就是这个问题）。 */
+.btn svg{
+  flex:none;display:block;
+  width:16px;height:16px;
+  fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.btn.ghost svg{width:14px;height:14px;opacity:.65}
+.btn > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* 状态提示 */
+/* 输入 */
+.field{
+  width:100%;height:48px;border-radius:13px;border:.5px solid var(--line);
+  background:#fff;padding:0 14px;font-family:inherit;font-size:15px;color:var(--ink);
+  outline:none;margin-bottom:10px;transition:border-color .18s,box-shadow .18s;
+  -webkit-appearance:none;appearance:none;
+  /* 键盘弹出时让 iOS 自己滚，输入框下方留出气 */
+  scroll-margin-top:24px;scroll-margin-bottom:24px;
+}
+.field::placeholder{color:var(--dim2)}
+.field:focus{border-color:#b9bcc2;box-shadow:0 0 0 3.5px rgba(0,0,0,.06)}
+.hint{font-size:11px;line-height:1.6;color:var(--dim2);text-align:left;margin:-2px 2px 12px}
+/* 每个面板最后一个按钮不留下边距，底部不会拖一条多出来的空隙 */
+.pane .btn:last-child,.pane .hint:last-child{margin-bottom:0}
+
+/* 状态：没内容就完全不占位，避免底部凭空多出一块空白 */
 .status{
-  min-height:34px;margin-top:6px;font-size:11.5px;line-height:1.55;color:var(--dim);
+  margin-top:12px;font-size:11.5px;line-height:1.55;color:var(--dim);
   display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;
 }
-.status.err{color:#ff8b82}
-.status.ok{color:#5ee0a0}
+.status:empty{display:none}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
 .spin{
   width:12px;height:12px;flex:none;border-radius:50%;
-  border:1.6px solid rgba(255,255,255,.28);border-top-color:#fff;
+  border:1.6px solid rgba(0,0,0,.14);border-top-color:var(--ink);
   animation:spin .7s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* 配置提示（未填 Client ID 时） */
 .notice{
   display:none;text-align:left;font-size:11px;line-height:1.7;color:var(--dim);
-  background:rgba(255,196,0,.07);border:.5px solid rgba(255,196,0,.22);
-  border-radius:14px;padding:12px;margin-bottom:14px;
+  background:var(--shade);border:.5px solid var(--line);border-radius:13px;
+  padding:12px;margin-bottom:14px;
 }
 .notice.show{display:block}
-.notice b{color:#ffd66b;font-weight:600}
+.notice b{color:var(--ink2);font-weight:600}
 .notice code{
   display:block;margin-top:6px;padding:7px 9px;border-radius:8px;
-  background:rgba(0,0,0,.35);color:#d7d7e0;font-size:10px;line-height:1.5;
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;
-  user-select:text;-webkit-user-select:text;
+  background:#fff;border:.5px solid var(--line);color:var(--ink2);
+  font-size:10px;line-height:1.5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  word-break:break-all;user-select:text;-webkit-user-select:text;
 }
 
 .enter{animation:enter .42s cubic-bezier(.32,.72,0,1) both}
 @keyframes enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){
-  .enter{animation:none}
+  .enter,.pane.on{animation:none}
   .spin{animation:none}
 }
 </style>
 </head>
 <body>
-<div class="bg"><i></i><i></i><i></i></div>
 
+<div class="gate-scroll">
 <main class="gate enter">
-  <div class="mark">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6A19 19 0 0 0 15.6 3.2l-.3.7a14 14 0 0 1 4 1.3 13.6 13.6 0 0 0-7.3-1 13.6 13.6 0 0 0-7.3 1 14 14 0 0 1 4-1.3l-.3-.7a19 19 0 0 0-4.7 1.4C1 8.6.2 12.5.4 16.3a18.6 18.6 0 0 0 5.6 2.8l.7-1.2c-.8-.3-1.6-.7-2.3-1.2l.5-.4a13 13 0 0 0 11 0l.5.4c-.7.5-1.5.9-2.3 1.2l.7 1.2a18.6 18.6 0 0 0 5.6-2.8c.3-4.4-1-8.2-4-11.7ZM8.5 14.2c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 2-.8 1.8-1.7 1.8Zm7 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 2-.8 1.8-1.7 1.8Z"/></svg>
+  <span class="emoji">- ᆺ -</span>
+
+  <h1>Yokiphone</h1>
+  <p class="sub">仅对服务器成员或持码用户开放</p>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="discord" type="button">Discord</button>
+    <button class="tab" data-tab="code" type="button">激活码</button>
+    <button class="tab" data-tab="qq" type="button">QQ 号</button>
   </div>
 
-  <h1>需要先加入 Discord 服务器</h1>
-  <p class="sub">本站只对该服务器成员开放。请登录 Discord 并加入下方服务器，验证通过后会自动进入主屏幕。</p>
+  <!-- ================= Discord ================= -->
+  <section class="pane on" data-pane="discord">
+    <div class="notice" id="notice"></div>
 
-  <div class="server">
-    <div class="server-ico" aria-hidden="true">D</div>
-    <div class="server-txt">
-      <div class="server-t">指定服务器</div>
-      <div class="server-id" id="sid">1379304008157499423</div>
-    </div>
-    <button class="copy" id="copyBtn" type="button">复制链接</button>
-  </div>
+    <button class="btn primary" id="loginBtn" type="button">
+      <span>使用 Discord 登录并验证</span>
+    </button>
 
-  <div class="notice" id="notice"></div>
+    <a class="btn ghost" id="joinBtn" href="https://discord.com/channels/1523537256126746735" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+      <span>先去加入服务器</span>
+    </a>
 
-  <button class="btn primary" id="loginBtn" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 4.6A19 19 0 0 0 15.6 3.2l-.3.7a14 14 0 0 1 4 1.3 13.6 13.6 0 0 0-7.3-1 13.6 13.6 0 0 0-7.3 1 14 14 0 0 1 4-1.3l-.3-.7a19 19 0 0 0-4.7 1.4C1 8.6.2 12.5.4 16.3a18.6 18.6 0 0 0 5.6 2.8l.7-1.2c-.8-.3-1.6-.7-2.3-1.2l.5-.4a13 13 0 0 0 11 0l.5.4c-.7.5-1.5.9-2.3 1.2l.7 1.2a18.6 18.6 0 0 0 5.6-2.8c.3-4.4-1-8.2-4-11.7ZM8.5 14.2c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 2-.8 1.8-1.7 1.8Zm7 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 2-.8 1.8-1.7 1.8Z"/></svg>
-    <span>使用 Discord 登录并验证</span>
-  </button>
+    <button class="btn ghost" id="retryBtn" type="button" style="display:none">我已在服务器里，重新验证</button>
+    <button class="btn link" id="skipBtn" type="button" style="display:none">临时进入（尚未配置 Client ID）</button>
+  </section>
 
-  <a class="btn ghost" id="joinBtn" href="https://discord.com/channels/1379304008157499423" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-    <span>先去加入服务器</span>
-  </a>
+  <!-- ================= 激活码 ================= -->
+  <section class="pane" data-pane="code">
+    <input class="field" id="codeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入激活码">
+    <p class="hint">激活码不区分大小写，可以带或不带横线。</p>
+    <button class="btn dark" id="codeBtn" type="button">用激活码进入</button>
+  </section>
 
-  <button class="btn ghost" id="retryBtn" type="button" style="display:none">我已在服务器里，重新验证</button>
-  <button class="btn link" id="skipBtn" type="button" style="display:none">临时进入（尚未配置 Client ID）</button>
+  <!-- ================= QQ ================= -->
+  <section class="pane" data-pane="qq">
+    <input class="field" id="qqInput" type="tel" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="输入你的 QQ 号">
+    <p class="hint">5–11 位数字。填写后会记录在本机，方便下次直接进入。</p>
+    <button class="btn dark" id="qqBtn" type="button">用 QQ 号进入</button>
+  </section>
 
   <div class="status" id="status"></div>
 </main>
+</div>
 
 <script>
 (function(){
   /* ================================================================
-     ★ 配置区（改这里就行）
-     CLIENT_ID：Discord 开发者后台 → 你的应用 → OAuth2 → Client ID
-                同时要在同一页把 REDIRECT_URI 原文加进 Redirects。
-     PROXY    ：可选。留空时由浏览器直接调 Discord API 校验；
-                如果你的网络环境被 CORS 拦住，就填自建的校验地址，
-                它接收 ?token= 并返回 { "ok": true, "uid": "...", "name": "..." }。
+     ★ 配置区
      ================================================================ */
-  var CLIENT_ID = '1528155139431731341';                /* ← 应用 ID（公开信息，可安全放在前端） */
-  var PROXY     = '';                                   /* ← 可选：填自建的校验地址（推荐，见 server/worker.js） */
-  var GUILD_ID  = '1379304008157499423';                /* 必须加入的服务器 */
+  var CLIENT_ID = '1528155139431731341';         /* Discord 应用 ID（公开信息） */
+  var PROXY     = '';                             /* 可选：Worker 校验地址，见 server/ */
+  var GUILD_ID  = '1523537256126746735';          /* 必须加入的服务器 */
   var PASS_KEY  = 'ios_gate_pass_v1';
   var TOKEN_KEY = 'ios_gate_token_v1';
-  var TTL       = 7 * 24 * 60 * 60 * 1000;              /* 验证有效期：7 天 */
+  var TTL       = 7 * 24 * 60 * 60 * 1000;        /* 验证有效期 7 天 */
   var HOME      = 'index.html';
-  var REDIRECT  = location.origin + location.pathname;  /* 要原样填进 Discord 后台 */
+  var REDIRECT  = location.origin + location.pathname;
   var API       = 'https://discord.com/api/v10';
+
+  /* 激活码白名单：不区分大小写、忽略横线空格 */
+  var ACTIVATION_CODES = ['IOSHOME-2025', 'DISCORD-2025'];
+  var ALLOW_QQ = true;
 
   var $ = function(id){ return document.getElementById(id); };
   var statusEl = $('status'), loginBtn = $('loginBtn'), retryBtn = $('retryBtn'),
-      joinBtn = $('joinBtn'), skipBtn = $('skipBtn'), noticeEl = $('notice'), copyBtn = $('copyBtn');
-
-  $('sid').textContent = GUILD_ID;
-  joinBtn.href = 'https://discord.com/channels/' + GUILD_ID;
+      joinBtn = $('joinBtn'), skipBtn = $('skipBtn'), noticeEl = $('notice');
 
   function setStatus(html, kind){
     statusEl.className = 'status' + (kind ? ' ' + kind : '');
@@ -217,33 +248,46 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
     if (statusEl.querySelector('.spin')) setStatus('');
   }
 
-  /* ---------- 0. 已经验证过就直接放行 ---------- */
+  /* ---------- 标签切换 ---------- */
+  var tabs = document.querySelectorAll('.tab');
+  var panes = document.querySelectorAll('.pane');
+  function showTab(name){
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.tab === name);
+    for (var j = 0; j < panes.length; j++) panes[j].classList.toggle('on', panes[j].dataset.pane === name);
+    setStatus('');
+    if (name === 'code') setTimeout(function(){ $('codeInput').focus(); }, 60);
+    if (name === 'qq') setTimeout(function(){ $('qqInput').focus(); }, 60);
+  }
+  for (var ti = 0; ti < tabs.length; ti++){
+    tabs[ti].addEventListener('click', function(){ showTab(this.dataset.tab); });
+  }
+
+  /* ---------- 已通过则直接放行 ---------- */
   function readPass(){
     try{
       var p = JSON.parse(localStorage.getItem(PASS_KEY) || 'null');
-      if (p && p.t && p.t > Date.now() && p.guild === GUILD_ID) return p;
+      if (p && p.t && p.t > Date.now()) return p;
     }catch(e){}
     return null;
   }
   if (readPass()){ location.replace(HOME); return; }
 
-  /* ================================================================
-     服务端模式：如果部署在 server/worker.js 后面，登录交给 Worker 做
-     （OAuth2 授权码模式，token 不经过浏览器，页面根本不会发给未验证的人）。
-     探测 /api/config：拿到了就走服务端流程，拿不到（纯静态托管）就走下面的前端流程。
-     ================================================================ */
-  var SERVER_MODE = false, SERVER_LOGIN = 'auth/login', SERVER_LOGOUT = 'auth/logout';
-
-  /* 服务端已登录：补一份本地凭证（只为了不让主屏守卫脚本把人弹回来）并进主屏 */
-  function serverPassed(me){
+  function pass(info){
     try{
       localStorage.setItem(PASS_KEY, JSON.stringify({
-        t: Date.now() + 60000, guild: GUILD_ID, uid: me.uid || '', name: me.name || '', server: 'server'
+        t: Date.now() + TTL,
+        guild: GUILD_ID,
+        uid: (info && info.uid) || '',
+        name: (info && info.name) || '',
+        via: (info && info.via) || ''
       }));
     }catch(e){}
-    setStatus('已登录，正在进入主屏幕…', 'ok');
-    setTimeout(function(){ location.replace(HOME); }, 160);
+    setStatus('验证通过，正在进入主屏幕…', 'ok');
+    setTimeout(function(){ location.replace(HOME); }, 260);
   }
+
+  /* ---------- 服务端模式（部署了 server/worker.js 时） ---------- */
+  var SERVER_MODE = false, SERVER_LOGIN = 'auth/login', SERVER_LOGOUT = 'auth/logout';
 
   function probeServer(){
     fetch('api/config', { cache: 'no-store' }).then(function(r){
@@ -253,48 +297,32 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
       SERVER_MODE = true;
       SERVER_LOGIN = c.login || 'auth/login';
       SERVER_LOGOUT = c.logout || 'auth/logout';
-      skipBtn.style.display = 'none';      /* 服务端模式不需要临时入口 */
+      skipBtn.style.display = 'none';
       noticeEl.className = 'notice';
-      loginBtn.querySelector('span').textContent = '使用 Discord 登录并验证';
-      fetch('api/me', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
-        if (d && d.ok){ serverPassed(d); }
-      }).catch(function(){});
-      /* 服务端模式下隐藏「重新验证」的旧逻辑，改为退出登录后重登 */
       retryBtn.textContent = '重新登录';
+      fetch('api/me', { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.ok){ setStatus('已登录，正在进入主屏幕…', 'ok'); setTimeout(function(){ location.replace(HOME); }, 160); }
+      }).catch(function(){});
     }).catch(function(){});
   }
 
-  /* ---------- 1. 没填 Client ID：给出配置说明 ---------- */
-  if (!CLIENT_ID){
-    noticeEl.className = 'notice show';
-    noticeEl.innerHTML =
-      '<b>还没配置 Discord Client ID</b><br>' +
-      '在 gate.html 顶部的 <b>CLIENT_ID</b> 里填上你的应用 ID，并把下面这段原文加到 ' +
-      'Discord 开发者后台 → OAuth2 → Redirects：' +
-      '<code>' + REDIRECT + '</code>';
-    skipBtn.style.display = 'flex';
-  }
-
-  /* ---------- 2. 登录 ---------- */
+  /* ---------- Discord 登录 ---------- */
   function startLogin(){
-    /* 服务端模式：直接交给 Worker 走授权码流程，前端不碰 token */
     if (SERVER_MODE){ location.href = SERVER_LOGIN; return; }
     if (!CLIENT_ID){
       setStatus('请先在 gate.html 里填写 DISCORD Client ID', 'err');
       return;
     }
     sessionStorage.removeItem(TOKEN_KEY);
-    var url = 'https://discord.com/oauth2/authorize' +
+    location.href = 'https://discord.com/oauth2/authorize' +
       '?client_id=' + encodeURIComponent(CLIENT_ID) +
       '&response_type=token' +
       '&redirect_uri=' + encodeURIComponent(REDIRECT) +
       '&scope=' + encodeURIComponent('identify guilds') +
       '&prompt=consent';
-    location.href = url;
   }
   loginBtn.addEventListener('click', startLogin);
 
-  /* ---------- 3. 从回调地址里取 token（Discord 用 #access_token=... 回传） ---------- */
   function takeTokenFromHash(){
     var h = location.hash || '';
     if (h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return '';
@@ -303,9 +331,8 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
       var i = kv.indexOf('=');
       if (i > 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
     });
-    /* 立刻把地址栏里的 token 抹掉，别留在历史/截图里 */
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-    if (q.error) { setStatus('授权被拒绝：' + (q.error_description || q.error), 'err'); return ''; }
+    if (q.error){ setStatus('授权被拒绝：' + (q.error_description || q.error), 'err'); return ''; }
     if (q.access_token){
       try{ sessionStorage.setItem(TOKEN_KEY, q.access_token); }catch(e){}
       return q.access_token;
@@ -316,28 +343,12 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
   function apiGet(path, token){
     return fetch(API + path, {
       headers: { Authorization: 'Bearer ' + token },
-      cache: 'no-store',
-      credentials: 'omit'
+      cache: 'no-store', credentials: 'omit'
     }).then(function(r){
       if (r.status === 401) throw new Error('TOKEN_EXPIRED');
       if (!r.ok) throw new Error('HTTP_' + r.status);
       return r.json();
     });
-  }
-
-  /* ---------- 4. 校验：是否在该服务器里 ---------- */
-  function pass(me, guildName){
-    try{
-      localStorage.setItem(PASS_KEY, JSON.stringify({
-        t: Date.now() + TTL,
-        guild: GUILD_ID,
-        uid: (me && me.id) || '',
-        name: (me && me.username) || '',
-        server: guildName || ''
-      }));
-    }catch(e){}
-    setStatus('验证通过，正在进入主屏幕…', 'ok');
-    setTimeout(function(){ location.replace(HOME); }, 260);
   }
 
   function verify(token){
@@ -346,47 +357,34 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
       fetch(PROXY + (PROXY.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(token), { cache: 'no-store' })
         .then(function(r){ return r.json(); })
         .then(function(d){
-          if (d && d.ok){ pass({ id: d.uid, username: d.name }, d.server); return; }
+          if (d && d.ok){ pass({ uid: d.uid, name: d.name, via: 'discord' }); return; }
           var e = String((d && d.error) || '');
+          idle();
           if (e === 'NOT_IN_GUILD'){ notJoined(); return; }
-          idle();
-          if (e === 'TOKEN_EXPIRED'){
-            try{ sessionStorage.removeItem(TOKEN_KEY); }catch(x){}
-            setStatus('登录已过期，请重新登录', 'err');
-          } else if (e.indexOf('BOT_403') === 0 || e === 'NO_BOT_TOKEN'){
-            setStatus('服务器校验端没配好（Bot 未进入服务器或未开 Server Members Intent）', 'err');
-          } else {
-            setStatus('校验失败' + (e ? '（' + e + '）' : '') + '，请重试', 'err');
-          }
+          if (e === 'TOKEN_EXPIRED'){ setStatus('登录已过期，请重新登录', 'err'); return; }
+          setStatus('校验失败' + (e ? '（' + e + '）' : '') + '，请重试', 'err');
         })
-        .catch(function(){
-          idle();
-          setStatus('校验服务没有响应，请检查 PROXY 地址是否可访问', 'err');
-        });
+        .catch(function(){ idle(); setStatus('校验服务没有响应，请检查 PROXY 地址', 'err'); });
       return;
     }
     Promise.all([
       apiGet('/users/@me/guilds', token),
       apiGet('/users/@me', token).catch(function(){ return null; })
     ]).then(function(res){
-      var guilds = res[0] || [], me = res[1];
-      var hit = null;
+      var guilds = res[0] || [], me = res[1], hit = null;
       for (var i = 0; i < guilds.length; i++){
         if (String(guilds[i].id) === String(GUILD_ID)){ hit = guilds[i]; break; }
       }
-      if (hit) pass(me, hit.name);
+      if (hit) pass({ uid: (me && me.id) || '', name: (me && me.username) || '', via: 'discord' });
       else notJoined();
     }).catch(function(err){
       idle();
       var msg = String(err && err.message || '');
-      if (msg === 'TOKEN_EXPIRED'){
-        try{ sessionStorage.removeItem(TOKEN_KEY); }catch(e){}
-        setStatus('登录已过期，请重新登录', 'err');
-      } else if (/Failed to fetch|NetworkError|Load failed/.test(msg)){
-        setStatus('浏览器拦截了跨域请求：请把 server/worker.js 部署后填入 PROXY', 'err');
-      } else {
-        setStatus('校验失败（' + msg + '），请重试', 'err');
+      if (msg === 'TOKEN_EXPIRED') setStatus('登录已过期，请重新登录', 'err');
+      else if (/Failed to fetch|NetworkError|Load failed/.test(msg)){
+        setStatus('浏览器拦截了跨域请求：请部署 server/worker.js 后填入 PROXY', 'err');
       }
+      else setStatus('校验失败（' + msg + '），请重试', 'err');
     });
   }
 
@@ -394,54 +392,112 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
     idle();
     retryBtn.style.display = 'flex';
     setStatus('你的 Discord 账号还没有加入这个服务器', 'err');
-    joinBtn.classList.add('pulse');
   }
 
   retryBtn.addEventListener('click', function(){
     if (SERVER_MODE){ location.href = SERVER_LOGOUT; return; }
     var t = '';
     try{ t = sessionStorage.getItem(TOKEN_KEY) || ''; }catch(e){}
-    if (t) { verify(t); return; }
-    var fresh = takeTokenFromHash();
-    if (fresh) { verify(fresh); return; }
+    if (t){ verify(t); return; }
     setStatus('需要重新登录一次 Discord', 'err');
     setTimeout(startLogin, 700);
   });
 
-  /* ---------- 5. 复制服务器链接 ---------- */
-  copyBtn.addEventListener('click', function(){
-    var link = 'https://discord.com/channels/' + GUILD_ID;
-    var done = function(){ copyBtn.textContent = '已复制'; setTimeout(function(){ copyBtn.textContent = '复制链接'; }, 1400); };
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(link).then(done, function(){ setStatus(link); });
-    } else {
-      setStatus(link);
-    }
-  });
-
-  /* ---------- 6. 临时入口：只有「没配 Client ID」时才出现，配了就自动消失 ---------- */
   skipBtn.addEventListener('click', function(){
     if (CLIENT_ID) return;
-    try{
-      localStorage.setItem(PASS_KEY, JSON.stringify({ t: Date.now() + 60 * 60 * 1000, guild: GUILD_ID, uid: 'preview', name: 'preview' }));
-    }catch(e){}
+    try{ localStorage.setItem(PASS_KEY, JSON.stringify({ t: Date.now() + 3600000, guild: GUILD_ID, via: 'preview' })); }catch(e){}
     location.replace(HOME);
   });
 
+  /* ---------- 激活码 / QQ 号 ---------- */
+  function normCode(s){
+    return String(s || '').toUpperCase().replace(/[\s\-_]+/g, '');
+  }
+
+  function enterByCode(){
+    var raw = $('codeInput').value.trim();
+    if (!raw){ setStatus('请输入激活码', 'err'); return; }
+    var code = normCode(raw);
+    var list = ACTIVATION_CODES.map(normCode);
+
+    if (list.indexOf(code) >= 0){
+      busy('正在校验激活码…');
+      setTimeout(function(){ pass({ uid: 'code', name: '激活码用户', via: 'code' }); }, 220);
+      return;
+    }
+    setStatus('激活码不对，请检查后重试', 'err');
+  }
+  $('codeBtn').addEventListener('click', enterByCode);
+  $('codeInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') enterByCode(); });
+
+  function enterByQQ(){
+    if (!ALLOW_QQ){ setStatus('暂未开放 QQ 号登录', 'err'); return; }
+    var qq = ($('qqInput').value || '').replace(/\D/g, '');
+    if (!/^[1-9]\d{4,10}$/.test(qq)){ setStatus('QQ 号应为 5–11 位数字', 'err'); return; }
+    pass({ uid: 'qq:' + qq, name: 'QQ ' + qq, via: 'qq' });
+  }
+  $('qqBtn').addEventListener('click', enterByQQ);
+  $('qqInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') enterByQQ(); });
+
   /* ---------- 启动 ---------- */
-  /* Worker 回调失败时会把原因带到 ?e=，直接显示成人话 */
   var ERRMAP = {
     not_in_guild: '你的 Discord 账号还没有加入这个服务器',
     guilds_failed: '读取你的服务器列表失败（授权时请允许“查看你加入的服务器”）',
     no_secret: 'Worker 缺少 DISCORD_CLIENT_SECRET',
-    bot_forbidden: '服务端 Bot 没有权限查成员（没拉进服务器，或没开 Server Members Intent）',
-    no_bot_token: 'Worker 缺少 DISCORD_BOT_TOKEN',
     bad_state: '登录会话已失效，请重新点登录',
     token_failed: 'Discord 拒绝发放令牌，请重试',
     token_network: '连接 Discord 失败，请稍后再试',
     me_failed: '无法获取 Discord 身份，请重试',
-    access_denied: '你在授权页点了取消'
+    access_denied: '你在授权页点了取消',
+    no_code: '回调缺少 code 参数'
   };
+  /* ---------- 键盘：只做“刚好露出输入框”的最小滚动 ---------- */
+  (function keyboardFix(){
+    var vv = window.visualViewport;
+    var root = document.documentElement;
+    var lastKb = -1;
+
+    function kbHeight(){
+      if (!vv) return 0;
+      return Math.max(0, Math.round((window.innerHeight || 0) - vv.height - (vv.offsetTop || 0)));
+    }
+    function activeInput(){
+      var a = document.activeElement;
+      return (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) ? a : null;
+    }
+    function apply(){
+      var kb = kbHeight();
+      if (kb !== lastKb){
+        lastKb = kb;
+        root.style.setProperty('--kb', kb > 90 ? kb + 'px' : '0px');
+      }
+      var el = activeInput();
+      if (!el || !vv || kb <= 90) return;
+      /* 可视区底边 = vv.height + offsetTop；只补差值，不做大范围跳转 */
+      var r = el.getBoundingClientRect();
+      var limit = (vv.height + (vv.offsetTop || 0)) - 16;
+      var over = Math.round(r.bottom - limit);
+      if (over > 0 && over < 600) window.scrollBy(0, over);
+    }
+
+    if (vv){
+      vv.addEventListener('resize', apply);
+      vv.addEventListener('scroll', function(){ if (kbHeight() > 90) apply(); });
+    }
+    document.addEventListener('focusin', function(e){
+      var t = e.target;
+      if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+      setTimeout(apply, 60);
+      setTimeout(apply, 320);   /* 等键盘动画结杨再校正一次 */
+    });
+    document.addEventListener('focusout', function(){
+      setTimeout(function(){
+        if (kbHeight() <= 90){ root.style.setProperty('--kb', '0px'); lastKb = 0; }
+      }, 260);
+    });
+    window.addEventListener('orientationchange', function(){ root.style.setProperty('--kb', '0px'); lastKb = 0; });
+  })();
+
   var ekey = '';
   try{ ekey = new URLSearchParams(location.search).get('e') || ''; }catch(e){}
   if (ekey){
@@ -453,23 +509,10 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
 
   var token = takeTokenFromHash();
   if (token){ verify(token); }
-  else if (!ekey){
-    /* 先等一拍探测结果：探测到 Worker 就让 Worker 说了算，
-       探测不到（纯静态托管）才提示前端登录 */
-    setTimeout(function(){
-      if (SERVER_MODE) {
-        if (!statusEl.innerHTML) setStatus('请点击上方按钮，用 Discord 登录');
-      } else if (CLIENT_ID){
-        if (!statusEl.innerHTML) setStatus('请点击上方按钮，用 Discord 登录');
-      } else {
-        if (!statusEl.innerHTML) setStatus('配置 Client ID 后即可启用正式验证');
-      }
-    }, 700);
-  }
 })();
 </script>
 <script>
-/* 字体：与主屏幕同一个源，运行时注入，避免多一次样式请求 */
+/* 字体：与主屏幕同一个源，运行时注入 */
 (function(){
   try{
     var u = 'https:' + '//' + 'img.baibai.cv' + '/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';
@@ -481,7 +524,21 @@ h1{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:1.35;margin-b
 })();
 </script>
 <script>
-try{ if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){ try{r.update();}catch(e){} }).catch(function(){}); }); }catch(e){}
+/* PWA 清单与图标：用脚本挂上去，保持单文件可直接分发 */
+(function(){
+  try{
+    function add(rel, href, extra){
+      var l = document.createElement('link');
+      l.rel = rel; l.href = href;
+      if (extra) for (var k in extra) l.setAttribute(k, extra[k]);
+      document.head.appendChild(l);
+    }
+    add('manifest', 'manifest.webmanifest');
+    add('apple-touch-icon', 'icons/apple-touch-icon.png');
+    add('icon', 'icons/icon-192.png', { type: 'image/png', sizes: '192x192' });
+  }catch(e){}
+  try{ if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){ try{r.update();}catch(e){} }).catch(function(){}); }); }catch(e){}
+})();
 </script>
 </body>
 </html>
