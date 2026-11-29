@@ -14,6 +14,19 @@
 <meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
 <title>iOS 17 主屏幕</title>
 <script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native');if(localStorage.getItem('ios_dark_mode')==='1'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
+<script>
+(function(){try{
+  var de=document.documentElement;
+  if(navigator.standalone!==true) return;          /* 只在主屏幕独立窗口里需要 */
+  var tries=0;
+  de.classList.add('sizing');
+  function done(){ de.classList.remove('sizing'); }
+  function full(){ var sh=Math.max(screen.height||0,screen.width||0); return (window.innerHeight||0) >= sh-2; }
+  function chk(){ tries++; if(full()||tries>25){ done(); return; } setTimeout(chk,24); }   /* 最多等约 0.6 秒，超时也照常显示 */
+  window.addEventListener('resize',function(){ if(full()) done(); });
+  chk();
+}catch(e){ try{document.documentElement.classList.remove('sizing')}catch(_){} }})();
+</script>
 <!-- 入场门槛：没有通过 Discord 服务器验证就进不了主屏幕（验证结果由 gate.html 写入） -->
 <script>
 /* 入场门槛守卫。SERVER_ID 必须和 gate.html 里的 GUILD_ID 完全一致，
@@ -66,6 +79,8 @@ body.app-lock{overscroll-behavior:none}
    head 里的早算脚本会先把 --icon / --pad / --st 写成正确值，
    所以这层隐藏实际上只持续一两帧，正常看不出黑块。 */
 html.booting .stage{opacity:0}
+/* 从 App 返回时，iOS 先给小窗口(797)再放大到全屏(844)；放大完成前先不显示主屏幕，避免“先偏上再全屏”的跳动 */
+html.sizing .stage{opacity:0;animation:none}
 html.booting .page{transition:none!important}
 html.booting .phone,html.booting .grid{transition:none!important}
 
