@@ -1,7 +1,7 @@
 /* Service Worker：离线缓存 + 秒开
    v3：修掉「装到主屏后一直显示旧 index.html」的问题
    —— 页面导航改为 no-store 网络优先，并且新 SW 立即接管后让页面自动重载一次。 */
-var CACHE = 'ios-home-v34';
+var CACHE = 'ios-home-v35';
 var PRECACHE = [
   './',
   './index.html',
