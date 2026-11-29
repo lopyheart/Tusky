@@ -3,6 +3,7 @@
 button{font-family:inherit}
 /* 关键：html/body 不能写 overflow:hidden，文档必须“可滚动”，iOS 才会给完整窗口（顶部透明、底部不留白条）。
    用 body::after 撑出比屏幕多 2px 的高度；界面本身是 fixed，不会随文档滚动 */
+html{min-height:calc(100vh + 2px)}
 html,body{background:#fff;overscroll-behavior:none}
 body::after{content:"";display:block;height:calc(100vh + 2px);pointer-events:none}
 *{scrollbar-width:none;-ms-overflow-style:none}
