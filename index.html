@@ -39,7 +39,9 @@ try{
 }catch(e){}
 </script>
 <style>
-:root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+:root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
+  /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
+  --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 button,input,textarea,select{font-family:inherit}
@@ -76,8 +78,8 @@ html.booting .phone,html.booting .grid{transition:none!important}
 #phone>.wallpaper{background:transparent}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
-.page{flex:0 0 100%;padding:calc(24px + var(--st,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
-.editing .page{padding-top:calc(42px + var(--st,0px))}
+.page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px))) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
+.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)))}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
 
 /* 图标：纯灰底，无图形、无描边 */
@@ -1688,6 +1690,35 @@ function computeTargetCell(px, py){
   return { row, col };
 }
 
+/* Dock 图标与主屏图标重叠 → 也生成文件夹。
+   文件夹放在“主屏那个图标”的位置（Dock 不支持显示文件夹），
+   Dock 里的那个图标被收进文件夹，Dock 数量 -1。 */
+function makeFolderWithDock(homeItem, dockIndex){
+  if (!isApp(homeItem)) return false;
+  if (dockIndex == null || dockIndex < 0 || dockIndex >= CONFIG.dock.length) return false;
+  const dockApp = CONFIG.dock[dockIndex];
+  if (!isApp(dockApp)) return false;
+  const hi = CONFIG.items.indexOf(homeItem);
+  if (hi < 0) return false;
+  const folder = { name: '文件夹', folder: [homeItem, dockApp], _p: homeItem._p, _r: homeItem._r, _c: homeItem._c };
+  CONFIG.dock.splice(dockIndex, 1);
+  CONFIG.items.splice(hi, 1, folder);
+  renderDock(); render(); saveState();
+  return true;
+}
+
+/* 指针是否正落在 Dock 里某一个图标上（返回下标，否则 null） */
+function dockIconHit(x, y){
+  const dk = document.getElementById('dock');
+  if (!dk) return null;
+  const kids = [...dk.querySelectorAll('.app')];
+  for (let i = 0; i < kids.length; i++){
+    const r = kids[i].getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
+  }
+  return null;
+}
+
 function makeFolderFrom(a, b){
   const ia=CONFIG.items.indexOf(a), ib=CONFIG.items.indexOf(b);
   if (ia<0||ib<0||ia===ib) return;
@@ -1883,9 +1914,27 @@ function endDrag(){
       return;
     }
 
-    /* Dock → 主屏：放到手指对应的格子 */
+    /* Dock → 主屏：把 Dock 图标拖到上面某个图标上 → 直接生成文件夹 */
     const app = CONFIG.dock[from];
     if (isFolder(app)) return;              /* 文件夹不能被拖进 Dock，也不会出现 */
+    {
+      const hitEl = st.targetEl;
+      const hitItem = hitEl ? findItemForEl(hitEl) : null;
+      let overIcon = false;
+      if (hitEl){
+        const ic = hitEl.querySelector('.ic, .w');
+        overIcon = !!(ic && inRect(ic.getBoundingClientRect(), px, py));
+      }
+      if (hitItem && hitItem !== app && overIcon && isApp(hitItem)){
+        if (makeFolderWithDock(hitItem, from)) return;
+      }
+      /* 落在文件夹上 → 并入（文件夹相当于把里面的 app 一起带走） */
+      if (hitItem && isFolder(hitItem) && overIcon){
+        const arr = hitItem.folder || [];
+        const di = CONFIG.dock.indexOf(app);
+        if (di >= 0){ CONFIG.dock.splice(di, 1); arr.push(app); renderDock(); render(); saveState(); return; }
+      }
+    }
     const cell = computeTargetCell(px, py);
     const occ  = itemAtCell(CONFIG.items, cur, cell.row, cell.col);
     CONFIG.dock.splice(from, 1);
@@ -1901,6 +1950,12 @@ function endDrag(){
   }
 
   if (CONFIG.items.indexOf(srcItem) < 0) return;
+
+  /* (B0) 主屏图标拖到 Dock 里某个图标上 → 生成文件夹 */
+  if (overDock && isApp(srcItem)){
+    const dockHit = dockIconHit(px, py);
+    if (dockHit != null && makeFolderWithDock(srcItem, dockHit)) return;
+  }
 
   /* (B) 从主屏拖到 Dock */
   if (overDock && isApp(srcItem)){
@@ -2115,8 +2170,20 @@ function openFolder(it, icEl, manage){
         if (btn) btn.addEventListener('click', function(ev){ ev.stopPropagation(); removeFromFolder(flat[idx]); });
       });
     } else {
-      ov.querySelectorAll('.folder-page .app').forEach(function(aEl){
-        aEl.addEventListener('click', function(ev){ ev.stopPropagation(); if (suppressClick) return; var u = aEl.getAttribute('data-url'); if (u) window.open(u, '_blank'); });
+      /* 文件夹里的 App 也要能打开（之前只认 data-url，本项目的 App 没有 url，
+         所以效果就是“点了没反应”）。这里改成走 openApp()。 */
+      var flatAp = [];
+      pages.forEach(function(pg){ pg.forEach(function(a){ flatAp.push(a); }); });
+      ov.querySelectorAll('.folder-page .app').forEach(function(aEl, idx){
+        aEl.addEventListener('click', function(ev){
+          ev.stopPropagation();
+          if (suppressClick) return;
+          var ap = flatAp[idx];
+          if (!ap) return;
+          if (ap.url){ window.open(ap.url, '_blank'); return; }
+          close();
+          setTimeout(function(){ openApp(ap, aEl.querySelector('.ic')); }, 140);
+        });
       });
     }
   }
@@ -2414,11 +2481,19 @@ function openContextMenu(el, item, opts){
   let mL = rightmost ? (iconR - mw) : iconL;
   mL = Math.max(8, Math.min(mL, PW - mw - 8));
   menu.style.transformOrigin = rightmost ? 'top right' : 'top left';
-  let mT = top + h + 10;
-  menu.style.left = mL + 'px'; menu.style.top = mT + 'px';
   const mh = menu.offsetHeight || 100;
-  if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
-  menu.style.top = mT + 'px';
+  let mT;
+  if (opts.above){
+    /* Dock 图标：菜单显示在图标上侧 */
+    mT = top - mh - 10;
+    if (mT < 8) mT = top + h + 10;      /* 上方实在放不下才翻到下面 */
+    if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
+    menu.style.transformOrigin = rightmost ? 'bottom right' : 'bottom left';
+  } else {
+    mT = top + h + 10;
+    if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
+  }
+  menu.style.left = mL + 'px'; menu.style.top = mT + 'px';
   requestAnimationFrame(() => layer.classList.add('show'));
   const close = () => { layer.classList.remove('show'); el.style.visibility = ''; setTimeout(() => layer.remove(), 180); };
   menu.querySelector('[data-act="edit"]').addEventListener('click', e => { e.stopPropagation(); close(); setTimeout(() => { openCoverPicker(d => { item.iconImage = d; render(); if (opts.afterImage) opts.afterImage(); }); }, 70); });
@@ -3146,6 +3221,29 @@ phone.addEventListener('pointerdown', e => {
 
   pressTimer = setTimeout(() => {
     longPressed = true;
+
+    /* 先处理 Dock 图标：菜单显示在图标上侧 */
+    if (dockEl){
+      const di = parseInt(dockEl.dataset.dockIndex, 10);
+      const dockItem = (di >= 0 && di < CONFIG.dock.length) ? CONFIG.dock[di] : null;
+      if (dockItem && isApp(dockItem)){
+        startX = null;
+        openContextMenu(dockEl, dockItem, {
+          above: true,
+          /* 改了图标图片后 Dock 要单独重绘（render() 不管 Dock） */
+          afterImage: () => { try{ renderDock(); }catch(_){} },
+          onRemove: () => {
+            const k = CONFIG.dock.indexOf(dockItem);
+            if (k >= 0) CONFIG.dock.splice(k, 1);
+            renderDock(); saveState();
+          },
+          onEditMain: () => enterEdit()
+        });
+        dragCandidate = null;
+        return;
+      }
+    }
+
     const _it = itemEl ? findItemForEl(itemEl) : null;
     if (_it && isApp(_it) && itemEl.closest('.page')){
       startX = null;
@@ -3247,9 +3345,25 @@ try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
 applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
-/* 尺寸已算好，放开首屏隐藏（下一帧再放开，保证用的是新布局） */
-requestAnimationFrame(function(){ document.documentElement.classList.remove('booting'); });
-setTimeout(function(){ document.documentElement.classList.remove('booting'); }, 260);
+/* ===== 首屏揭开：等「布局算完 + 字体就绪」再一起显示 =====
+   这样图标尺寸、组件坐标、刘海留白、字体字形同时到位，
+   不会出现“先默认→再刷一下”的跳动。字体最多等 900ms，
+   超时也先显示（文字先用系统字体占位）。 */
+function revealHome(){
+  document.documentElement.classList.remove('booting');
+}
+try{
+  var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : null;
+  if (fontsReady && fontsReady.then){
+    var shown = false;
+    var show = function(){ if (shown) return; shown = true; requestAnimationFrame(revealHome); };
+    fontsReady.then(show, show);
+    setTimeout(show, 900);        /* 字体慢也不会一直白屏 */
+  } else {
+    requestAnimationFrame(revealHome);
+  }
+}catch(_){ requestAnimationFrame(revealHome); }
+setTimeout(revealHome, 1400);      /* 兼底，任何异常都不会永久隐藏 */
 window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
 
 /* ===== PWA：注册 Service Worker（离线可用 / 秒开） =====
