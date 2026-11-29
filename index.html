@@ -26,22 +26,21 @@ html,body{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 /* 系统把网页放在状态栏下面(非沉浸)时，壁纸预览整体上移补回这段高度 */
 html.sbar .wp-preview{top:23px}
-html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
+/* html/body 不能 overflow:hidden：文档必须可滚动，iOS 才给完整窗口(顶部透明、底部无白条)。界面是 fixed，不会跟着滚 */
+html,body{width:100%;background:#fff;overscroll-behavior:none}
 /* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
 /* 不再使用整屏不透明的固定层：它会让 iOS 状态栏顶部的系统模糊效果消失；底色已由 html/body 背景承担 */
 #vpbg{display:none}
-body{display:block;margin:0;overflow:hidden}
+body{display:block;margin:0}
 /* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
-body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
-.stage{position:relative;width:393px;height:852px}
+body.app-lock{overscroll-behavior:none}
+.stage{position:relative;width:100%;height:calc(100vh + 2px)}
 
 /* 铺满整个视口：宽高由 JS 用「各来源实测最大值」写成 px，
    因为 iOS「加到主屏幕」时 vh/dvh/innerHeight 会少报一截，导致底部空一条 */
 /* 用 inset:0 直接贴住视口（不写 vh / 100% / px）：浏览器自己算真实可视区域，
    从根上避免“高度少报一截 → 底部空一条、Dock 被顶上去” */
-/* 不能用 position:fixed：fixed 会让 iOS 状态栏顶部的系统模糊消失（调试开关 d8 验证过）。
-   改成 absolute，并用 100vw × 100dvh 精确贴合可视区，避免像 d8 那样比屏幕高、底部被截断 */
-.phone{position:absolute;left:0;top:0;width:100vw;height:100dvh;transform-origin:0 0;border-radius:0;overflow:hidden;background:transparent}
+.phone{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform-origin:0 0;border-radius:0;overflow:hidden;background:transparent}
 .wallpaper{position:absolute;inset:-2px;background:#fff}
 #phone>.wallpaper{background:transparent}
 
@@ -727,6 +726,17 @@ function applyDarkTheme(on){
 document.documentElement.style.setProperty('--icon', CONFIG.iconSize + 'px');
 document.documentElement.style.setProperty('--radius', CONFIG.iconRadius + 'px');
 if (CONFIG.wallBg && CONFIG.wallBg !== '#ffffff') document.querySelector('.wallpaper').style.background = CONFIG.wallBg;
+
+/* 文档为了让 iOS 给完整窗口而保持“可滚动”，这里挡掉页面自身的滚动（内部可滚动区域不受影响） */
+document.addEventListener('touchmove', function(e){
+  var el = e.target;
+  while (el && el !== document.body && el.nodeType === 1){
+    var oy = getComputedStyle(el).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) return;
+    el = el.parentNode;
+  }
+  if (e.cancelable) e.preventDefault();
+}, { passive:false });
 
 /* 禁止复制 */
 ['copy','cut','contextmenu','selectstart','dragstart'].forEach(ev =>
