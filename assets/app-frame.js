@@ -1,7 +1,39 @@
 /* App 页面公共脚本：
-   1) 注入与主屏幕完全一致的字体 SiteFont
-   2) 全局手机边框（与主屏幕共用 localStorage 的同一个开关 ios_phone_frame） */
+   0) 入场门槛：没有通过 Discord 服务器验证就把页面退回 gate.html
+   1) 暗黑模式：在 <head> 里就同步到 <html>，避免「先白后黑」闪一下
+   2) 注入与主屏幕完全一致的字体 SiteFont
+   3) 全局手机边框（与主屏幕共用 localStorage 的同一个开关 ios_phone_frame）
+   4) 返回主屏幕的淡出过渡（与主屏幕的图标放大动画衔接） */
 (function(){
+  /* ---- 0. 入场门槛：App 页面同样要求已验证（gate.html 自己跳过） ---- */
+  try{
+    var _page = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (_page !== 'gate.html'){
+      var _gp = JSON.parse(localStorage.getItem('ios_gate_pass_v1') || 'null');
+      var _ok = !!(_gp && _gp.t && _gp.t > Date.now() && _gp.guild === '1379304008157499423');
+      /* 服务端（Cloudflare Worker）模式下真正的门禁在 Worker，这里认它的 ios_gate Cookie */
+      if (!_ok && document.cookie.indexOf('ios_gate=1') < 0){
+        location.replace('../gate.html');
+      }
+    }
+  }catch(e){}   /* localStorage 不可用时放行，避免把自己锁死在门外 */
+
+  /* ---- 0.5 暗黑模式：尽量早，避免白屏闪烁 ---- */
+  function isDark(){ try{ return localStorage.getItem('ios_dark_mode') === '1'; }catch(e){ return false; } }
+  function syncDark(){
+    var dk = isDark();
+    try{
+      document.documentElement.classList.toggle('dark', dk);
+      document.documentElement.style.colorScheme = dk ? 'dark' : 'light';
+      var tc = document.querySelector('meta[name="theme-color"]');
+      if (tc) tc.setAttribute('content', dk ? '#000000' : '#ffffff');
+    }catch(e){}
+  }
+  syncDark();
+  /* 从别的页面切回来（含 bfcache 恢复）时再对一次，保证和主屏幕开关一致 */
+  window.addEventListener('pageshow', syncDark);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncDark(); });
+
   /* ---- 1. 字体：与主屏幕同一个 @font-face 源 ---- */
   try{
     if (!document.getElementById('siteFontFace')){
@@ -14,7 +46,24 @@
     }
   }catch(e){}
 
-  /* ---- 2. 手机边框 ---- */
+  /* ---- 2. 返回主屏幕：先淡出再跳转（替代生硬的瞬间切换） ---- */
+  function goHome(href){
+    var reduce = false;
+    try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    if (reduce){ location.replace(href); return; }
+    try{ document.documentElement.classList.add('leaving'); }catch(e){}
+    setTimeout(function(){ location.replace(href); }, 200);
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('a.back, a.homebar') : null;
+    if (!a) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    goHome(a.getAttribute('href') || '../index.html');
+  }, true);
+
+  /* ---- 3. 手机边框 ---- */
   function frameOn(){ try{ return localStorage.getItem('ios_phone_frame') === '1'; }catch(e){ return false; } }
 
   function build(){

@@ -50,6 +50,20 @@ html.dark .row{color:#fff;border-bottom-color:rgba(255,255,255,.1)}
 html.dark .sec{color:#8E8E93}
 html.dark .out{color:#fff}
 html.dark .key{background:#2C2C2E;color:#fff}
+/* ---- 暗黑模式补全：所有 App 页面里出现过的浅色块都要有深色版 ---- */
+html.dark{color-scheme:dark}
+html.dark .wrap{background:#000}
+html.dark .note{color:#98989D}
+html.dark .big{color:#fff}
+html.dark .red{color:#FF453A}
+html.dark .grid i{background:#3A3A3C}
+html.dark .view{background:linear-gradient(160deg,#2C2C2E,#0A0A0C)}
+html.dark .mapview{background:linear-gradient(160deg,#16301B,#0E2212)}
+html.dark .bank{background:linear-gradient(135deg,#2C2C2E,#0E0E10)}
+html.dark .weather{background:linear-gradient(180deg,#2B3B52,#1A2838)}
+html.dark .shutter i{background:#F2F2F7;box-shadow:0 0 0 3px #2C2C2E inset,0 0 0 1px rgba(255,255,255,.12)}
+html.dark .tip{color:rgba(255,255,255,.5)}
+html.dark .center .big{color:#fff}
 
 /* ===================== 手机边框（与主屏幕共用同一个开关） =====================
    参照设备：屏幕 440×956，边框上 58 / 下 84 / 左右 17（都为 --frm-k 的倍数）。 */
@@ -128,3 +142,19 @@ html.dark #device .dev-bezel{border-color:#3a3a3d}
 html.dark #device .dev-home{background:
   radial-gradient(130% 105% at 50% 118%, rgba(255,255,255,.16), rgba(255,255,255,0) 58%),
   linear-gradient(180deg,#2a2a2e,#35353a 52%,#3d3d42)}
+
+/* ================= 打开 / 返回的页面过渡（和主屏幕的图标放大动画衔接） ================= */
+@keyframes appEnter{
+  from{opacity:0;transform:scale(.955)}
+  to{opacity:1;transform:none}
+}
+.wrap{
+  animation:appEnter .32s cubic-bezier(.32,.72,0,1);
+  transition:opacity .2s ease, transform .2s ease;
+}
+/* 点「主屏幕」/底部横条回家时先淡出缩小，再跳转 */
+html.leaving .wrap{opacity:0;transform:scale(.982)}
+@media (prefers-reduced-motion: reduce){
+  .wrap{animation:none!important;transition:none!important}
+  html.leaving .wrap{opacity:1;transform:none}
+}
