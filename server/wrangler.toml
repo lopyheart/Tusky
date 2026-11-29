@@ -1,0 +1,32 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "ios-home"
+main = "worker.js"
+compatibility_date = "2024-11-06"
+
+# ---------------------------------------------------------------------------
+# 目录结构（重要）：
+#   my-site/
+#   ├── wrangler.toml      ← 本文件（项目根）
+#   ├── worker.js          ← 门槛逻辑（放项目根，不要放进 public）
+#   └── public/            ← 站点文件全部放这里：index.html gate.html apps/ assets/ icons/ ...
+#
+# worker.js 里靠环境变量 env.ASSETS 找到 public，所以 binding 名字必须是 ASSETS。
+# ---------------------------------------------------------------------------
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# 关键：Worker 必须先于静态资源执行。
+# 不加这行，/index.html 会被静态资源直接吐出去，门槛就白做了。
+run_worker_first = true
+
+# 本地 wrangler dev 调试时，密钥放 .dev.vars（别提交），例如：
+#   DISCORD_CLIENT_SECRET=xxx
+#   SESSION_SECRET=xxx
+# 非密钥的变量可以写在这里：
+# [vars]
+# GUILD_ID = "1379304008157499423"
+# ALLOW_ORIGIN = "http://localhost:8787"
+
+[observability]
+enabled = true
