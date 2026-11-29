@@ -642,11 +642,84 @@ html.dark .pv-rem .ck{border-color:#5A5A5E}
 html.dark .pv-notes{background:#2C2C2E}
 html.dark .pv-notes .ln{background:#4a4a3f}
 
+/* ===================== 手机边框（全局开关；App 页面同样套用） =====================
+   参照设备：屏幕 440×956，边框上 58 / 下 84 / 左右 17（都为 --frm-k 的倍数）。
+   --frm-k 是“1 单位”的长度，随视口等比缩放，所以边框与硬件会整体放大缩小。 */
+/* 边框模式下：屏幕以外是机身色，屏幕内才显示壁纸 */
+body.phoneframe,body.phoneframe .stage{background:#ececef}
+html.dark body.phoneframe,html.dark body.phoneframe .stage{background:#111113}
+body.phoneframe .phone{
+  top:var(--frm-top,0px); bottom:var(--frm-bottom,0px);
+  left:var(--frm-side,0px); right:var(--frm-side,0px);
+  border-radius:var(--frm-radius,0px);
+}
+/* 设备外框层（毛玻璃/硬件），不拦截点击 */
+#device{position:fixed;inset:0;z-index:800;pointer-events:none;display:none}
+body.phoneframe #device{display:block}
+#device .dev-bezel{
+  position:absolute;left:var(--frm-side,0px);right:var(--frm-side,0px);
+  top:var(--frm-top,0px);bottom:var(--frm-bottom,0px);
+  border-radius:var(--frm-radius,0px);
+  border:calc(2 * var(--frm-k,1px)) solid #242427;
+  box-sizing:border-box;
+  box-shadow:0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.06);
+}
+/* 听筒 */
+#device .dev-ear{
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
+  width:calc(64 * var(--frm-k,1px));height:calc(6 * var(--frm-k,1px));
+  margin-left:calc(-32 * var(--frm-k,1px));border-radius:999px;
+  background:linear-gradient(180deg,#3b3b40,#111114 38%,#08080a 58%,#252529);
+  box-shadow:
+    inset 0 calc(1.5 * var(--frm-k,1px)) calc(2 * var(--frm-k,1px)) rgba(0,0,0,.8),
+    inset 0 calc(-1 * var(--frm-k,1px)) calc(1 * var(--frm-k,1px)) rgba(255,255,255,.16),
+    0 calc(1 * var(--frm-k,1px)) calc(1 * var(--frm-k,1px)) rgba(0,0,0,.14);
+}
+/* 前置摄像头 */
+#device .dev-cam{
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
+  width:calc(12 * var(--frm-k,1px));height:calc(12 * var(--frm-k,1px));
+  margin-left:calc(-64 * var(--frm-k,1px));border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#52628a,#263456 16%,#11182c 34%,#07080d 62%,#18181c);
+  box-shadow:
+    inset 0 0 calc(2 * var(--frm-k,1px)) rgba(255,255,255,.24),
+    0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.12);
+}
+/* Home 键 */
+#device .dev-home{
+  position:absolute;left:50%;bottom:calc(2 * var(--frm-k,1px));
+  width:calc(56 * var(--frm-k,1px));height:calc(56 * var(--frm-k,1px));
+  margin-left:calc(-28 * var(--frm-k,1px));border-radius:50%;
+  background:
+    radial-gradient(130% 105% at 50% 118%, rgba(255,255,255,.95), rgba(255,255,255,0) 58%),
+    linear-gradient(180deg,#e3e3ea,#f1f1f5 52%,#fbfbfd);
+  box-shadow:
+    inset 0 calc(1.5 * var(--frm-k,1px)) calc(2 * var(--frm-k,1px)) rgba(0,0,0,.1),
+    inset 0 calc(-1.5 * var(--frm-k,1px)) calc(1 * var(--frm-k,1px)) rgba(255,255,255,.95),
+    0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.13),
+    0 0 0 calc(2 * var(--frm-k,1px)) rgba(255,255,255,.85),
+    0 0 0 calc(3 * var(--frm-k,1px)) rgba(0,0,0,.05);
+}
+#device .dev-home i{
+  position:absolute;left:50%;top:50%;
+  width:calc(20 * var(--frm-k,1px));height:calc(20 * var(--frm-k,1px));
+  transform:translate(-50%,-50%);
+  border-radius:calc(4.6 * var(--frm-k,1px));
+  border:calc(1.8 * var(--frm-k,1px)) solid #b3b3bc;
+}
+/* 暗色下边框配色更协调 */
+html.dark #device .dev-bezel{border-color:#3a3a3d}
+html.dark #device .dev-home{background:
+  radial-gradient(130% 105% at 50% 118%, rgba(255,255,255,.16), rgba(255,255,255,0) 58%),
+  linear-gradient(180deg,#2a2a2e,#35353a 52%,#3d3d42)}
+
+
 </style>
 </head>
 <body>
 <script>(function(){var b='https:'+'//'+'fontsapi.'+'zeoseven'+'.com/bb/';var f=[['bold','700'],['light','300'],['main','400']];var css='';for(var i=0;i<f.length;i++){css+='@font-face{font-family:"ZSFT-bb";src:url("'+b+f[i][0]+'.woff2") format("woff2");font-style:normal;font-weight:'+f[i][1]+';font-display:swap;}';}var u='https:'+'//'+'img.baibai.cv'+'/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';css+='@font-face{font-family:"SiteFont";src:url("'+u+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https:'+'//'+'at.ali'+'cdn.com'+'/t/c/font_5256519_bmzauxia9ll.css';document.head.appendChild(lk);})();</script>
 <div id="vpbg"></div>
+<div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-home"><i></i></div></div>
 <div class="stage" id="stage"><div class="phone" id="phone">
   <div class="wallpaper"></div>
   <div class="pages" id="pages"><div class="page"><div class="grid" style="grid-template-rows:repeat(6,77px)"><div class="widget" style="grid-column:1 / span 2;grid-row:1 / span 2"><div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div><span class="wl">ovo</span></div><div class="widget" style="grid-column:3 / span 2;grid-row:1 / span 2"><div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff" /><line x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round" /><line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round" /><line x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round" /><circle cx="50" cy="50" r="3" fill="#ff9500" /></svg></div><span class="wl">uxu</span></div><div class="app" style="grid-column:1 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>相机</span></div><div class="app" style="grid-column:2 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>照片</span></div><div class="app" style="grid-column:3 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>日历</span></div><div class="app" style="grid-column:4 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>时钟</span></div><div class="app" style="grid-column:1 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>地图</span></div><div class="app" style="grid-column:2 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>备忘录</span></div><div class="app" style="grid-column:3 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>提醒事项</span></div><div class="app" style="grid-column:4 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>App Store</span></div><div class="app" style="grid-column:1 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>设置</span></div><div class="app" style="grid-column:2 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>天气</span></div><div class="app" style="grid-column:3 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>文件</span></div><div class="app" style="grid-column:4 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>健康</span></div><div class="app" style="grid-column:1 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>钱包</span></div><div class="app" style="grid-column:2 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>计算器</span></div><div class="app" style="grid-column:3 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>微信</span></div><div class="app" style="grid-column:4 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>哔哩哔哩</span></div></div></div></div>
@@ -767,15 +840,57 @@ function measureSafeTop(){
     return Math.round(v);
   }catch(_){ return 0; }
 }
+/* ===== 手机边框（全局开关） ===== */
+var FRAME_ON = false;
+function isFrameOn(){ try{ return localStorage.getItem('ios_phone_frame') === '1'; }catch(_){ return false; } }
+/* 按视口算出边框各段的尺寸，写入 CSS 变量。
+   参照设备：屏幕 440×956，上 58 / 下 84 / 左右 17（都为 --frm-k 的倍数）。 */
+function applyFrameGeometry(){
+  FRAME_ON = isFrameOn();
+  var rs = document.documentElement.style;
+  if (!FRAME_ON){
+    rs.setProperty('--frm-k','1px');
+    rs.setProperty('--frm-top','0px');
+    rs.setProperty('--frm-side','0px');
+    rs.setProperty('--frm-bottom','0px');
+    rs.setProperty('--frm-radius','0px');
+    document.body.classList.remove('phoneframe');
+    return;
+  }
+  var W = window.innerWidth  || 393;
+  var H = window.innerHeight || 852;
+  /* k：整体缩放系数（含边框后的总尺寸 474 × 1098） */
+  var k = Math.min(W / (440 + 34), H / (956 + 58 + 84), 1);
+  k = Math.max(0.5, Math.round(k * 10000) / 10000);
+  var safeTop = measureSafeTop();
+  var fTop = Math.max(58 * k, safeTop);   /* 顶部边框带（至少让开真刘海） */
+  rs.setProperty('--frm-k', k.toFixed(4) + 'px');
+  rs.setProperty('--frm-top', fTop.toFixed(1) + 'px');
+  rs.setProperty('--frm-side', (17 * k).toFixed(1) + 'px');
+  rs.setProperty('--frm-bottom', (84 * k).toFixed(1) + 'px');
+  rs.setProperty('--frm-radius', (44 * k).toFixed(1) + 'px');
+  document.body.classList.add('phoneframe');
+}
+/* 开关按钮调用：存盘 + 重排 */
+function applyPhoneFrame(on){
+  try{ localStorage.setItem('ios_phone_frame', on ? '1' : '0'); }catch(_){}
+  FRAME_ON = !!on;
+  if (typeof scheduleFit === 'function') scheduleFit(true);
+  else { applyFrameGeometry(); fit(); if (typeof render === 'function') render(); }
+}
+
 function fit(){
   document.body.classList.add('app-lock');
+
+  /* 先确定边框分段，再读 .phone 的真实尺寸（边框下尺寸会变小，后续全部自适应） */
+  applyFrameGeometry();
 
   /* 尺寸完全由 CSS 的 inset:0 决定（= 浏览器真实可视区），JS 不写任何 px，
      避免“写高了被截断 / 写矮了底部空一条”。这里只【读】尺寸来算列数、图标大小。 */
   phone.style.transform = 'none';
   phone.style.transformOrigin = '0 0';
 
-  SAFE_TOP = measureSafeTop();
+  SAFE_TOP = FRAME_ON ? 0 : measureSafeTop();   /* 边框已提供顶部空间，不再叠加刘海 */
   try{ document.documentElement.classList.toggle('sbar', SAFE_TOP === 0 && (navigator.standalone === true)); }catch(_){}
   var vw = phone.clientWidth  || window.innerWidth  || 393;
   var vh = phone.clientHeight || window.innerHeight || 852;
@@ -2506,6 +2621,7 @@ function openPresetDrawer(){
       '<div class="preset-titlebar">预设</div>' +
       '<div class="preset-body">' +
         '<div class="preset-toggle"><div class="preset-toggle-text"><div class="preset-toggle-title">暗黑模式</div><div class="preset-toggle-desc">开启后界面切换为深色外观</div></div><label class="ios-switch"><input type="checkbox" data-dark><span class="ios-switch-track"></span></label></div>' +
+        '<div class="preset-toggle"><div class="preset-toggle-text"><div class="preset-toggle-title">手机边框</div><div class="preset-toggle-desc">开启后显示手机外框，App 页面同样生效</div></div><label class="ios-switch"><input type="checkbox" data-frame><span class="ios-switch-track"></span></label></div>' +
         '<button class="preset-btn" data-import><i class="iconfont icon-xiazai"></i>导入桌面预设</button>' +
         '<div class="preset-sec-label">桌面预设</div>' +
         '<div class="preset-card"><div class="preset-row">' +
@@ -2523,6 +2639,11 @@ function openPresetDrawer(){
   var darkInput = drawer.querySelector('[data-dark]');
   var darkOn = false; try{ darkOn = localStorage.getItem('ios_dark_mode') === '1'; }catch(_){}
   if (darkInput){ darkInput.checked = darkOn; darkInput.addEventListener('change', function(e){ e.stopPropagation(); try{ localStorage.setItem('ios_dark_mode', darkInput.checked ? '1' : '0'); }catch(_){} applyDarkTheme(darkInput.checked); }); }
+  var frameInput = drawer.querySelector('[data-frame]');
+  if (frameInput){
+    frameInput.checked = isFrameOn();
+    frameInput.addEventListener('change', function(e){ e.stopPropagation(); applyPhoneFrame(frameInput.checked); });
+  }
   var closing = false;
   function close(){ if (closing) return; closing = true; drawer.classList.remove('open'); sheet.style.transition = 'transform .28s ease'; sheet.style.transform = 'translateY(100%)'; setTimeout(function(){ drawer.remove(); }, 300); }
   function toast(txt){ var t = drawer.querySelector('.edit-toast'); if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; drawer.appendChild(t); } t.textContent = txt; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(function(){ t.classList.remove('show'); }, 1300); }
@@ -2931,6 +3052,7 @@ function tick(){
 }
 try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
+applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
 window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
 
