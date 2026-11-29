@@ -28,7 +28,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 html.sbar .wp-preview{top:23px}
 html,body{height:100%;width:100%;background:#fff;overflow:hidden;overscroll-behavior:none}
 /* 视口铺底：两侧/上下即使有留白，也用壁纸填满，不会出现白边 */
-#vpbg{position:fixed;inset:0;z-index:0;background:#fff;pointer-events:none}
+/* 不再使用整屏不透明的固定层：它会让 iOS 状态栏顶部的系统模糊效果消失；底色已由 html/body 背景承担 */
+#vpbg{display:none}
 body{display:block;margin:0;overflow:hidden}
 /* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
 body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -40,6 +41,7 @@ body.app-lock{height:100%;overflow:hidden;overscroll-behavior:none}
    从根上避免“高度少报一截 → 底部空一条、Dock 被顶上去” */
 .phone{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform-origin:0 0;border-radius:0;overflow:hidden;background:transparent}
 .wallpaper{position:absolute;inset:-2px;background:#fff}
+#phone>.wallpaper{background:transparent}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
 .page{flex:0 0 100%;padding:calc(24px + var(--st,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
@@ -2548,8 +2550,12 @@ var DROP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6C12
 
 function repaintWallpaper(){
   var css = CONFIG.wallBg || '#ffffff';
+  var _dk = document.documentElement.classList.contains('dark');
   document.querySelectorAll('.wallpaper').forEach(function(w){
-    w.style.background = css;
+    /* 主屏幕这层壁纸平时透明，由 html/body 背景显示同样的壁纸（这样 iOS 状态栏顶部的系统模糊才会出现）；
+       壁纸模糊/深色模式需要这一层，保持原样。壁纸选择器里的预览层不受影响 */
+    var _main = !!(w.parentNode && w.parentNode.id === 'phone');
+    w.style.background = (_main && !CONFIG.wallBlur && !_dk) ? 'transparent' : css;
     w.classList.toggle('wp-blurred', !!CONFIG.wallBlur);
   });
   /* 页面/文档底色也设为壁纸色，避免缩放时屏幕两侧出现白色细缝；暗黑模式下用黑色 */
