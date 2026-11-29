@@ -10,7 +10,7 @@
     var _page = (location.pathname.split('/').pop() || '').toLowerCase();
     if (_page !== 'gate.html'){
       var _gp = JSON.parse(localStorage.getItem('ios_gate_pass_v1') || 'null');
-      var _ok = !!(_gp && _gp.t && _gp.t > Date.now() && _gp.guild === '1379304008157499423');
+      var _ok = !!(_gp && _gp.t && _gp.t > Date.now());   /* 只认有效期，和 index/gate 保持一致 */
       /* 服务端（Cloudflare Worker）模式下真正的门禁在 Worker，这里认它的 ios_gate Cookie */
       if (!_ok && document.cookie.indexOf('ios_gate=1') < 0){
         location.replace('../gate.html');
