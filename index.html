@@ -412,6 +412,36 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-row-tick{width:17px;height:17px;flex:none;opacity:0;color:#454545;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .custom-row.sel .custom-row-tick{opacity:1}
 .custom-empty{padding:22px 14px;text-align:center;font-size:13px;color:#8a8f98}
+
+/* ===== 自定义入口页：两个白底圆角浅灰描边按钮 ===== */
+.cz-sheet{background:#fff}
+.cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
+.cz-head.show{display:flex}
+.cz-back{width:30px;height:30px;flex:none;border:none;border-radius:50%;background:#F2F2F7;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.cz-back:active{filter:brightness(.94)}
+.cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
+.cz-head-title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.1px}
+.cz-list{display:flex;flex-direction:column;gap:12px}
+.cz-card{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;padding:22px 18px 20px;
+  border-radius:18px;background:#fff;border:.5px solid #E4E5E9;font-family:inherit;cursor:pointer;
+  transition:transform .14s ease,background .18s ease,border-color .18s ease}
+.cz-card:active{transform:scale(.985);background:#FAFAFB;border-color:#D8DAE0}
+.cz-ic{width:56px;height:56px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:#F2F2F7;color:#3c3c43;margin-bottom:12px}
+.cz-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cz-title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.2}
+.cz-desc{margin-top:6px;font-size:11px;line-height:1.55;color:#9aa0a8;max-width:236px}
+.cz-note{background:#F7F8FA;border-radius:14px;padding:16px;font-size:12.5px;line-height:1.65;color:#6e6e78;text-align:center}
+/* 深色 */
+html.dark .cz-sheet{background:#000}
+html.dark .cz-back{background:#2C2C2E;color:#fff}
+html.dark .cz-head-title{color:#fff}
+html.dark .cz-card{background:#1C1C1E;border-color:#3A3A3C}
+html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
+html.dark .cz-ic{background:#2C2C2E;color:#c7c7cc}
+html.dark .cz-title{color:#fff}
+html.dark .cz-desc{color:#8E8E93}
+html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:10px;text-align:center;padding:3px 0}
@@ -475,7 +505,10 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .wp-btn:active{filter:brightness(.96)}
 .wp-cancel{left:20px}
 .wp-done{right:20px}
-.wp-preview{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(1.32);width:300px;height:650px;border-radius:36px;overflow:hidden;background:#fff;box-shadow:0 20px 55px rgba(0,0,0,.20),0 0 0 .5px rgba(0,0,0,.06);opacity:0;transform-origin:center center;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .4s ease;will-change:transform}
+.wp-preview{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(1.32);width:300px;height:650px;border-radius:36px;overflow:hidden;background:#fff;
+  /* 阴影调淡：远处大模糊降到 .085，再加一层很近的薄影做体积感 */
+  box-shadow:0 10px 28px rgba(0,0,0,.085),0 2px 8px rgba(0,0,0,.04),0 0 0 .5px rgba(0,0,0,.05);
+  opacity:0;transform-origin:center center;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .4s ease;will-change:transform}
 .wp-editor.show .wp-preview{transform:translateX(-50%) scale(1);opacity:1}
 .wp-preview-inner{position:absolute;top:0;left:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
 .wp-options{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:space-around;padding:0 26px;z-index:3}
@@ -2594,36 +2627,65 @@ function openContextMenu(el, item, opts){
 }
 
 function wlSheetDismiss(drawer, sheet, scrollEl, close){
-  var sX=null, sY=null, pid=null, drag=false, dy=0, scroll0=0, suppress=false;
+  var sX=null, sY=null, pid=null, drag=false, dy=0, suppress=false, scrollNode=null;
+
+  /* 找指针下方最近的可滚动容器。
+     抽屉里可能有多层可滚区域（内容区 / 列表），
+     只要还有一层没滚到顶，下滑就应该是“滚内容”，不能收起抽屉。 */
+  function findScrollable(node){
+    while (node && node !== sheet && node !== document.body){
+      if (node.nodeType === 1){
+        var oy = '';
+        try{ oy = getComputedStyle(node).overflowY; }catch(_){}
+        if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 2) return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+  function notAtTop(node){ return !!(node && node.scrollTop > 0); }
+
   sheet.addEventListener('pointerdown', function(e){
     if (e.button != null && e.button !== 0) return;
     sX=e.clientX; sY=e.clientY; pid=e.pointerId; drag=false; dy=0;
-    scroll0 = scrollEl ? scrollEl.scrollTop : 0;
+    scrollNode = findScrollable(e.target);
+    if (!scrollNode && scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 2) scrollNode = scrollEl;
   }, true);
+
   sheet.addEventListener('pointermove', function(e){
     if (sY===null) return;
     var dx=e.clientX-sX, dY=e.clientY-sY;
+
     if (!drag){
-      if (dY > 8 && dY > Math.abs(dx)*1.2 && scroll0 <= 0){
+      /* 内部还能往上滚 → 这次下滑交给原生滚动，不收起 */
+      if (notAtTop(scrollNode)){ sY=null; return; }
+      if (dY > 8 && dY > Math.abs(dx)*1.2){
         drag=true; suppress=true; sheet.style.transition='none';
         try{ sheet.setPointerCapture(pid); }catch(_){}
-      } else if (Math.abs(dx) > 8 || dY < -6 || (dY > 8 && scroll0 > 0)){
+      } else if (Math.abs(dx) > 8 || dY < -6){
         sY=null; return;
       } else { return; }
     }
+
     if (drag){
+      /* 拖动中途内容被滚起来就立即放弃收起 */
+      if (notAtTop(scrollNode)){
+        drag=false; sheet.style.transition=''; sheet.style.transform='';
+        sY=null; return;
+      }
       dy = Math.max(0, dY);
       sheet.style.transform = 'translateY('+dy+'px)';
       if (e.cancelable) e.preventDefault();
     }
   }, {passive:false});
+
   function end(){
     if (sY===null) return;
     if (drag){
       sheet.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
       if (dy > 110){ close(); } else { sheet.style.transform = 'translateY(0)'; }
     }
-    sY=null; drag=false;
+    sY=null; drag=false; scrollNode=null;
     if (suppress){ setTimeout(function(){ suppress=false; }, 80); }
   }
   sheet.addEventListener('pointerup', end);
@@ -2635,26 +2697,19 @@ function openCustomize(blank){
   if (phone.querySelector('.custom-drawer')) return;
   const drawer = document.createElement('div');
   drawer.className = 'custom-drawer';
-  drawer.innerHTML = blank
-    ? `<div class="custom-sheet"><div class="custom-grab" data-grab><div class="custom-grabber"></div></div><div class="custom-body"></div></div>`
-    : `<div class="custom-sheet">
+  /* 外壳：顶部小灰条 + 返回标题栏 + 内容区（内容由视图函数渲染） */
+  drawer.innerHTML = `<div class="custom-sheet cz-sheet">
       <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
-      <div class="custom-body">
-        <div class="custom-block">
-          <div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>
-          <div class="custom-sec"><div class="custom-edit" data-edit></div></div>
-        </div>
-        <div class="custom-block">
-          <div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>
-          <div class="custom-sec no-pad"><div class="custom-list" data-list></div></div>
-        </div>
-      </div>
+      <div class="cz-head" data-head></div>
+      <div class="custom-body" data-body></div>
     </div>`;
   phone.appendChild(drawer);
   const sheet = drawer.querySelector('.custom-sheet');
-  const listEl = drawer.querySelector('[data-list]');
-  const editEl = drawer.querySelector('[data-edit]');
+  const bodyEl = drawer.querySelector('[data-body]');
+  const headEl = drawer.querySelector('[data-head]');
+  let listEl = null, editEl = null;      /* 进入图标页时才挂上 */
   let selected = null, pendingImage = null, closing = false, coverModal = null;
+  let view = 'home';
 
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
@@ -2768,12 +2823,76 @@ function openCustomize(blank){
     m.addEventListener('click', e => { if (e.target === m) closeCoverModal(); });
   }
 
-  if (!blank){
-    /* 默认选中第一个图标，打开就能看到修改块 */
-    const _first = listApps()[0];
-    if (_first){ selected = _first; pendingImage = _first.iconImage || null; }
+  /* ================= 视图：入口页 / 图标自定义 / 状态栏自定义 ================= */
+  const SV_ICON = '<svg viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="3.2" y="13.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx="2.2"/></svg>';
+  const SV_STATUS = '<svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M2.6 9.4h18.8"/><path d="M6 6.9h1.6"/><path d="M9.2 6.9h1.6"/></svg>';
+
+  function setHead(title, back){
+    if (!back){ headEl.className = 'cz-head'; headEl.innerHTML = ''; return; }
+    headEl.className = 'cz-head show';
+    headEl.innerHTML = '<button class="cz-back" data-back type="button" aria-label="返回">' +
+      '<svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>' +
+      '<span class="cz-head-title">' + title + '</span>';
+    const bk = headEl.querySelector('[data-back]');
+    if (bk) bk.addEventListener('click', e => { e.stopPropagation(); showHome(); });
+  }
+
+  function showHome(){
+    view = 'home';
+    setHead('', false);
+    bodyEl.innerHTML = '<div class="cz-list">' +
+      '<button class="cz-card" data-go="icon" type="button">' +
+        '<span class="cz-ic">' + SV_ICON + '</span>' +
+        '<span class="cz-title">图标自定义</span>' +
+        '<span class="cz-desc">替换 App 的图标与名称，可保存为预设</span>' +
+      '</button>' +
+      '<button class="cz-card" data-go="status" type="button">' +
+        '<span class="cz-ic">' + SV_STATUS + '</span>' +
+        '<span class="cz-title">状态栏自定义</span>' +
+        '<span class="cz-desc">调整状态栏的显示样式与内容</span>' +
+      '</button>' +
+    '</div>';
+    bodyEl.querySelectorAll('[data-go]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (btn.getAttribute('data-go') === 'icon') showIconEditor();
+        else showStatus();
+      });
+    });
+    bodyEl.scrollTop = 0;
+  }
+
+  function showIconEditor(){
+    view = 'icon';
+    setHead('图标自定义', true);
+    bodyEl.innerHTML =
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
+        '<div class="custom-sec"><div class="custom-edit" data-edit></div></div>' +
+      '</div>' +
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>' +
+        '<div class="custom-sec no-pad"><div class="custom-list" data-list></div></div>' +
+      '</div>';
+    listEl = bodyEl.querySelector('[data-list]');
+    editEl = bodyEl.querySelector('[data-edit]');
+    bodyEl.scrollTop = 0;
+    /* 默认选中第一个图标，进来就能看到修改块 */
+    if (!selected){
+      const f = listApps()[0];
+      if (f){ selected = f; pendingImage = f.iconImage || null; }
+    }
     buildList(); renderEdit();
   }
+
+  function showStatus(){
+    view = 'status';
+    setHead('状态栏自定义', true);
+    bodyEl.innerHTML = '<div class="cz-note">状态栏跟随 iOS 系统显示，这里会陆续加入时间、信号、电量等样式选项。</div>';
+    bodyEl.scrollTop = 0;
+  }
+
+  showHome();
   requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
 
   function close(){
@@ -2785,8 +2904,8 @@ function openCustomize(blank){
   }
   drawer.addEventListener('click', e => { if (e.target === drawer) close(); });
 
-  /* 顶部小灰条：下滑收起 */
-  wlSheetDismiss(drawer, sheet, drawer.querySelector('.custom-body'), close);
+  /* 顶部小灰条：下滑收起（内部内容滚到最上面才允许收起，见 wlSheetDismiss） */
+  wlSheetDismiss(drawer, sheet, bodyEl, close);
 }
 
 /* ===== 小组件库（添加小组件） ===== */
@@ -3187,9 +3306,11 @@ function openWallpaperEditor(){
     var pw = Math.round(pr.width) || 393, ph = Math.round(pr.height) || 852;
     var ovR = ov.getBoundingClientRect(), cR = cancel.getBoundingClientRect();
     var topLimit = (cR.bottom - ovR.top) + 14;      /* 顶部按钮下方再留 14 */
-    var reserve = 30 + 52 + 9 + 11 + 14;            /* 底部按钮组：bottom30 + 圆52 + 间距9 + 文字11 + 余量14 */
+    /* 底部圆钮区：bottom 30 + 圆 52 + 间距 9 + 文字 11 */
+    var optionsTop = ovR.height - (30 + 52 + 9 + 11);
+    var gap = 40;                                  /* 预览底边到圆钮的间距（之前太近，加大一截） */
     var availW = Math.max(120, ovR.width - 40);
-    var availH = Math.max(120, ovR.height - topLimit - reserve);
+    var availH = Math.max(120, optionsTop - gap - topLimit);
     var s = Math.min(availW / pw, availH / ph, 300 / pw, 0.78);
     var w = Math.round(pw * s), h = Math.round(ph * s);
     inner.style.width = pw + 'px';
