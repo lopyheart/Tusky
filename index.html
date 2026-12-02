@@ -126,7 +126,14 @@ html.booting .phone,html.booting .grid{transition:none!important}
 .app .ic{width:var(--icon);height:var(--icon);border-radius:var(--radius);
   transition:transform .15s, box-shadow .15s;background:#D9D9D9!important}
 .app:active .ic{transform:scale(.88);filter:brightness(.94)}
-.app span{color:#111;font-size:10.5px;letter-spacing:-.1px;white-space:nowrap;line-height:13px}
+/* ===== 字号系统（全站统一，只走这几档） =====
+   11.5px  主屏图标名 / 组件名 / 搜索栏（最小可读层）
+   13px    次要说明、列表副文本
+   13.5px  胶囊按钮（编辑 / 完成 / 墙纸）
+   15px    区块标题、页面标题、输入框
+   16px+   仅大数字 / 展示性文字
+   抽屉里的 18px 大标题已降到 15，和主屏其它标题拉齐。 */
+.app span{color:#111;font-size:11.5px;letter-spacing:-.1px;white-space:nowrap;line-height:13px}
 
 /* 小组件：卡片按【图标尺寸】算大小（跟图标一起变），名字绝对定位到格子底边，
    这样不管在什么屏幕上，小组件名字都和同行图标名字在同一条线上 */
@@ -138,7 +145,7 @@ html.booting .phone,html.booting .grid{transition:none!important}
    宽仍是“2 列 + 1 列距”，左右也与图标列齐。尺寸随图标缩放。 */
 .widget .w{flex:none;width:100%;height:calc(100% - 18px);aspect-ratio:auto;margin:0 0 18px;transition:box-shadow .15s}
 .widget.full .w{width:100%;height:auto;aspect-ratio:auto;flex:1 1 auto;min-height:0;margin-bottom:18px}
-.widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:10.5px;text-align:center;letter-spacing:-.1px}
+.widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:11.5px;text-align:center;letter-spacing:-.1px}
 /* 关闭名称时只隐藏文字；卡片几何不变（仍与图标上下左右对齐） */
 html.hide-widget-names .page .widget .wl{display:none!important}
 .wl-toggle-wrap{padding:12px 16px 8px;flex:none}
@@ -196,7 +203,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(28px) saturate(180%);
   border:.5px solid rgba(255,255,255,.55);
   display:flex;align-items:center;gap:4px;
-  color:#666;font-size:10.5px;font-weight:500;
+  color:#666;font-size:11.5px;font-weight:500;
   opacity:0;pointer-events:none;
   transition:opacity .3s ease, transform .3s ease;
   z-index:5;cursor:pointer;letter-spacing:.1px;
@@ -298,7 +305,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid rgba(0,0,0,.05);
   box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
-  color:#111;font-size:13px;font-weight:600;
+  color:#111;font-size:13.5px;font-weight:600;
   display:none;align-items:center;
   z-index:32;cursor:pointer;letter-spacing:-.1px;
 }
@@ -312,7 +319,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid rgba(0,0,0,.05);
   box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
-  color:#111;font-size:13px;font-weight:600;
+  color:#111;font-size:13.5px;font-weight:600;
   display:none;align-items:center;
   z-index:32;cursor:pointer;letter-spacing:-.1px;
 }
@@ -384,7 +391,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .folder-page.top{align-content:start}
 .folder-page .app{width:auto;height:auto;gap:3px}
 .folder-page .app .ic{width:65px;height:65px;border-radius:12px}
-.folder-page .app span{font-size:10px;line-height:13px;max-width:70px;overflow:hidden;text-overflow:ellipsis}
+.folder-page .app span{font-size:10.5px;line-height:13px;max-width:70px;overflow:hidden;text-overflow:ellipsis}
 .folder-dots{display:flex;justify-content:center;gap:7px;margin-top:8px;flex:none;height:7px}
 .folder-dots:empty{display:none}
 .folder-dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.22);transition:.2s}
@@ -398,8 +405,8 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
-.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
-.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
+.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:15px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
+.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:10px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
 /* Icon 区块：列表样式（一行一个 app），不再是网格 */
 .custom-sec.no-pad{padding:0;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
 .custom-list{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -417,7 +424,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .cz-sheet{background:#fff}
 .cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
 .cz-head.show{display:flex}
-.cz-back{width:30px;height:30px;flex:none;border:none;border-radius:50%;background:#F2F2F7;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.cz-back{width:26px;height:30px;flex:none;border:none;border-radius:0;background:none;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .cz-back:active{filter:brightness(.94)}
 .cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
 .cz-head-title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.1px}
@@ -457,7 +464,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .cz-fig-dock .f-base{width:44px;height:15px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px}
 .cz-fig-dock .f-base i{width:6px;height:6px;border-radius:2px;box-shadow:none}
 
-.cz-title{display:block;font-size:16px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
+.cz-title{display:block;font-size:15px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
 .cz-desc{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#111}
 /* 右侧浅灰小箭头（纯 CSS 折角），垂直居中 */
 .cz-arrow{flex:none;width:9px;height:9px;margin-right:2px;
@@ -480,6 +487,81 @@ html.dark .cz-row-l{color:#fff}
 html.dark .cz-row-r{color:#8E8E93}
 html.dark .cz-dockdemo{background:rgba(30,30,32,.6);border-color:rgba(255,255,255,.1)}
 html.dark .cz-dockdemo i{background:#3A3A3C}
+html.dark .cz-back{background:none;color:#fff}
+
+/* ===================== 状态栏（由自定义面板驱动，只占刘海那片高） ===================== */
+.sb{position:absolute;left:0;right:0;top:0;height:calc(var(--st,0px));z-index:9;
+  display:none;align-items:center;justify-content:space-between;gap:6px;
+  padding:0 20px;font-size:12px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
+  pointer-events:none}
+.sb.on{display:flex}
+.sb.dk{color:#fff}
+.sb-g{display:flex;align-items:center;gap:5px;min-width:0}
+.sb-g.l{flex:1;justify-content:flex-start}
+.sb-g.c{flex:0 0 auto;justify-content:center}
+.sb-g.r{flex:1;justify-content:flex-end}
+.sb-el{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.sb-img{display:block;width:16px;height:11px;border-radius:3px;background:rgba(0,0,0,.16)}
+.sb.dk .sb-img{background:rgba(255,255,255,.28)}
+/* 信号：三格柱 */
+.sb-sig{display:flex;align-items:flex-end;gap:1.5px}
+.sb-sig i{display:block;width:2.5px;border-radius:1px;background:currentColor}
+.sb-sig i:nth-child(1){height:4px;opacity:.35}
+.sb-sig i:nth-child(2){height:6.5px;opacity:.55}
+.sb-sig i:nth-child(3){height:9px;opacity:.8}
+.sb-sig i:nth-child(4){height:11.5px}
+
+/* 电量：胶囊条 */
+.sb-cap{display:block;width:26px;height:11px;border-radius:6px;background:rgba(0,0,0,.14);overflow:hidden;position:relative}
+.sb.dk .sb-cap{background:rgba(255,255,255,.24)}
+.sb-cap i{display:block;height:100%;width:78%;border-radius:6px;background:currentColor}
+/* 电量：电池框 */
+.sb-bat{display:flex;align-items:center;gap:1.5px}
+.sb-bat b{display:block;width:22px;height:11px;border-radius:3px;border:1.2px solid currentColor;padding:1.4px;box-sizing:border-box}
+.sb-bat b i{display:block;height:100%;width:78%;border-radius:1.5px;background:currentColor}
+.sb-bat em{display:block;width:1.6px;height:5px;border-radius:1px;background:currentColor;opacity:.5}
+
+/* ===================== 状态栏自定义面板 ===================== */
+.sb-card{background:#fff;border-radius:16px;border:.5px solid #E3E4E8;overflow:hidden}
+html.dark .sb-card{background:#1C1C1E;border-color:#3F3F42}
+.sb-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
+.sb-toggle-t{font-size:14px;color:#111;letter-spacing:-.1px}
+html.dark .sb-toggle-t{color:#fff}
+.sb-label{font-size:10.5px;font-weight:600;color:#5E5E61;letter-spacing:.4px;padding:16px 4px 8px}
+html.dark .sb-label{color:#8E8E93}
+.sb-block{font-size:15px;font-weight:600;color:#33383f;padding:0 4px 8px;letter-spacing:-.1px}
+html.dark .sb-block{color:#fff}
+.sb-list{display:flex;flex-direction:column}
+.sb-item + .sb-item{border-top:.5px solid rgba(0,0,0,.07)}
+html.dark .sb-item + .sb-item{border-top-color:rgba(255,255,255,.1)}
+.sb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;cursor:pointer;background:none;border:none;width:100%;font-family:inherit;text-align:left}
+.sb-head:active{background:rgba(0,0,0,.03)}
+.sb-name{font-size:14px;color:#111;letter-spacing:-.1px}
+html.dark .sb-name{color:#fff}
+.sb-cur{font-size:13px;color:#9aa0a8;display:flex;align-items:center;gap:7px;white-space:nowrap}
+html.dark .sb-cur{color:#8E8E93}
+.sb-arr{width:6px;height:6px;border-right:1.6px solid #C7CAD0;border-bottom:1.6px solid #C7CAD0;transform:rotate(-45deg);margin-top:-3px;transition:transform .18s ease}
+.sb-item.open .sb-arr{transform:rotate(45deg);margin-top:2px}
+.sb-opts{display:none;flex-wrap:wrap;gap:7px;padding:0 16px 14px}
+.sb-item.open .sb-opts{display:flex}
+.sb-chip{border:none;border-radius:10px;padding:7px 11px;font-family:inherit;font-size:12.5px;font-weight:600;
+  color:#3c3c43;background:#F2F2F7;cursor:pointer;letter-spacing:-.1px}
+.sb-chip:active{filter:brightness(.95)}
+.sb-chip.on{background:#111;color:#fff}
+html.dark .sb-chip{background:#2C2C2E;color:#d1d1d6}
+html.dark .sb-chip.on{background:#fff;color:#111}
+.sb-sub{display:none;padding:0 16px 14px}
+.sb-item.open .sb-sub{display:block}
+.sb-sub-t{font-size:10.5px;color:#9aa0a8;margin:0 0 7px 1px;letter-spacing:.3px}
+.sb-mini{display:flex;flex-direction:column}
+.sb-mini + .sb-mini{margin-top:11px}
+.sb-mini-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 1px 7px}
+.sb-mini-name{font-size:13px;color:#111}
+html.dark .sb-mini-name{color:#e5e5ea}
+.sb-in{width:100%;height:40px;border-radius:11px;border:.5px solid #E3E4E8;background:#fff;
+  padding:0 12px;font-family:inherit;font-size:15px;color:#111;outline:none;box-sizing:border-box;margin-top:2px}
+.sb-in:focus{border-color:#c4c9d4}
+html.dark .sb-in{background:#2C2C2E;border-color:#3F3F42;color:#fff}
 /* 深色 */
 html.dark .cz-sheet{background:#000}
 html.dark .cz-back{background:#2C2C2E;color:#fff}
@@ -496,7 +578,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:10px;text-align:center;padding:3px 0}
-.edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:16px;color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
+.edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:15px;color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
 .edit-btns{display:flex;gap:10px;width:100%;margin-top:12px}
 .edit-btns button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
 .edit-btn-apply{background:#454545;color:#fff}
@@ -521,7 +603,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .cm-drop{height:142px;border:1.5px dashed #d6dae1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9aa0a6;font-size:13px;line-height:1.7;cursor:pointer;transition:border-color .2s,background .2s,color .2s;background:#fbfcfd}
 .cm-drop.over{border-color:#454545;background:#f4f5f7;color:#454545}
 .cm-drop .cm-drop-ic{margin-bottom:8px;opacity:.8}
-.cm-url{width:100%;box-sizing:border-box;border:1px solid #e6e8eb;background:#f7f8fa;border-radius:14px;padding:13px 16px;font-size:16px;color:#111;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
+.cm-url{width:100%;box-sizing:border-box;border:1px solid #e6e8eb;background:#f7f8fa;border-radius:14px;padding:13px 16px;font-size:15px;color:#111;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
 .cm-url:focus{border-color:#454545;background:#fff}
 .cm-url-confirm{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:13px 0;border:none;border-radius:14px;background:#111;color:#fff;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;text-align:center}
 .cm-url-confirm:active{filter:brightness(1.1)}
@@ -552,7 +634,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 /* ===== 编辑墙纸 ===== */
 .wp-editor{position:absolute;inset:0;z-index:67;background:#fff;opacity:0;transition:opacity .26s ease}
 .wp-editor.show{opacity:1}
-.wp-btn{position:absolute;top:calc(5px + var(--st,0px));height:31px;padding:1px 12px;border-radius:15.5px;background:rgba(255,255,255,.84);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 2px 10px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);color:#111;font-size:13px;font-weight:600;display:flex;align-items:center;z-index:3;cursor:pointer;letter-spacing:-.1px}
+.wp-btn{position:absolute;top:calc(5px + var(--st,0px));height:31px;padding:1px 12px;border-radius:15.5px;background:rgba(255,255,255,.84);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 2px 10px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);color:#111;font-size:13.5px;font-weight:600;display:flex;align-items:center;z-index:3;cursor:pointer;letter-spacing:-.1px}
 .wp-btn:active{filter:brightness(.96)}
 .wp-cancel{left:20px}
 .wp-done{right:20px}
@@ -566,7 +648,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .wp-opt{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:none;font-family:inherit;cursor:pointer;padding:0}
 .wp-opt-c{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.10);transition:transform .12s ease}
 .wp-opt:active .wp-opt-c{transform:scale(.94)}
-.wp-opt span{font-size:11px;color:#3a3a3c;font-weight:500}
+.wp-opt span{font-size:11.5px;color:#3a3a3c;font-weight:500}
 .wp-c-color{background:#5B6271}
 .wp-c-grad{background:linear-gradient(135deg,#333333,#5c5c5c)}
 .wp-c-photo{background:#e9edf3;color:#8a96a8}
@@ -609,27 +691,27 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .wl-tool{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(118,118,128,.14);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.5);color:#4a4f57;cursor:pointer}
 .wl-tool:active{filter:brightness(.94)}
 .wl-tool svg{width:19px;height:19px}
-.wl-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;padding:2px 20px 10px}
+.wl-sec-label{font-size:10.5px;color:#5E5E61;font-weight:600;letter-spacing:.4px;padding:2px 20px 10px}
 .wl-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
 .wl-card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:0 16px;height:116px;box-shadow:none;border:none}
 .wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
 .wl-preview{border-radius:12px;overflow:hidden;position:relative;border:.5px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .wl-info{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:15px 0 14px}
-.wl-name{font-size:12px;font-weight:600;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wl-ratio{font-size:10px;color:#a6abb3;margin-top:3px;letter-spacing:.2px}
-.wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 9.5px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:9.5px;line-height:1;font-weight:600;font-family:inherit;cursor:pointer}
+.wl-name{font-size:13px;font-weight:600;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-ratio{font-size:10.5px;color:#a6abb3;margin-top:3px;letter-spacing:.2px}
+.wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 10px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:10.5px;line-height:1;font-weight:600;font-family:inherit;cursor:pointer}
 .wl-add svg{width:9.5px;height:9.5px}
 .wl-add:active{filter:brightness(.95)}
 .wl-empty{color:#9aa0a8;font-size:13px;text-align:center;padding:30px 0}
 /* ===== 桌面预设抽屉 ===== */
 .preset-sheet{background:#F2F2F7;height:65%;max-height:65%;min-height:65%;overflow:hidden}
 .preset-sheet .custom-grab{padding-bottom:0}
-.preset-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:11px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
+.preset-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:11.5px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
 .preset-body{padding:0 16px 22px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;min-height:0}
-.preset-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:13px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}
+.preset-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:13px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
 .preset-btn svg{width:12px;height:12px;flex:none}
 .preset-btn:active{filter:brightness(1.12)}
-.preset-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;margin-top:4px;text-align:left}
+.preset-sec-label{font-size:10.5px;color:#5E5E61;font-weight:600;letter-spacing:.4px;margin-top:4px;text-align:left}
 .preset-card{background:#fff;border-radius:16px;padding:12px 12px 0}
 .preset-row{display:flex;align-items:center;gap:10px}
 .preset-input{flex:1;min-width:0;height:44px;border:1px solid #E2E4E8;background:#fff;border-radius:12px;padding:0 14px;font-size:13px;color:#111;font-family:inherit;outline:none;box-sizing:border-box}
@@ -655,8 +737,8 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .preset-list-empty{padding:12px 2px;text-align:center;color:#9aa0a8;font-size:13px}
 .preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:14.5px 14px}
 .preset-toggle-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.preset-toggle-title{font-size:12px;font-weight:600;color:#111;line-height:1.25}
-.preset-toggle-desc{font-size:8px;color:#9aa0a8;margin-top:0;line-height:1.3}
+.preset-toggle-title{font-size:13px;font-weight:600;color:#111;line-height:1.25}
+.preset-toggle-desc{font-size:9.5px;color:#9aa0a8;margin-top:0;line-height:1.3}
 .ios-switch{position:relative;display:inline-flex;flex:none;cursor:pointer;align-self:center}
 .ios-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
 .ios-switch-track{position:relative;width:51px;height:31px;border-radius:16px;background:#E9E9EA;transition:background .25s ease;display:block}
@@ -973,6 +1055,8 @@ html.dark #device .dev-home{background:
 <div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div></div>
 <div class="stage" id="stage"><div class="phone" id="phone">
   <div class="wallpaper"></div>
+  <!-- 模拟状态栏：只占刘海那片高度，由「状态栏自定义」面板驱动 -->
+  <div class="sb" id="sb"><div class="sb-g l"></div><div class="sb-g c"></div><div class="sb-g r"></div></div>
   <div class="pages" id="pages"><div class="page"><div class="grid" style="grid-template-rows:repeat(6,77px)"><div class="widget" style="grid-column:1 / span 2;grid-row:1 / span 2"><div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div><span class="wl">ovo</span></div><div class="widget" style="grid-column:3 / span 2;grid-row:1 / span 2"><div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff" /><line x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round" /><line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round" /><line x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round" /><circle cx="50" cy="50" r="3" fill="#ff9500" /></svg></div><span class="wl">uxu</span></div><div class="app" style="grid-column:1 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>相机</span></div><div class="app" style="grid-column:2 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>照片</span></div><div class="app" style="grid-column:3 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>日历</span></div><div class="app" style="grid-column:4 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>时钟</span></div><div class="app" style="grid-column:1 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>地图</span></div><div class="app" style="grid-column:2 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>备忘录</span></div><div class="app" style="grid-column:3 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>提醒事项</span></div><div class="app" style="grid-column:4 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>App Store</span></div><div class="app" style="grid-column:1 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>设置</span></div><div class="app" style="grid-column:2 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>天气</span></div><div class="app" style="grid-column:3 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>文件</span></div><div class="app" style="grid-column:4 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>健康</span></div><div class="app" style="grid-column:1 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>钱包</span></div><div class="app" style="grid-column:2 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>计算器</span></div><div class="app" style="grid-column:3 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>微信</span></div><div class="app" style="grid-column:4 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>哔哩哔哩</span></div></div></div></div>
   <div class="dots" id="dots"><i class="on"></i><i></i></div>
   <div class="search-bar" id="searchBar">
@@ -2974,11 +3058,125 @@ function openCustomize(blank){
     buildList(); renderEdit();
   }
 
+  /* ================= 状态栏自定义 ================= */
+  function sbCfg(){
+    return SB.load();
+  }
+  function sbSave(c){
+    SB.save(c);
+    SB.render();
+  }
+
   function showStatus(){
     view = 'status';
     setHead('状态栏自定义', true);
-    bodyEl.innerHTML = '<div class="cz-note">状态栏跟随 iOS 系统显示，这里会陆续加入时间、信号、电量等样式选项。</div>';
+    const c = sbCfg();
+
+    const MODES = [['text','文字'],['emoji','Emoji'],['image','图片'],['hide','隐藏']];
+    const BAT   = [['capsule','胶囊条'],['percent','百分比'],['frame','电池框'],['hide','隐藏']];
+    const POS   = [['left','左侧'],['center','中间'],['right','右侧']];
+    const POSITEMS = [['carrier','运营商'],['time','时间'],['signal','信号'],['wifi','Wi-Fi'],['battery','电量']];
+
+    function curLabel(list, v){
+      for (const [k, l] of list) if (k === v) return l;
+      return list[0][1];
+    }
+    function chips(arr, cur, act){
+      return arr.map(([k,l]) =>
+        '<button class="sb-chip' + (k === cur ? ' on' : '') + '" data-set="' + act + '" data-v="' + k + '" type="button">' + l + '</button>'
+      ).join('');
+    }
+    function item(id, name, curText, optsHTML){
+      return '<div class="sb-item" data-item="' + id + '">' +
+        '<button class="sb-head" data-toggle type="button">' +
+          '<span class="sb-name">' + name + '</span>' +
+          '<span class="sb-cur"><span data-cur="' + id + '">' + curText + '</span><span class="sb-arr"></span></span>' +
+        '</button>' + optsHTML +
+      '</div>';
+    }
+
+    /* 时间：文字模式下多一行 24/12 小时 */
+    const timeOpts =
+      '<div class="sb-opts">' + chips(MODES, c.timeMode, 'timeMode') + '</div>' +
+      (c.timeMode === 'text' ?
+        '<div class="sb-sub"><div class="sb-sub-t">小时制</div><div class="sb-opts" style="display:flex;padding:0">' +
+          chips([['24','24 小时'],['12','12 小时']], c.hour24, 'hour') + '</div></div>' : '');
+
+    const posHTML = '<div class="sb-sub"><div class="sb-sub-t">每个元素放在左侧 / 中间 / 右侧</div><div class="sb-mini">' +
+      POSITEMS.map(([k,l]) =>
+        '<div class="sb-mini-wrap" style="margin-bottom:11px">' +
+          '<div class="sb-mini-head"><span class="sb-mini-name">' + l + '</span></div>' +
+          '<div class="sb-opts" style="display:flex;padding:0">' + chips(POS, (c.pos && c.pos[k]) || 'left', 'pos:' + k) + '</div>' +
+        '</div>'
+      ).join('') + '</div></div>';
+
+    bodyEl.innerHTML =
+      /* 1. 总开关 */
+      '<div class="sb-card" style="margin-bottom:2px">' +
+        '<div class="sb-toggle">' +
+          '<div class="sb-toggle-t">显示状态栏</div>' +
+          '<label class="ios-switch"><input type="checkbox" data-sb-show' + (c.show ? ' checked' : '') + '><span class="ios-switch-track"></span></label>' +
+        '</div>' +
+      '</div>' +
+      /* 2. 小标题（和「组件库」同款） */
+      '<div class="sb-label">自定义</div>' +
+      /* 3. 第二个板块 */
+      '<div class="sb-block">自定义状态栏样式</div>' +
+      '<div class="sb-card">' +
+        '<div class="sb-list">' +
+          item('carrier', '运营商文字', c.carrier || '未设置',
+            '<div class="sb-sub"><input class="sb-in" data-sb-carrier type="text" maxlength="12" value="' + esc(c.carrier || '') + '" placeholder="例如：中国移动"></div>') +
+          item('time', '时间样式', curLabel(MODES, c.timeMode), timeOpts) +
+          item('pos', '元素位置', '左 / 中 / 右', posHTML) +
+          item('signal', '信号', curLabel(MODES, c.signalMode), '<div class="sb-opts">' + chips(MODES, c.signalMode, 'signalMode') + '</div>') +
+          item('wifi', 'Wi-Fi', curLabel(MODES, c.wifiMode), '<div class="sb-opts">' + chips(MODES, c.wifiMode, 'wifiMode') + '</div>') +
+          item('battery', '电量样式', curLabel(BAT, c.batteryMode), '<div class="sb-opts">' + chips(BAT, c.batteryMode, 'batteryMode') + '</div>') +
+        '</div>' +
+      '</div>';
     bodyEl.scrollTop = 0;
+
+    /* 事件 */
+    const showSw = bodyEl.querySelector('[data-sb-show]');
+    if (showSw) showSw.addEventListener('change', e => {
+      e.stopPropagation();
+      const n = sbCfg(); n.show = showSw.checked; sbSave(n);
+    });
+
+    const carIn = bodyEl.querySelector('[data-sb-carrier]');
+    if (carIn){
+      carIn.addEventListener('pointerdown', e => e.stopPropagation());
+      carIn.addEventListener('input', () => {
+        const n = sbCfg(); n.carrier = carIn.value.slice(0, 12); SB.save(n); SB.render();
+        const cur = bodyEl.querySelector('[data-cur="carrier"]');
+        if (cur) cur.textContent = carIn.value || '未设置';
+      });
+    }
+
+    bodyEl.querySelectorAll('[data-toggle]').forEach(head => {
+      head.addEventListener('click', e => {
+        e.stopPropagation();
+        const it = head.closest('.sb-item');
+        const wasOpen = it.classList.contains('open');
+        bodyEl.querySelectorAll('.sb-item').forEach(x => x.classList.remove('open'));
+        if (!wasOpen) it.classList.add('open');
+      });
+    });
+
+    bodyEl.querySelectorAll('[data-set]').forEach(chip => {
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        const act = chip.getAttribute('data-set'), v = chip.getAttribute('data-v');
+        const n = sbCfg();
+        if (act.indexOf('pos:') === 0){ n.pos = n.pos || {}; n.pos[act.slice(4)] = v; }
+        else if (act === 'hour') n.hour24 = v;
+        else n[act] = v;
+        sbSave(n);
+        const openId = chip.closest('.sb-item') ? chip.closest('.sb-item').getAttribute('data-item') : '';
+        showStatus();                     /* 重绘（保留当前展开项） */
+        const again = bodyEl.querySelector('.sb-item[data-item="' + openId + '"]');
+        if (again) again.classList.add('open');
+      });
+    });
   }
 
   function showFont(){
@@ -3555,6 +3753,95 @@ function openWallpaperEditor(){
   done.addEventListener('click', function(ev){ ev.stopPropagation(); close(); });
 }
 
+/* ===== 状态栏：配置 + 渲染 =====
+   配置存在 localStorage['ios_statusbar_cfg']，主屏顶部（刘海那片）按它绘制。 */
+var SB = (function(){
+  var KEY = 'ios_statusbar_cfg';
+  var DEF = {
+    show: true,
+    carrier: '中国移动',
+    timeMode: 'text',      /* text | emoji | image | hide */
+    hour24: '24',          /* 24 | 12 */
+    signalMode: 'text',    /* 信号：文字（5G）*/
+    wifiMode: 'text',
+    batteryMode: 'capsule',/* capsule | percent | frame | hide */
+    pos: { carrier: 'left', time: 'center', signal: 'left', wifi: 'left', battery: 'right' }
+  };
+  function load(){
+    var c;
+    try{ c = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; }catch(_){ c = {}; }
+    var out = {};
+    for (var k in DEF) out[k] = (c[k] === undefined ? DEF[k] : c[k]);
+    out.pos = {};
+    for (var p in DEF.pos) out.pos[p] = (c.pos && c.pos[p]) || DEF.pos[p];
+    return out;
+  }
+  function save(c){ try{ localStorage.setItem(KEY, JSON.stringify(c)); }catch(_){} }
+
+  function two(n){ return (n < 10 ? '0' : '') + n; }
+  function clockText(c){
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    if (c.hour24 === '12'){ var ap = h < 12 ? 'AM' : 'PM'; h = h % 12; if (h === 0) h = 12; return h + ':' + two(m) + ' ' + ap; }
+    return two(h) + ':' + two(m);
+  }
+  function clockEmoji(){
+    var h = new Date().getHours() % 12;
+    return String.fromCharCode(0x1F550 + h); /* 🕐🕑… */
+  }
+  var IMG = '<i class="sb-img"></i>';
+
+  function el(c, kind){
+    var mode = c[kind + 'Mode'];
+    if (mode === 'hide') return '';
+    if (kind === 'time'){
+      if (mode === 'emoji') return '<span class="sb-el">' + clockEmoji() + '</span>';
+      if (mode === 'image') return '<span class="sb-el">' + IMG + '</span>';
+      return '<span class="sb-el">' + clockText(c) + '</span>';
+    }
+    if (kind === 'signal'){
+      if (mode === 'emoji') return '<span class="sb-el">📶</span>';
+      if (mode === 'image') return '<span class="sb-el">' + IMG + '</span>';
+      return '<span class="sb-el">5G</span>';
+    }
+    if (kind === 'wifi'){
+      if (mode === 'emoji') return '<span class="sb-el">📡</span>';
+      if (mode === 'image') return '<span class="sb-el">' + IMG + '</span>';
+      return '<span class="sb-el">Wi-Fi</span>';
+    }
+    return '';
+  }
+  function batt(c){
+    var m = c.batteryMode;
+    if (m === 'hide') return '';
+    if (m === 'percent') return '<span class="sb-el">78%</span>';
+    if (m === 'frame') return '<span class="sb-el sb-bat"><b><i></i></b><em></em></span>';
+    return '<span class="sb-el sb-cap"><i></i></span>';
+  }
+
+  function render(){
+    var box = document.getElementById('sb');
+    if (!box) return;
+    var c = load();
+    var phoneEl = document.getElementById('phone');
+    box.classList.toggle('on', !!c.show);
+    box.classList.toggle('dk', document.documentElement.classList.contains('dark') ||
+      (phoneEl && phoneEl.classList.contains('wp-dark')));
+    if (!c.show) return;
+    var L = [], M = [], R = [];
+    function put(pos, html){ if (!html) return; (pos === 'center' ? M : pos === 'right' ? R : L).push(html); }
+    if (c.carrier) put(c.pos.carrier || 'left', '<span class="sb-el">' + esc(c.carrier) + '</span>');
+    put(c.pos.signal || 'left', el(c, 'signal'));
+    put(c.pos.wifi || 'left', el(c, 'wifi'));
+    put(c.pos.time || 'center', el(c, 'time'));
+    put(c.pos.battery || 'right', batt(c));
+    box.querySelector('.sb-g.l').innerHTML = L.join('');
+    box.querySelector('.sb-g.c').innerHTML = M.join('');
+    box.querySelector('.sb-g.r').innerHTML = R.join('');
+  }
+  function tick(){ var b = document.getElementById('sb'); if (b && b.classList.contains('on')) render(); }
+  return { load: load, save: save, render: render, tick: tick, DEF: DEF };
+})();
+
 /* ===== 手势整合 ===== */
 let startX = null, startY = null, dx = 0, moved = false;
 let pressTimer = null, longPressed = false;
@@ -3727,11 +4014,15 @@ function tick(){
   const s = d.getSeconds(), m = d.getMinutes() + s/60, h = (d.getHours()%12) + m/60;
   const set = (id,deg) => { const e = $(id); if (e) e.setAttribute('transform', `rotate(${deg} 50 50)`); };
   set('hh', h*30); set('mh', m*6); set('sh', s*6);
+  /* 状态栏每分钟重绘一次（时间文字/emoji 要跟着变） */
+  try{ if (typeof SB !== 'undefined') SB.tick(); }catch(_){}
 }
 try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
 applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
+/* 状态栏要等 fit() 把 --st（刘海高度）写进去之后才有高度 */
+try{ SB.render(); }catch(_){}
 /* ===== 首屏揭开：等「布局算完 + 字体就绪 + 视口稳定」再一起显示 =====
    这样图标尺寸、组件坐标、刘海留白、字体字形同时到位，
    不会出现“先默认→再刷一下”的跳动。 */
