@@ -413,7 +413,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-row.sel .custom-row-tick{opacity:1}
 .custom-empty{padding:22px 14px;text-align:center;font-size:13px;color:#8a8f98}
 
-/* ===== 自定义入口页：两个白底圆角浅灰描边按钮 ===== */
+/* ===== 自定义入口页：白底圆角浅灰描边按钮 ===== */
 .cz-sheet{background:#fff}
 .cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
 .cz-head.show{display:flex}
@@ -424,7 +424,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .cz-list{display:flex;flex-direction:column;gap:12px}
 /* 卡片：左侧一列（图标在上、标题、说明）+ 右侧垂直居中的小箭头 */
 .cz-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:18px 18px 18px 18px;
-  border-radius:26px;background:#fff;border:.5px solid #E4E5E9;font-family:inherit;cursor:pointer;
+  border-radius:26px;background:#fff;border:1px solid #DFE1E6;font-family:inherit;cursor:pointer;
   transition:transform .14s ease,background .18s ease,border-color .18s ease}
 .cz-card:active{transform:scale(.985);background:#FAFAFB;border-color:#D8DAE0}
 .cz-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
@@ -444,6 +444,18 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   box-shadow:0 1px 2px rgba(0,0,0,.07),0 3px 8px rgba(0,0,0,.09);
   display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
 .cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#f2f2f2;border:none;box-shadow:none}
+/* 字体自定义：一粗一细两条横线（模拟字重） */
+.cz-fig-font .f-l1{width:38px;height:6px;border-radius:3px}
+.cz-fig-font .f-l2{width:27px;height:3px;border-radius:2px;margin-top:1px}
+/* 声音自定义：三根音量柱 */
+.cz-fig-sound{flex-direction:row;align-items:flex-end;gap:3.5px;height:22px;margin-bottom:14px}
+.cz-fig-sound i{width:5px;border-radius:2.5px}
+.cz-fig-sound .f-b1{height:9px}
+.cz-fig-sound .f-b2{height:16px}
+.cz-fig-sound .f-b3{height:22px}
+/* Dock 栏自定义：底座 + 3 个图标 */
+.cz-fig-dock .f-base{width:44px;height:15px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px}
+.cz-fig-dock .f-base i{width:6px;height:6px;border-radius:2px;box-shadow:none}
 
 .cz-title{display:block;font-size:16px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
 .cz-desc{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#111}
@@ -452,11 +464,27 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   border-top:2px solid #C7CAD0;border-right:2px solid #C7CAD0;
   border-top-right-radius:1px;transform:rotate(45deg)}
 .cz-note{background:#F7F8FA;border-radius:14px;padding:16px;font-size:12.5px;line-height:1.65;color:#6e6e78;text-align:center}
+/* 子页预览块 */
+.cz-fontdemo{font-size:26px;font-weight:600;color:#111;letter-spacing:-.4px;text-align:center;padding:6px 0}
+.cz-rows{display:flex;flex-direction:column;padding:2px 0}
+.cz-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px}
+.cz-row + .cz-row{border-top:.5px solid rgba(0,0,0,.07)}
+.cz-row-l{font-size:14px;color:#111}
+.cz-row-r{font-size:13px;color:#9aa0a8}
+.cz-dockdemo{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;
+  border-radius:18px;background:rgba(235,235,240,.55);border:.5px solid rgba(255,255,255,.55)}
+.cz-dockdemo i{display:block;width:30px;height:30px;border-radius:8px;background:#D9D9D9}
+html.dark .cz-fontdemo{color:#fff}
+html.dark .cz-row + .cz-row{border-top-color:rgba(255,255,255,.1)}
+html.dark .cz-row-l{color:#fff}
+html.dark .cz-row-r{color:#8E8E93}
+html.dark .cz-dockdemo{background:rgba(30,30,32,.6);border-color:rgba(255,255,255,.1)}
+html.dark .cz-dockdemo i{background:#3A3A3C}
 /* 深色 */
 html.dark .cz-sheet{background:#000}
 html.dark .cz-back{background:#2C2C2E;color:#fff}
 html.dark .cz-head-title{color:#fff}
-html.dark .cz-card{background:#1C1C1E;border-color:#3A3A3C}
+html.dark .cz-card{background:#1C1C1E;border-color:#48484A}
 html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
 html.dark .cz-fig i{background:#3A3A3C;border:none;box-shadow:0 1px 2px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.35)}
 html.dark .cz-fig-status .f-shell{background:#1C1C1E;border:none}
@@ -2869,6 +2897,15 @@ function openCustomize(blank){
     const FIG_STATUS = '<span class="cz-fig cz-fig-status">' +
         '<span class="f-shell"><i class="f-dot"></i></span>' +
       '</span>';
+    const FIG_FONT = '<span class="cz-fig cz-fig-font">' +
+        '<i class="f-l1"></i><i class="f-l2"></i>' +
+      '</span>';
+    const FIG_SOUND = '<span class="cz-fig cz-fig-sound">' +
+        '<i class="f-b1"></i><i class="f-b2"></i><i class="f-b3"></i>' +
+      '</span>';
+    const FIG_DOCK = '<span class="cz-fig cz-fig-dock">' +
+        '<span class="f-base"><i></i><i></i><i></i></span>' +
+      '</span>';
     const ARROW = '<span class="cz-arrow"></span>';
 
     bodyEl.innerHTML = '<div class="cz-list">' +
@@ -2884,12 +2921,31 @@ function openCustomize(blank){
           '<span class="cz-desc">调整状态栏的显示样式与内容</span>' +
         '</span>' + ARROW +
       '</button>' +
+      '<button class="cz-card" data-go="font" type="button">' +
+        '<span class="cz-main">' + FIG_FONT +
+          '<span class="cz-title">字体自定义</span>' +
+          '<span class="cz-desc">更换图标文字与界面字体，支持字重与字距</span>' +
+        '</span>' + ARROW +
+      '</button>' +
+      '<button class="cz-card" data-go="sound" type="button">' +
+        '<span class="cz-main">' + FIG_SOUND +
+          '<span class="cz-title">声音自定义</span>' +
+          '<span class="cz-desc">设定点击与解锁时的提示音效</span>' +
+        '</span>' + ARROW +
+      '</button>' +
+      '<button class="cz-card" data-go="dock" type="button">' +
+        '<span class="cz-main">' + FIG_DOCK +
+          '<span class="cz-title">Dock 栏自定义</span>' +
+          '<span class="cz-desc">调整 Dock 的背景、圆角与图标间距</span>' +
+        '</span>' + ARROW +
+      '</button>' +
     '</div>';
+    const GO = { icon: showIconEditor, status: showStatus, font: showFont, sound: showSound, dock: showDock };
     bodyEl.querySelectorAll('[data-go]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
-        if (btn.getAttribute('data-go') === 'icon') showIconEditor();
-        else showStatus();
+        const fn = GO[btn.getAttribute('data-go')];
+        if (fn) fn();
       });
     });
     bodyEl.scrollTop = 0;
@@ -2922,6 +2978,46 @@ function openCustomize(blank){
     view = 'status';
     setHead('状态栏自定义', true);
     bodyEl.innerHTML = '<div class="cz-note">状态栏跟随 iOS 系统显示，这里会陆续加入时间、信号、电量等样式选项。</div>';
+    bodyEl.scrollTop = 0;
+  }
+
+  function showFont(){
+    view = 'font';
+    setHead('字体自定义', true);
+    bodyEl.innerHTML =
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
+        '<div class="custom-sec"><div class="cz-fontdemo">Aa 图标文字</div></div>' +
+      '</div>' +
+      '<div class="cz-note">当前使用 SiteFont（FxyeLuMuHei）。字体切换与字重选项将在这里开放。</div>';
+    bodyEl.scrollTop = 0;
+  }
+
+  function showSound(){
+    view = 'sound';
+    setHead('声音自定义', true);
+    bodyEl.innerHTML =
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Sound<span class="custom-sec-sub">声音</span></div>' +
+        '<div class="custom-sec cz-rows">' +
+          '<div class="cz-row"><span class="cz-row-l">点击音效</span><span class="cz-row-r">关闭</span></div>' +
+          '<div class="cz-row"><span class="cz-row-l">解锁音效</span><span class="cz-row-r">关闭</span></div>' +
+          '<div class="cz-row"><span class="cz-row-l">音量</span><span class="cz-row-r">—</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cz-note">音效开关与音量调节将在这里开放。</div>';
+    bodyEl.scrollTop = 0;
+  }
+
+  function showDock(){
+    view = 'dock';
+    setHead('Dock 栏自定义', true);
+    bodyEl.innerHTML =
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Dock<span class="custom-sec-sub">预览</span></div>' +
+        '<div class="custom-sec"><div class="cz-dockdemo"><i></i><i></i><i></i><i></i></div></div>' +
+      '</div>' +
+      '<div class="cz-note">Dock 的背景模糊、圆角与图标间距将在这里开放。</div>';
     bodyEl.scrollTop = 0;
   }
 
