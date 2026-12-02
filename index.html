@@ -422,20 +422,35 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
 .cz-head-title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.1px}
 .cz-list{display:flex;flex-direction:column;gap:12px}
-/* 左对齐横排：图标 | 标题+说明 | 右侧箭头 */
-.cz-card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:18px 16px 18px 18px;
+/* 卡片：左侧一列（图标在上、标题、说明）+ 右侧垂直居中的小箭头 */
+.cz-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:18px 18px 18px 18px;
   border-radius:26px;background:#fff;border:.5px solid #E4E5E9;font-family:inherit;cursor:pointer;
   transition:transform .14s ease,background .18s ease,border-color .18s ease}
 .cz-card:active{transform:scale(.985);background:#FAFAFB;border-color:#D8DAE0}
-/* 图标不要底框：直接用线条图形 */
-.cz-ic{flex:none;display:flex;align-items:center;justify-content:center;background:none;color:#111}
-.cz-ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.cz-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.cz-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+
+/* ===== 纯 CSS 图标：不用 SVG =====
+   上面一个长方形，下面左侧正方形 + 右侧圆形，带淡阴影，像个小图标入口 */
+.cz-fig{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.cz-fig i{display:block;background:#DFE1E6;border-radius:5px;
+  box-shadow:0 1px 2px rgba(0,0,0,.10),0 3px 6px rgba(0,0,0,.05)}
+/* 图标自定义：横条 + 方块 + 圆 */
+.cz-fig-icon .f-bar{width:40px;height:11px;border-radius:4px}
+.cz-fig-icon .f-row{display:flex;align-items:center;gap:5px}
+.cz-fig-icon .f-sq{width:17px;height:17px;border-radius:5px}
+.cz-fig-icon .f-ci{width:17px;height:17px;border-radius:50%}
+/* 状态栏自定义：一条状态条 + 右侧小圆点 */
+.cz-fig-status .f-shell{width:46px;height:16px;border-radius:6px;background:#fff;
+  border:1.6px solid #D6D8DE;box-shadow:0 1px 2px rgba(0,0,0,.09),0 3px 6px rgba(0,0,0,.045);
+  display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
+.cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#DFE1E6;box-shadow:none}
+
 .cz-title{display:block;font-size:16px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
 .cz-desc{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#111}
-/* 右侧浅灰小箭头，垂直居中 */
-.cz-arrow{flex:none;width:16px;height:16px;color:#C7CAD0;display:flex;align-items:center;justify-content:center}
-.cz-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* 右侧浅灰小箭头（纯 CSS 折角），垂直居中 */
+.cz-arrow{flex:none;width:9px;height:9px;margin-right:2px;
+  border-top:2px solid #C7CAD0;border-right:2px solid #C7CAD0;
+  border-top-right-radius:1px;transform:rotate(45deg)}
 .cz-note{background:#F7F8FA;border-radius:14px;padding:16px;font-size:12.5px;line-height:1.65;color:#6e6e78;text-align:center}
 /* 深色 */
 html.dark .cz-sheet{background:#000}
@@ -443,10 +458,12 @@ html.dark .cz-back{background:#2C2C2E;color:#fff}
 html.dark .cz-head-title{color:#fff}
 html.dark .cz-card{background:#1C1C1E;border-color:#3A3A3C}
 html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
-html.dark .cz-ic{background:none;color:#fff}
+html.dark .cz-fig i{background:#3A3A3C;box-shadow:0 1px 2px rgba(0,0,0,.5),0 3px 6px rgba(0,0,0,.28)}
+html.dark .cz-fig-status .f-shell{background:#1C1C1E;border-color:#48484A}
+html.dark .cz-fig-status .f-dot{background:#3A3A3C}
 html.dark .cz-title{color:#fff}
 html.dark .cz-desc{color:#fff}
-html.dark .cz-arrow{color:#5A5A5E}
+html.dark .cz-arrow{border-top-color:#5A5A5E;border-right-color:#5A5A5E}
 html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
@@ -2830,8 +2847,6 @@ function openCustomize(blank){
   }
 
   /* ================= 视图：入口页 / 图标自定义 / 状态栏自定义 ================= */
-  const SV_ICON = '<svg viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="3.2" width="7.6" height="7.6" rx="2.2"/><rect x="3.2" y="13.2" width="7.6" height="7.6" rx="2.2"/><rect x="13.2" y="13.2" width="7.6" height="7.6" rx="2.2"/></svg>';
-  const SV_STATUS = '<svg viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M2.6 9.4h18.8"/><path d="M6 6.9h1.6"/><path d="M9.2 6.9h1.6"/></svg>';
 
   function setHead(title, back){
     if (!back){ headEl.className = 'cz-head'; headEl.innerHTML = ''; return; }
@@ -2846,18 +2861,25 @@ function openCustomize(blank){
   function showHome(){
     view = 'home';
     setHead('', false);
-    const ARROW = '<span class="cz-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 5 16 12 9 19"/></svg></span>';
+    /* 图标全部用 CSS 形状拼：横条 + 方块 + 圆，带淡阴影 */
+    const FIG_ICON = '<span class="cz-fig cz-fig-icon">' +
+        '<i class="f-bar"></i>' +
+        '<span class="f-row"><i class="f-sq"></i><i class="f-ci"></i></span>' +
+      '</span>';
+    const FIG_STATUS = '<span class="cz-fig cz-fig-status">' +
+        '<span class="f-shell"><i class="f-dot"></i></span>' +
+      '</span>';
+    const ARROW = '<span class="cz-arrow"></span>';
+
     bodyEl.innerHTML = '<div class="cz-list">' +
       '<button class="cz-card" data-go="icon" type="button">' +
-        '<span class="cz-ic">' + SV_ICON + '</span>' +
-        '<span class="cz-txt">' +
+        '<span class="cz-main">' + FIG_ICON +
           '<span class="cz-title">图标自定义</span>' +
           '<span class="cz-desc">替换 App 的图标与名称，可保存为预设</span>' +
         '</span>' + ARROW +
       '</button>' +
       '<button class="cz-card" data-go="status" type="button">' +
-        '<span class="cz-ic">' + SV_STATUS + '</span>' +
-        '<span class="cz-txt">' +
+        '<span class="cz-main">' + FIG_STATUS +
           '<span class="cz-title">状态栏自定义</span>' +
           '<span class="cz-desc">调整状态栏的显示样式与内容</span>' +
         '</span>' + ARROW +
