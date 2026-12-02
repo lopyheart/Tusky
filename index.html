@@ -430,20 +430,20 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .cz-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 
 /* ===== 纯 CSS 图标：不用 SVG =====
-   上面一个长方形，下面左侧正方形 + 右侧圆形，带淡阴影，像个小图标入口 */
+   上面一个长方形，下面左侧正方形 + 右侧圆形；白色填充 + f2f2f2 细边 + 淡阴影，像个小图标入口 */
 .cz-fig{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-.cz-fig i{display:block;background:#DFE1E6;border-radius:5px;
-  box-shadow:0 1px 2px rgba(0,0,0,.10),0 3px 6px rgba(0,0,0,.05)}
+.cz-fig i{display:block;background:#fff;border:1px solid #f2f2f2;border-radius:5px;
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 3px 7px rgba(0,0,0,.06)}
 /* 图标自定义：横条 + 方块 + 圆 */
-.cz-fig-icon .f-bar{width:40px;height:11px;border-radius:4px}
+.cz-fig-icon .f-bar{width:40px;height:11px;border-radius:5px}
 .cz-fig-icon .f-row{display:flex;align-items:center;gap:5px}
 .cz-fig-icon .f-sq{width:17px;height:17px;border-radius:5px}
 .cz-fig-icon .f-ci{width:17px;height:17px;border-radius:50%}
 /* 状态栏自定义：一条状态条 + 右侧小圆点 */
 .cz-fig-status .f-shell{width:46px;height:16px;border-radius:6px;background:#fff;
-  border:1.6px solid #D6D8DE;box-shadow:0 1px 2px rgba(0,0,0,.09),0 3px 6px rgba(0,0,0,.045);
+  border:1.6px solid #f2f2f2;box-shadow:0 1px 2px rgba(0,0,0,.05),0 3px 7px rgba(0,0,0,.06);
   display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
-.cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#DFE1E6;box-shadow:none}
+.cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#f2f2f2;border:none;box-shadow:none}
 
 .cz-title{display:block;font-size:16px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
 .cz-desc{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#111}
@@ -458,9 +458,9 @@ html.dark .cz-back{background:#2C2C2E;color:#fff}
 html.dark .cz-head-title{color:#fff}
 html.dark .cz-card{background:#1C1C1E;border-color:#3A3A3C}
 html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
-html.dark .cz-fig i{background:#3A3A3C;box-shadow:0 1px 2px rgba(0,0,0,.5),0 3px 6px rgba(0,0,0,.28)}
+html.dark .cz-fig i{background:#3A3A3C;border-color:#48484A;box-shadow:0 1px 2px rgba(0,0,0,.5),0 3px 7px rgba(0,0,0,.3)}
 html.dark .cz-fig-status .f-shell{background:#1C1C1E;border-color:#48484A}
-html.dark .cz-fig-status .f-dot{background:#3A3A3C}
+html.dark .cz-fig-status .f-dot{background:#48484A;border:none}
 html.dark .cz-title{color:#fff}
 html.dark .cz-desc{color:#fff}
 html.dark .cz-arrow{border-top-color:#5A5A5E;border-right-color:#5A5A5E}
