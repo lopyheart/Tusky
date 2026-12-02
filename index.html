@@ -13,70 +13,9 @@
 <meta name="application-name" content="主屏幕">
 <meta name="description" content="模拟 iOS 主屏幕的可安装网页应用">
 <title>iOS 17 主屏幕</title>
-<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native');if(localStorage.getItem('ios_dark_mode')==='1'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}</script>
-<script>
-/* 手机边框/刘海硬件：在 <head> 里就算好并显示，不等字体和整页脚本跑完（否则要等字体加载才一起出现） */
-(function(){try{
-  if(localStorage.getItem('ios_phone_frame')!=='1') return;
-  var de=document.documentElement;
-  var p=document.createElement('div');
-  p.style.cssText='position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
-  de.appendChild(p);
-  var st=Math.round(parseFloat(getComputedStyle(p).paddingTop)||0);
-  de.removeChild(p);
-  var W=window.innerWidth||393,H=window.innerHeight||852,BOT=130;
-  var k=Math.max(.5,Math.round(Math.min(W/474,H/(956+58+BOT),1)*10000)/10000);
-  var fTop=st>0?(st+34*k):(58*k); if(fTop<58*k) fTop=58*k;
-  var rs=de.style;
-  rs.setProperty('--frm-k',k.toFixed(4)+'px');
-  rs.setProperty('--frm-top',fTop.toFixed(1)+'px');
-  rs.setProperty('--frm-side',(17*k).toFixed(1)+'px');
-  rs.setProperty('--frm-bottom',(BOT*k).toFixed(1)+'px');
-  rs.setProperty('--frm-radius','0px');
-  de.classList.add('phoneframe');
-}catch(e){}})();
-</script>
-<script>
-(function(){try{
-  var de=document.documentElement;
-  if(navigator.standalone!==true) return;          /* 只在主屏幕独立窗口里需要 */
-  var tries=0;
-  de.classList.add('sizing');
-  function done(){ try{ if(window.__refit) window.__refit(); }catch(e){} de.classList.remove('sizing'); }
-  function full(){ var sh=Math.max(screen.height||0,screen.width||0); return (window.innerHeight||0) >= sh-2; }
-  function chk(){ tries++; if(full()||tries>25){ done(); return; } setTimeout(chk,24); }   /* 最多等约 0.6 秒，超时也照常显示 */
-  window.addEventListener('resize',function(){ if(full()) done(); });
-  chk();
-}catch(e){ try{document.documentElement.classList.remove('sizing')}catch(_){} }})();
-</script>
-<!-- 入场门槛：没有通过 Discord 服务器验证就进不了主屏幕（验证结果由 gate.html 写入） -->
-<script>
-/* 入场门槛守卫。SERVER_ID 必须和 gate.html 里的 GUILD_ID 完全一致，
-   不一致就会 gate → index → gate 无限来回跳（表现为一直闪）。 */
-try{
-  var SERVER_ID = '1523537256126746735';
-  var _ok = false;
-  try{
-    var _gp = JSON.parse(localStorage.getItem('ios_gate_pass_v1') || 'null');
-    _ok = !!(_gp && _gp.t && _gp.t > Date.now() && _gp.guild === SERVER_ID);
-  }catch(x){}
-  if (!_ok && document.cookie.indexOf('ios_gate=1') < 0){
-    /* 防无限闪烁：2.5 秒内被弹回第二次，就清掉凭证并停住，只弹一次 */
-    var _t = Date.now(), _prev = 0;
-    try{ _prev = parseInt(sessionStorage.getItem('ios_gate_bounce') || '0', 10) || 0; }catch(x){}
-    if (_prev && _t - _prev < 2500){
-      try{ localStorage.removeItem('ios_gate_pass_v1'); sessionStorage.removeItem('ios_gate_bounce'); }catch(x){}
-    } else {
-      try{ sessionStorage.setItem('ios_gate_bounce', String(_t)); }catch(x){}
-    }
-    location.replace('gate.html');
-  }
-}catch(e){}
-</script>
+<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('standalone');if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())document.documentElement.classList.add('native')}catch(e){}</script>
 <style>
-:root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
-  /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
-  --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
+:root{--icon:58px;--radius:14px;font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 button,input,textarea,select{font-family:inherit}
@@ -97,14 +36,6 @@ body{display:block;margin:0}
 /* 不能给 body 加 position:fixed：它会让 iOS 状态栏顶部的系统模糊效果消失（子页面没有这条所以有模糊） */
 body.app-lock{overscroll-behavior:none}
 .stage{position:relative;width:100%;height:calc(100vh + 2px)}
-/* ===== 首屏防跳：JS 算好尺寸前先隐藏，避免“先默认尺寸→再刷新”的闪动 =====
-   head 里的早算脚本会先把 --icon / --pad / --st 写成正确值，
-   所以这层隐藏实际上只持续一两帧，正常看不出黑块。 */
-html.booting .stage{opacity:0}
-/* 从 App 返回时，iOS 先给小窗口(797)再放大到全屏(844)；放大完成前先不显示主屏幕，避免“先偏上再全屏”的跳动 */
-html.sizing .stage{opacity:0;animation:none}
-html.booting .page{transition:none!important}
-html.booting .phone,html.booting .grid{transition:none!important}
 
 /* 铺满整个视口：宽高由 JS 用「各来源实测最大值」写成 px，
    因为 iOS「加到主屏幕」时 vh/dvh/innerHeight 会少报一截，导致底部空一条 */
@@ -115,8 +46,8 @@ html.booting .phone,html.booting .grid{transition:none!important}
 #phone>.wallpaper{background:transparent}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
-.page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px))) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
-.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)))}
+.page{flex:0 0 100%;padding:calc(24px + var(--st,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
+.editing .page{padding-top:calc(42px + var(--st,0px))}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
 
 /* 图标：纯灰底，无图形、无描边 */
@@ -126,14 +57,7 @@ html.booting .phone,html.booting .grid{transition:none!important}
 .app .ic{width:var(--icon);height:var(--icon);border-radius:var(--radius);
   transition:transform .15s, box-shadow .15s;background:#D9D9D9!important}
 .app:active .ic{transform:scale(.88);filter:brightness(.94)}
-/* ===== 字号系统（全站统一，只走这几档） =====
-   11.5px  主屏图标名 / 组件名 / 搜索栏（最小可读层）
-   13px    次要说明、列表副文本
-   13.5px  胶囊按钮（编辑 / 完成 / 墙纸）
-   15px    区块标题、页面标题、输入框
-   16px+   仅大数字 / 展示性文字
-   抽屉里的 18px 大标题已降到 15，和主屏其它标题拉齐。 */
-.app span{color:#111;font-size:11.5px;letter-spacing:-.1px;white-space:nowrap;line-height:13px}
+.app span{color:#111;font-size:10.5px;letter-spacing:-.1px;white-space:nowrap;line-height:13px}
 
 /* 小组件：卡片按【图标尺寸】算大小（跟图标一起变），名字绝对定位到格子底边，
    这样不管在什么屏幕上，小组件名字都和同行图标名字在同一条线上 */
@@ -145,7 +69,7 @@ html.booting .phone,html.booting .grid{transition:none!important}
    宽仍是“2 列 + 1 列距”，左右也与图标列齐。尺寸随图标缩放。 */
 .widget .w{flex:none;width:100%;height:calc(100% - 18px);aspect-ratio:auto;margin:0 0 18px;transition:box-shadow .15s}
 .widget.full .w{width:100%;height:auto;aspect-ratio:auto;flex:1 1 auto;min-height:0;margin-bottom:18px}
-.widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:11.5px;text-align:center;letter-spacing:-.1px}
+.widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:10.5px;text-align:center;letter-spacing:-.1px}
 /* 关闭名称时只隐藏文字；卡片几何不变（仍与图标上下左右对齐） */
 html.hide-widget-names .page .widget .wl{display:none!important}
 .wl-toggle-wrap{padding:12px 16px 8px;flex:none}
@@ -155,13 +79,13 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .phone.wp-mixed.wp-dark .page .app span, .phone.wp-mixed.wp-dark .page .widget .wl{text-shadow:0 1px 3px rgba(0,0,0,.55)}
 .phone.wp-mixed.wp-light .page .app span, .phone.wp-mixed.wp-light .page .widget .wl{text-shadow:0 1px 3px rgba(0,0,0,.32)}
 /* 圆角按卡片边长等比放大（22%，原来是固定 28px），组件变大圆角也跟着变大 */
-.w{width:100%;height:100%;border-radius:max(calc(26px * var(--wu,1)), calc(var(--wsize,160px) * 0.22));padding:calc(14px * var(--wu,1));color:#111;background:#f2f2f7}
-.w .t{font-size:calc(13px * var(--wu,1));font-weight:600;opacity:.8}
+.w{width:100%;height:100%;border-radius:max(30px, calc(var(--wsize,160px) * 0.22));padding:14px;color:#111;background:#f2f2f7}
+.w .t{font-size:13px;font-weight:600;opacity:.8}
 .w.weather{background:linear-gradient(180deg,#4a90e2,#2c5fa8);color:#fff}
-.w.weather .big{font-size:calc(44px * var(--wu,1));font-weight:300;margin-top:calc(6px * var(--wu,1))}
-.w.weather .s{font-size:calc(12px * var(--wu,1));opacity:.9}
+.w.weather .big{font-size:44px;font-weight:300;margin-top:6px}
+.w.weather .s{font-size:12px;opacity:.9}
 .w.clock{display:grid;place-items:center}
-.w.clock svg{width:calc(100px * var(--wu,1));height:calc(100px * var(--wu,1))}
+.w.clock svg{width:100px;height:100px}
 
 /* 文件夹样式：完全正方形圆角 + 毛玻璃，3×3 迷你图标（仿 iPhone 文件夹） */
 .app .ic.folder-ic{
@@ -203,7 +127,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(28px) saturate(180%);
   border:.5px solid rgba(255,255,255,.55);
   display:flex;align-items:center;gap:4px;
-  color:#666;font-size:11.5px;font-weight:500;
+  color:#666;font-size:10.5px;font-weight:500;
   opacity:0;pointer-events:none;
   transition:opacity .3s ease, transform .3s ease;
   z-index:5;cursor:pointer;letter-spacing:.1px;
@@ -221,36 +145,17 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   /* 高度不再写死：由「图标高 + 固定的上下内边距」自动决定。
      左右内边距 --dockpad 固定 12px；上下内边距同样固定（--dockvpad）。
      图标变大 → 胶囊变高；图标变小 → 胶囊变矮，内间距始终不变。 */
-  display:flex;justify-content:center;align-items:center;gap:var(--colgap,16px);padding:var(--dockvpad,12px) var(--dockpad,12px);z-index:10;box-sizing:border-box;
-  /* 高度基准：即使 Dock 里一个图标都没有，也保持和“满图标时”一样的高度 */
-  min-height:var(--dockh,72px)}
+  display:flex;justify-content:center;align-items:center;gap:var(--colgap,16px);padding:var(--dockvpad,12px) var(--dockpad,12px);z-index:10;box-sizing:border-box}
 .dock::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:30px;background:rgba(235,235,240,.55);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border:.5px solid rgba(255,255,255,.5);z-index:0}
 .dock > *{position:relative;z-index:1}
 /* 宽度与网格列同宽（--icon），图标就在列中心；满 4 个时与上方每一列逐一对齐 */
 .dock .app{width:var(--icon);height:auto;flex:none}.dock .app span{display:none}
-/* Dock 里的文件夹：尺寸/圆角跟图标一致，3×3 迷你格居中 */
-.dock .app.folder-app{width:var(--icon)}
-.dock .app.folder-app .ic.folder-ic{width:var(--icon)!important;height:var(--icon)!important}
-.dock .app.folder-app .minus{display:none!important}
-.editing .dock .app.folder-app .minus{display:flex!important}
-
 
 .opening{position:absolute;z-index:40;background:#f2f2f7;border-radius:14px;display:none;place-items:center;
   transition:all .35s cubic-bezier(.3,.8,.3,1);overflow:hidden}
 .opening.show{display:grid}
 .opening .name{font-size:22px;font-weight:600;color:#111;opacity:0;transition:opacity .2s .15s}
 .opening.full .name{opacity:1}
-/* ===== 打开 App 的过渡：图标位置的一层垫片放大到全屏，并跟 App 页面颜色一致 ===== */
-.app-open{position:fixed;z-index:900;pointer-events:none;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
-.app-opening .page{transform:scale(.965);transform-origin:center center;transition:transform .34s cubic-bezier(.32,.72,0,1)}
-.app-opening .dock,.app-opening .dots,.app-opening .search-bar{opacity:.45;transition:opacity .3s ease}
-/* 从 App 返回时主屏淡入，避免黑白跳变 */
-@keyframes homeEnter{from{opacity:0}to{opacity:1}}
-.stage{animation:homeEnter .26s ease-out}
-@media (prefers-reduced-motion: reduce){
-  .stage{animation:none}
-  .app-open{display:none}
-}
 
 /* ===== 编辑模式 ===== */
 @keyframes jiggle{
@@ -305,7 +210,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid rgba(0,0,0,.05);
   box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
-  color:#111;font-size:13.5px;font-weight:600;
+  color:#111;font-size:13px;font-weight:600;
   display:none;align-items:center;
   z-index:32;cursor:pointer;letter-spacing:-.1px;
 }
@@ -319,7 +224,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   border:.5px solid rgba(0,0,0,.05);
   box-shadow:0 2px 10px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.03);
-  color:#111;font-size:13.5px;font-weight:600;
+  color:#111;font-size:13px;font-weight:600;
   display:none;align-items:center;
   z-index:32;cursor:pointer;letter-spacing:-.1px;
 }
@@ -361,11 +266,11 @@ html.hide-widget-names .page .widget .wl{display:none!important}
   backdrop-filter:blur(20px) saturate(140%);
   -webkit-backdrop-filter:blur(20px) saturate(140%);
 }
-.folder-wrap{position:relative;width:min(284px,100%)}
+.folder-wrap{position:relative;width:min(262px,100%)}
 .folder-panel{
   width:100%;aspect-ratio:262 / 288;
   background:rgba(246,246,250,.62);
-  border-radius:34px;padding:19px 11px 10px;
+  border-radius:32px;padding:18px 10px 9px;
   backdrop-filter:blur(34px) saturate(180%);
   -webkit-backdrop-filter:blur(34px) saturate(180%);
   border:.5px solid rgba(255,255,255,.6);
@@ -387,11 +292,11 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .folder-overlay.open .folder-title{opacity:1;transform:none}
 .folder-viewport{flex:1;overflow:hidden;position:relative}
 .folder-pages{display:flex;height:100%;width:100%;transition:transform .34s cubic-bezier(.3,.8,.3,1);will-change:transform}
-.folder-page{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:auto;gap:10px 4px;justify-items:center;align-content:center;padding-top:6px}
+.folder-page{flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:auto;gap:9px 4px;justify-items:center;align-content:center;padding-top:6px}
 .folder-page.top{align-content:start}
 .folder-page .app{width:auto;height:auto;gap:3px}
-.folder-page .app .ic{width:65px;height:65px;border-radius:12px}
-.folder-page .app span{font-size:10.5px;line-height:13px;max-width:70px;overflow:hidden;text-overflow:ellipsis}
+.folder-page .app .ic{width:60px;height:60px;border-radius:11px}
+.folder-page .app span{font-size:9.5px;line-height:12px;max-width:64px;overflow:hidden;text-overflow:ellipsis}
 .folder-dots{display:flex;justify-content:center;gap:7px;margin-top:8px;flex:none;height:7px}
 .folder-dots:empty{display:none}
 .folder-dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.22);transition:.2s}
@@ -405,105 +310,17 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
-.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:15px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
-.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:10px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
-/* Icon 区块：列表样式（一行一个 app），不再是网格 */
-.custom-sec.no-pad{padding:0;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
-.custom-list{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.custom-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;position:relative}
-.custom-row + .custom-row::before{content:'';position:absolute;left:62px;right:0;top:0;height:.5px;background:rgba(0,0,0,.08)}
-.custom-row:active{background:rgba(0,0,0,.04)}
-.custom-row.sel{background:#F2F2F7}
-.custom-row-ic{width:38px;height:38px;border-radius:10px;background:#D9D9D9;background-size:cover;background-position:center;flex:none}
-.custom-row-name{flex:1;min-width:0;font-size:14px;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
-.custom-row-tick{width:17px;height:17px;flex:none;opacity:0;color:#454545;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.custom-row.sel .custom-row-tick{opacity:1}
-.custom-empty{padding:22px 14px;text-align:center;font-size:13px;color:#8a8f98}
-
-/* ===== 自定义入口页：白底圆角浅灰描边按钮 ===== */
-.cz-sheet{background:#fff}
-.cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
-.cz-head.show{display:flex}
-.cz-back{width:30px;height:30px;flex:none;border:none;border-radius:50%;background:#F2F2F7;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.cz-back:active{filter:brightness(.94)}
-.cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
-.cz-head-title{font-size:15px;font-weight:600;color:#111;letter-spacing:-.1px}
-.cz-list{display:flex;flex-direction:column;gap:12px}
-/* 卡片：左侧一列（图标在上、标题、说明）+ 右侧垂直居中的小箭头 */
-.cz-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:18px 18px 18px 18px;
-  border-radius:26px;background:#fff;border:.75px solid #E3E4E8;font-family:inherit;cursor:pointer;
-  transition:transform .14s ease,background .18s ease,border-color .18s ease}
-.cz-card:active{transform:scale(.985);background:#FAFAFB;border-color:#D8DAE0}
-.cz-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
-
-/* ===== 纯 CSS 图标：不用 SVG =====
-   上面一个长方形，下面左侧正方形 + 右侧圆形；纯白填充、无描边，只靠淡阴影显形 */
-.cz-fig{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-.cz-fig i{display:block;background:#fff;border:none;border-radius:5px;
-  box-shadow:0 1px 2px rgba(0,0,0,.035),0 2px 5px rgba(0,0,0,.045)}
-/* 图标自定义：横条 + 方块 + 圆 */
-.cz-fig-icon .f-bar{width:40px;height:11px;border-radius:5px}
-.cz-fig-icon .f-row{display:flex;align-items:center;gap:5px}
-.cz-fig-icon .f-sq{width:17px;height:17px;border-radius:5px}
-.cz-fig-icon .f-ci{width:17px;height:17px;border-radius:50%}
-/* 状态栏自定义：一条状态条 + 右侧小圆点 */
-.cz-fig-status .f-shell{width:46px;height:16px;border-radius:6px;background:#fff;border:none;
-  box-shadow:0 1px 2px rgba(0,0,0,.035),0 2px 5px rgba(0,0,0,.045);
-  display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
-.cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#f2f2f2;border:none;box-shadow:none}
-/* 字体自定义：一粗一细两条横线（模拟字重） */
-.cz-fig-font .f-l1{width:38px;height:6px;border-radius:3px}
-.cz-fig-font .f-l2{width:27px;height:3px;border-radius:2px;margin-top:1px}
-/* 声音自定义：三根音量柱 */
-.cz-fig-sound{flex-direction:row;align-items:flex-end;gap:3.5px;height:22px;margin-bottom:14px}
-.cz-fig-sound i{width:5px;border-radius:2.5px}
-.cz-fig-sound .f-b1{height:9px}
-.cz-fig-sound .f-b2{height:16px}
-.cz-fig-sound .f-b3{height:22px}
-/* Dock 栏自定义：底座 + 3 个图标 */
-.cz-fig-dock .f-base{width:44px;height:15px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px}
-.cz-fig-dock .f-base i{width:6px;height:6px;border-radius:2px;box-shadow:none}
-
-.cz-title{display:block;font-size:15px;font-weight:600;color:#111;letter-spacing:-.2px;line-height:1.22}
-.cz-desc{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:#111}
-/* 右侧浅灰小箭头（纯 CSS 折角），垂直居中 */
-.cz-arrow{flex:none;width:9px;height:9px;margin-right:2px;
-  border-top:2px solid #C7CAD0;border-right:2px solid #C7CAD0;
-  border-top-right-radius:1px;transform:rotate(45deg)}
-.cz-note{background:#F7F8FA;border-radius:14px;padding:16px;font-size:12.5px;line-height:1.65;color:#6e6e78;text-align:center}
-/* 子页预览块 */
-.cz-fontdemo{font-size:26px;font-weight:600;color:#111;letter-spacing:-.4px;text-align:center;padding:6px 0}
-.cz-rows{display:flex;flex-direction:column;padding:2px 0}
-.cz-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px}
-.cz-row + .cz-row{border-top:.5px solid rgba(0,0,0,.07)}
-.cz-row-l{font-size:14px;color:#111}
-.cz-row-r{font-size:13px;color:#9aa0a8}
-.cz-dockdemo{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;
-  border-radius:18px;background:rgba(235,235,240,.55);border:.5px solid rgba(255,255,255,.55)}
-.cz-dockdemo i{display:block;width:30px;height:30px;border-radius:8px;background:#D9D9D9}
-html.dark .cz-fontdemo{color:#fff}
-html.dark .cz-row + .cz-row{border-top-color:rgba(255,255,255,.1)}
-html.dark .cz-row-l{color:#fff}
-html.dark .cz-row-r{color:#8E8E93}
-html.dark .cz-dockdemo{background:rgba(30,30,32,.6);border-color:rgba(255,255,255,.1)}
-html.dark .cz-dockdemo i{background:#3A3A3C}
-/* 深色 */
-html.dark .cz-sheet{background:#000}
-html.dark .cz-back{background:#2C2C2E;color:#fff}
-html.dark .cz-head-title{color:#fff}
-html.dark .cz-card{background:#1C1C1E;border-color:#3F3F42}
-html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
-html.dark .cz-fig i{background:#3A3A3C;border:none;box-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.25)}
-html.dark .cz-fig-status .f-shell{background:#1C1C1E;border:none}
-html.dark .cz-fig-status .f-dot{background:#48484A;border:none}
-html.dark .cz-title{color:#fff}
-html.dark .cz-desc{color:#fff}
-html.dark .cz-arrow{border-top-color:#5A5A5E;border-right-color:#5A5A5E}
-html.dark .cz-note{background:#1C1C1E;color:#98989D}
+.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:18px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
+.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
+.custom-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 8px;justify-items:center}
+.custom-cell{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;cursor:pointer}
+.custom-cell-ic{width:50px;height:50px;border-radius:13px;background:#D9D9D9;background-size:cover;background-position:center;position:relative}
+.custom-cell.sel .custom-cell-ic{box-shadow:0 0 0 2px #454545,0 0 0 4px #fff}
+.custom-cell-name{background:#fff;border-radius:6px;padding:1px 5px;font-size:10px;color:#333;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:15px}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:10px;text-align:center;padding:3px 0}
-.edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:15px;color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
+.edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:16px;color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
 .edit-btns{display:flex;gap:10px;width:100%;margin-top:12px}
 .edit-btns button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
 .edit-btn-apply{background:#454545;color:#fff}
@@ -528,7 +345,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .cm-drop{height:142px;border:1.5px dashed #d6dae1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9aa0a6;font-size:13px;line-height:1.7;cursor:pointer;transition:border-color .2s,background .2s,color .2s;background:#fbfcfd}
 .cm-drop.over{border-color:#454545;background:#f4f5f7;color:#454545}
 .cm-drop .cm-drop-ic{margin-bottom:8px;opacity:.8}
-.cm-url{width:100%;box-sizing:border-box;border:1px solid #e6e8eb;background:#f7f8fa;border-radius:14px;padding:13px 16px;font-size:15px;color:#111;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
+.cm-url{width:100%;box-sizing:border-box;border:1px solid #e6e8eb;background:#f7f8fa;border-radius:14px;padding:13px 16px;font-size:16px;color:#111;outline:none;font-family:inherit;transition:border-color .2s,background .2s}
 .cm-url:focus{border-color:#454545;background:#fff}
 .cm-url-confirm{display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:13px 0;border:none;border-radius:14px;background:#111;color:#fff;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;text-align:center}
 .cm-url-confirm:active{filter:brightness(1.1)}
@@ -559,21 +376,18 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 /* ===== 编辑墙纸 ===== */
 .wp-editor{position:absolute;inset:0;z-index:67;background:#fff;opacity:0;transition:opacity .26s ease}
 .wp-editor.show{opacity:1}
-.wp-btn{position:absolute;top:calc(5px + var(--st,0px));height:31px;padding:1px 12px;border-radius:15.5px;background:rgba(255,255,255,.84);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 2px 10px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);color:#111;font-size:13.5px;font-weight:600;display:flex;align-items:center;z-index:3;cursor:pointer;letter-spacing:-.1px}
+.wp-btn{position:absolute;top:calc(5px + var(--st,0px));height:31px;padding:1px 12px;border-radius:15.5px;background:rgba(255,255,255,.84);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:.5px solid rgba(0,0,0,.06);box-shadow:0 2px 10px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);color:#111;font-size:13px;font-weight:600;display:flex;align-items:center;z-index:3;cursor:pointer;letter-spacing:-.1px}
 .wp-btn:active{filter:brightness(.96)}
 .wp-cancel{left:20px}
 .wp-done{right:20px}
-.wp-preview{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(1.32);width:300px;height:650px;border-radius:36px;overflow:hidden;background:#fff;
-  /* 阴影调淡：远处大模糊降到 .085，再加一层很近的薄影做体积感 */
-  box-shadow:0 10px 28px rgba(0,0,0,.085),0 2px 8px rgba(0,0,0,.04),0 0 0 .5px rgba(0,0,0,.05);
-  opacity:0;transform-origin:center center;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .4s ease;will-change:transform}
+.wp-preview{position:absolute;left:50%;top:70px;transform:translateX(-50%) scale(1.32);width:300px;height:650px;border-radius:36px;overflow:hidden;background:#fff;box-shadow:0 20px 55px rgba(0,0,0,.20),0 0 0 .5px rgba(0,0,0,.06);opacity:0;transform-origin:center center;transition:transform .5s cubic-bezier(.2,.9,.3,1),opacity .4s ease;will-change:transform}
 .wp-editor.show .wp-preview{transform:translateX(-50%) scale(1);opacity:1}
 .wp-preview-inner{position:absolute;top:0;left:0;width:393px;height:852px;transform-origin:0 0;pointer-events:none}
 .wp-options{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:space-around;padding:0 26px;z-index:3}
 .wp-opt{display:flex;flex-direction:column;align-items:center;gap:9px;background:none;border:none;font-family:inherit;cursor:pointer;padding:0}
 .wp-opt-c{width:52px;height:52px;border-radius:50%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.10);transition:transform .12s ease}
 .wp-opt:active .wp-opt-c{transform:scale(.94)}
-.wp-opt span{font-size:11.5px;color:#3a3a3c;font-weight:500}
+.wp-opt span{font-size:11px;color:#3a3a3c;font-weight:500}
 .wp-c-color{background:#5B6271}
 .wp-c-grad{background:linear-gradient(135deg,#333333,#5c5c5c)}
 .wp-c-photo{background:#e9edf3;color:#8a96a8}
@@ -616,27 +430,27 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .wl-tool{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(118,118,128,.14);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.5);color:#4a4f57;cursor:pointer}
 .wl-tool:active{filter:brightness(.94)}
 .wl-tool svg{width:19px;height:19px}
-.wl-sec-label{font-size:10.5px;color:#5E5E61;font-weight:600;letter-spacing:.4px;padding:2px 20px 10px}
+.wl-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;padding:2px 20px 10px}
 .wl-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
 .wl-card{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:0 16px;height:116px;box-shadow:none;border:none}
 .wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
 .wl-preview{border-radius:12px;overflow:hidden;position:relative;border:.5px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .wl-info{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:15px 0 14px}
-.wl-name{font-size:13px;font-weight:600;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wl-ratio{font-size:10.5px;color:#a6abb3;margin-top:3px;letter-spacing:.2px}
-.wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 10px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:10.5px;line-height:1;font-weight:600;font-family:inherit;cursor:pointer}
+.wl-name{font-size:12px;font-weight:600;color:#111;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-ratio{font-size:10px;color:#a6abb3;margin-top:3px;letter-spacing:.2px}
+.wl-add{display:inline-flex;align-items:center;gap:3px;align-self:flex-start;padding:8px 9.5px;border-radius:999px;background:#EAF8F1;color:#14824D;border:none;font-size:9.5px;line-height:1;font-weight:600;font-family:inherit;cursor:pointer}
 .wl-add svg{width:9.5px;height:9.5px}
 .wl-add:active{filter:brightness(.95)}
 .wl-empty{color:#9aa0a8;font-size:13px;text-align:center;padding:30px 0}
 /* ===== 桌面预设抽屉 ===== */
 .preset-sheet{background:#F2F2F7;height:65%;max-height:65%;min-height:65%;overflow:hidden}
 .preset-sheet .custom-grab{padding-bottom:0}
-.preset-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:11.5px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
+.preset-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:11px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
 .preset-body{padding:0 16px 22px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;min-height:0}
-.preset-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:13px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
+.preset-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:13px 14px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer}
 .preset-btn svg{width:12px;height:12px;flex:none}
 .preset-btn:active{filter:brightness(1.12)}
-.preset-sec-label{font-size:10.5px;color:#5E5E61;font-weight:600;letter-spacing:.4px;margin-top:4px;text-align:left}
+.preset-sec-label{font-size:10px;color:#5E5E61;font-weight:600;letter-spacing:.4px;margin-top:4px;text-align:left}
 .preset-card{background:#fff;border-radius:16px;padding:12px 12px 0}
 .preset-row{display:flex;align-items:center;gap:10px}
 .preset-input{flex:1;min-width:0;height:44px;border:1px solid #E2E4E8;background:#fff;border-radius:12px;padding:0 14px;font-size:13px;color:#111;font-family:inherit;outline:none;box-sizing:border-box}
@@ -662,8 +476,8 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .preset-list-empty{padding:12px 2px;text-align:center;color:#9aa0a8;font-size:13px}
 .preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:14.5px 14px}
 .preset-toggle-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.preset-toggle-title{font-size:13px;font-weight:600;color:#111;line-height:1.25}
-.preset-toggle-desc{font-size:9.5px;color:#9aa0a8;margin-top:0;line-height:1.3}
+.preset-toggle-title{font-size:12px;font-weight:600;color:#111;line-height:1.25}
+.preset-toggle-desc{font-size:8px;color:#9aa0a8;margin-top:0;line-height:1.3}
 .ios-switch{position:relative;display:inline-flex;flex:none;cursor:pointer;align-self:center}
 .ios-switch input{position:absolute;opacity:0;width:0;height:0;margin:0}
 .ios-switch-track{position:relative;width:51px;height:31px;border-radius:16px;background:#E9E9EA;transition:background .25s ease;display:block}
@@ -698,20 +512,20 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .pv-map svg{width:46%;height:46%;color:#2eae54}
 /* 放到主屏后的通用小组件 */
 .w.cal{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.w.cal .dow{font-size:calc(13px * var(--wu,1));color:#ff3b30;font-weight:700}
-.w.cal .day{font-size:calc(46px * var(--wu,1));font-weight:300;line-height:1}
+.w.cal .dow{font-size:13px;color:#ff3b30;font-weight:700}
+.w.cal .day{font-size:46px;font-weight:300;line-height:1}
 .w.photos{background:conic-gradient(from 210deg,#ffd60a,#ff9f0a,#ff375f,#bf5af2,#5e5ce6,#32d74b,#ffd60a);display:grid;place-items:center}
 .w.photos svg{width:46%;height:46%;color:#fff;opacity:.95}
-.w.batt{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:calc(12px * var(--wu,1));padding:calc(20px * var(--wu,1))}
-.w.batt .pct{font-size:calc(32px * var(--wu,1));font-weight:600}
-.w.batt .bar{height:calc(12px * var(--wu,1));border-radius:calc(6px * var(--wu,1));background:#e6e8eb;overflow:hidden}
+.w.batt{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px}
+.w.batt .pct{font-size:32px;font-weight:600}
+.w.batt .bar{height:12px;border-radius:6px;background:#e6e8eb;overflow:hidden}
 .w.batt .bar i{display:block;height:100%;background:#34c759;border-radius:6px}
-.w.rem{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:calc(9px * var(--wu,1));padding:calc(18px * var(--wu,1))}
-.w.rem .row{display:flex;align-items:center;gap:calc(8px * var(--wu,1));font-size:calc(12.5px * var(--wu,1));color:#333}
-.w.rem .ck{width:calc(13px * var(--wu,1));height:calc(13px * var(--wu,1));border-radius:50%;border:1.5px solid #c7ccd3;flex:none}
+.w.rem{background:#fff;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:18px}
+.w.rem .row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#333}
+.w.rem .ck{width:13px;height:13px;border-radius:50%;border:1.5px solid #c7ccd3;flex:none}
 .w.rem .ck.on{background:#34c759;border-color:#34c759}
-.w.notes{background:#fff8dc;display:flex;flex-direction:column;justify-content:center;gap:calc(8px * var(--wu,1));padding:calc(18px * var(--wu,1))}
-.w.notes .ln{height:calc(5px * var(--wu,1));border-radius:calc(3px * var(--wu,1));background:#e6dbb0}
+.w.notes{background:#fff8dc;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px}
+.w.notes .ln{height:5px;border-radius:3px;background:#e6dbb0}
 .w.fit{background:#fff;display:grid;place-items:center}
 .w.fit svg{width:70%;height:70%}
 .w.map{background:linear-gradient(160deg,#dff0d8,#b7e1bd);display:grid;place-items:center}
@@ -727,14 +541,6 @@ html.dark .custom-sec{background:#2C2C2E}
 html.dark .custom-sec-title{color:#fff}
 html.dark .custom-sec-sub{color:#8E8E93}
 html.dark .custom-cell-name{background:#3A3A3C;color:#fff}
-/* Icon 列表（深色） */
-html.dark .custom-sec.no-pad{background:#1C1C1E;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
-html.dark .custom-row:active{background:rgba(255,255,255,.06)}
-html.dark .custom-row.sel{background:#2C2C2E}
-html.dark .custom-row-name{color:#fff}
-html.dark .custom-row + .custom-row::before{background:rgba(255,255,255,.1)}
-html.dark .custom-row-tick{color:#c7c7cc}
-html.dark .custom-empty{color:#8E8E93}
 html.dark .edit-name{background:#2C2C2E;color:#fff}
 html.dark .edit-btn-preset{background:#2C2C2E;color:#fff}
 html.dark .edit-empty{color:#8E8E93}
@@ -840,26 +646,26 @@ html.dark .pv-notes .ln{background:#4a4a3f}
    参照设备：屏幕 440×956，边框上 58 / 下 84 / 左右 17（都为 --frm-k 的倍数）。
    --frm-k 是“1 单位”的长度，随视口等比缩放，所以边框与硬件会整体放大缩小。 */
 /* 边框模式下：屏幕以外是机身色，屏幕内才显示壁纸 */
-html.phoneframe body,html.phoneframe .stage,body.phoneframe,body.phoneframe .stage{background:#ececef}
-html.dark.phoneframe body,html.dark.phoneframe .stage,html.dark body.phoneframe,html.dark body.phoneframe .stage{background:#111113}
-html.phoneframe .phone,body.phoneframe .phone{
+body.phoneframe,body.phoneframe .stage{background:#ececef}
+html.dark body.phoneframe,html.dark body.phoneframe .stage{background:#111113}
+body.phoneframe .phone{
   top:var(--frm-top,0px); bottom:var(--frm-bottom,0px);
   left:var(--frm-side,0px); right:var(--frm-side,0px);
   border-radius:0;   /* 直角，不要圆角 */
 }
 /* 设备外框层（毛玻璃/硬件），不拦截点击 */
 #device{position:fixed;inset:0;z-index:800;pointer-events:none;display:none}
-html.phoneframe #device,body.phoneframe #device{display:block}
+body.phoneframe #device{display:block}
 #device .dev-bezel{
   position:absolute;left:var(--frm-side,0px);right:var(--frm-side,0px);
   top:var(--frm-top,0px);bottom:var(--frm-bottom,0px);
   border-radius:0;   /* 直角屏幕 */
-  border:1.5px solid #111113;   /* 黑色描边 */
+  border:calc(2 * var(--frm-k,1px)) solid #c9c9d0;   /* 浅灰描边，不用黑色 */
   box-sizing:border-box;
 }
-/* 听筒（刘海屏上会自动下移到刘海下方可见位置） */
+/* 听筒 */
 #device .dev-ear{
-  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 26 * var(--frm-k,1px));
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
   width:calc(64 * var(--frm-k,1px));height:calc(6 * var(--frm-k,1px));
   margin-left:calc(-32 * var(--frm-k,1px));border-radius:999px;
   background:linear-gradient(180deg,#3b3b40,#111114 38%,#08080a 58%,#252529);
@@ -870,7 +676,7 @@ html.phoneframe #device,body.phoneframe #device{display:block}
 }
 /* 前置摄像头 */
 #device .dev-cam{
-  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 26 * var(--frm-k,1px));
+  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 36 * var(--frm-k,1px));
   width:calc(12 * var(--frm-k,1px));height:calc(12 * var(--frm-k,1px));
   margin-left:calc(-64 * var(--frm-k,1px));border-radius:50%;
   background:radial-gradient(circle at 38% 34%,#52628a,#263456 16%,#11182c 34%,#07080d 62%,#18181c);
@@ -878,21 +684,11 @@ html.phoneframe #device,body.phoneframe #device{display:block}
     inset 0 0 calc(2 * var(--frm-k,1px)) rgba(255,255,255,.24),
     0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.12);
 }
-/* 听筒上侧的小圆点（传感器），水平居中、比摄像头小一丢丢 */
-#device .dev-dot{
-  position:absolute;left:50%;top:calc(var(--frm-top,0px) - 48 * var(--frm-k,1px));
-  width:calc(9.5 * var(--frm-k,1px));height:calc(9.5 * var(--frm-k,1px));
-  margin-left:calc(-4.75 * var(--frm-k,1px));border-radius:50%;
-  background:radial-gradient(circle at 38% 34%, #3a4256, #1b2233 40%, #0c0f16 70%, #141418);
-  box-shadow:
-    inset 0 0 calc(1.5 * var(--frm-k,1px)) rgba(255,255,255,.16),
-    0 0 0 calc(1 * var(--frm-k,1px)) rgba(0,0,0,.12);
-}
 /* Home 键 */
 #device .dev-home{
-  position:absolute;left:50%;bottom:calc(34 * var(--frm-k,1px));   /* 再往上，与屏幕下边留出更大间距 */
-  width:calc(78 * var(--frm-k,1px));height:calc(78 * var(--frm-k,1px));
-  margin-left:calc(-39 * var(--frm-k,1px));border-radius:50%;
+  position:absolute;left:50%;bottom:calc(14 * var(--frm-k,1px));   /* 与屏幕下边留出间距 */
+  width:calc(56 * var(--frm-k,1px));height:calc(56 * var(--frm-k,1px));
+  margin-left:calc(-28 * var(--frm-k,1px));border-radius:50%;
   background:
     radial-gradient(130% 105% at 50% 118%, rgba(255,255,255,.95), rgba(255,255,255,0) 58%),
     linear-gradient(180deg,#e3e3ea,#f1f1f5 52%,#fbfbfd);
@@ -905,10 +701,10 @@ html.phoneframe #device,body.phoneframe #device{display:block}
 }
 #device .dev-home i{
   position:absolute;left:50%;top:50%;
-  width:calc(24 * var(--frm-k,1px));height:calc(24 * var(--frm-k,1px));
+  width:calc(20 * var(--frm-k,1px));height:calc(20 * var(--frm-k,1px));
   transform:translate(-50%,-50%);
-  border-radius:calc(5.5 * var(--frm-k,1px));
-  border:calc(2 * var(--frm-k,1px)) solid #b3b3bc;
+  border-radius:calc(4.6 * var(--frm-k,1px));
+  border:calc(1.8 * var(--frm-k,1px)) solid #b3b3bc;
 }
 /* 暗色下边框配色更协调 */
 html.dark #device .dev-bezel{border-color:#3a3a3d}
@@ -920,64 +716,9 @@ html.dark #device .dev-home{background:
 </style>
 </head>
 <body>
-<!-- ===== 首屏早算：在绘制之前就把图标尺寸/边距/刘海算好，避免“先默认→再刷一下”的闪动 ===== -->
-<script>(function(){
-  try{
-    var de = document.documentElement;
-    de.classList.add('booting');
-
-    /* 刘海高度：CSS 里 :root 定义了 --stp:env(safe-area-inset-top)，这里直接读计算值 */
-    var st = 0;
-    try{ st = Math.round(parseFloat(getComputedStyle(de).getPropertyValue('--stp')) || 0); }catch(_){}
-    if (!st && navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) st = 0;
-
-    var vw = window.innerWidth || 393, vh = window.innerHeight || 852;
-    var GAP = 16, ROWS = 6, MAXW = 480;
-    var layoutW = Math.min(vw, MAXW), sideGap = (vw - layoutW) / 2;
-    var DOCK_INSET = 15 + sideGap, DOCK_PAD = 12, DOCK_VPAD = 12;
-    var pad = DOCK_INSET + DOCK_PAD, contentW = vw - pad * 2;
-
-    var iconW = (contentW - GAP * 3) / 4;
-    iconW = Math.max(40, Math.min(64, iconW));
-
-    var gridTop = 24 + st;
-    var gridMaxBottom = vh - 146 - 32;
-    var availH = Math.max(120, gridMaxBottom - gridTop);
-    var iconH = Math.max(24, (availH - GAP * (ROWS - 1)) / ROWS - 18);
-
-    var icon = Math.round(Math.min(iconW, iconH) * 2) / 2;
-    if (icon > iconH) icon = Math.floor(iconH * 2) / 2;
-
-    var colGap = (contentW - icon * 4) / 3;
-    var cellH = icon + 18;
-    var freeH = availH - cellH * ROWS;
-    var rowGap = Math.max(GAP, freeH > 0 ? freeH / (ROWS - 1) : 0);
-    rowGap = Math.round(rowGap * 100) / 100;
-
-    var rs = de.style;
-    rs.setProperty('--st', st + 'px');
-    rs.setProperty('--icon', icon + 'px');
-    rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
-    rs.setProperty('--pad', pad.toFixed(2) + 'px');
-    rs.setProperty('--cols', '4');
-    rs.setProperty('--cellh', cellH + 'px');
-    rs.setProperty('--rowgap', rowGap + 'px');
-    rs.setProperty('--colgap', colGap.toFixed(3) + 'px');
-    rs.setProperty('--dockinset', DOCK_INSET.toFixed(2) + 'px');
-    rs.setProperty('--dockpad', DOCK_PAD + 'px');
-    rs.setProperty('--dockvpad', DOCK_VPAD + 'px');
-    rs.setProperty('--dockh', (icon + DOCK_VPAD * 2) + 'px');
-    var wSpan = icon * 2 + colGap;
-    rs.setProperty('--wsize', wSpan.toFixed(2) + 'px');
-    rs.setProperty('--wu', Math.max(0.82, Math.min(1.2, wSpan / 156)).toFixed(3));
-
-    /* 真正 fit() 跑完后会移除这个类；这里再放一个兼底，避免异常时一直隐着 */
-    setTimeout(function(){ de.classList.remove('booting'); }, 700);
-  }catch(e){ try{ document.documentElement.classList.remove('booting'); }catch(_){} }
-})();</script>
 <script>(function(){var b='https:'+'//'+'fontsapi.'+'zeoseven'+'.com/bb/';var f=[['bold','700'],['light','300'],['main','400']];var css='';for(var i=0;i<f.length;i++){css+='@font-face{font-family:"ZSFT-bb";src:url("'+b+f[i][0]+'.woff2") format("woff2");font-style:normal;font-weight:'+f[i][1]+';font-display:swap;}';}var u='https:'+'//'+'img.baibai.cv'+'/f/ebnAsn/Fxye-%E5%BD%95%E7%9B%AE%E9%BB%91100.ttf';css+='@font-face{font-family:"SiteFont";src:url("'+u+'") format("truetype");font-style:normal;font-weight:100 900;font-display:swap;}';var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);var lk=document.createElement('link');lk.rel='stylesheet';lk.href='https:'+'//'+'at.ali'+'cdn.com'+'/t/c/font_5256519_bmzauxia9ll.css';document.head.appendChild(lk);})();</script>
 <div id="vpbg"></div>
-<div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-dot"></div><div class="dev-home"><i></i></div></div>
+<div id="device" aria-hidden="true"><div class="dev-bezel"></div><div class="dev-ear"></div><div class="dev-cam"></div><div class="dev-home"><i></i></div></div>
 <div class="stage" id="stage"><div class="phone" id="phone">
   <div class="wallpaper"></div>
   <div class="pages" id="pages"><div class="page"><div class="grid" style="grid-template-rows:repeat(6,77px)"><div class="widget" style="grid-column:1 / span 2;grid-row:1 / span 2"><div class="w weather"><div class="t">上海</div><div class="big">22°</div><div class="s">多云<br>最高 26° 最低 17°</div></div><span class="wl">ovo</span></div><div class="widget" style="grid-column:3 / span 2;grid-row:1 / span 2"><div class="w clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff" /><line x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="4" stroke-linecap="round" /><line x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round" /><line x1="50" y1="56" x2="50" y2="12" stroke="#ff9500" stroke-width="1.5" stroke-linecap="round" /><circle cx="50" cy="50" r="3" fill="#ff9500" /></svg></div><span class="wl">uxu</span></div><div class="app" style="grid-column:1 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>相机</span></div><div class="app" style="grid-column:2 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>照片</span></div><div class="app" style="grid-column:3 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>日历</span></div><div class="app" style="grid-column:4 / span 1;grid-row:3 / span 1"><div class="ic"></div><span>时钟</span></div><div class="app" style="grid-column:1 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>地图</span></div><div class="app" style="grid-column:2 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>备忘录</span></div><div class="app" style="grid-column:3 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>提醒事项</span></div><div class="app" style="grid-column:4 / span 1;grid-row:4 / span 1"><div class="ic"></div><span>App Store</span></div><div class="app" style="grid-column:1 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>设置</span></div><div class="app" style="grid-column:2 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>天气</span></div><div class="app" style="grid-column:3 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>文件</span></div><div class="app" style="grid-column:4 / span 1;grid-row:5 / span 1"><div class="ic"></div><span>健康</span></div><div class="app" style="grid-column:1 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>钱包</span></div><div class="app" style="grid-column:2 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>计算器</span></div><div class="app" style="grid-column:3 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>微信</span></div><div class="app" style="grid-column:4 / span 1;grid-row:6 / span 1"><div class="ic"></div><span>哔哩哔哩</span></div></div></div></div>
@@ -1113,34 +854,23 @@ function applyFrameGeometry(){
     rs.setProperty('--frm-bottom','0px');
     rs.setProperty('--frm-radius','0px');
     document.body.classList.remove('phoneframe');
-    document.documentElement.classList.remove('phoneframe');
     return;
   }
   var W = window.innerWidth  || 393;
   var H = window.innerHeight || 852;
-  /* k：整体缩放系数
-     底部边框带 130：再抬高 Home 键，与屏幕下边留出更大间距 */
-  var BOT = 130;
+  /* k：整体缩放系数（含边框后的总尺寸 474 × 1098）
+     底部边框带 84 → 104：抬高 Home 键，使其与屏幕下边留出间距 */
+  var BOT = 104;
   var k = Math.min(W / (440 + 34), H / (956 + 58 + BOT), 1);
   k = Math.max(0.5, Math.round(k * 10000) / 10000);
-
-  /* ===== 刘海检测 =====
-     safeTop > 0 说明真机有刘海，刘海会物理遮挡页面顶部那一条。
-     所以有刘海时把顶部边框带加高为「刘海 + 34k」，让听筒/摄像头整体下移到刘海下方，
-     而不是把它们隐藏掉。 */
   var safeTop = measureSafeTop();
-  var notch = safeTop > 0;
-  var fTop = notch ? (safeTop + 34 * k) : (58 * k);
-  if (fTop < 58 * k) fTop = 58 * k;
-  document.body.classList.remove('no-notch-hw');   /* 硬件始终显示 */
-
+  var fTop = Math.max(58 * k, safeTop);   /* 顶部边框带（至少让开真刘海） */
   rs.setProperty('--frm-k', k.toFixed(4) + 'px');
   rs.setProperty('--frm-top', fTop.toFixed(1) + 'px');
   rs.setProperty('--frm-side', (17 * k).toFixed(1) + 'px');
   rs.setProperty('--frm-bottom', (BOT * k).toFixed(1) + 'px');
   rs.setProperty('--frm-radius', '0px');   /* 直角 */
   document.body.classList.add('phoneframe');
-  document.documentElement.classList.add('phoneframe');
 }
 /* 开关按钮调用：存盘 + 重排 */
 function applyPhoneFrame(on){
@@ -1233,8 +963,6 @@ function fit(){
   S = 1;
 
   var rs = document.documentElement.style;
-  /* 界面控件（图标名字、翻页圆点、搜索栏、按钮、菜单、文件夹）一律用固定 px，
-     不随屏幕大小缩 —— iOS 本身也是这么做的（各代 iPhone 的标签都是同一个字号）。 */
   rs.setProperty('--icon', icon + 'px');
   rs.setProperty('--radius', CONFIG.iconRadius + 'px');
   rs.setProperty('--st', SAFE_TOP + 'px');
@@ -1256,11 +984,6 @@ function fit(){
      --wsize 仅供圆角计算使用（圆角 = 边长 × 22%）。 */
   var wSpan = icon * 2 + colGap;
   rs.setProperty('--wsize', wSpan.toFixed(2) + 'px');
-  /* 小组件内部（文字/内间距）用 --wu 跟着卡片实际宽度缩，
-     只在卡片尺寸真的变了时才变，不会因为屏幕没变而变小。
-     基准：156px 宽（393×852 下 2×2 卡片的实际宽度）→ wu = 1 */
-  var wu = Math.max(0.82, Math.min(1.2, wSpan / 156));
-  rs.setProperty('--wu', wu.toFixed(3));
 }
 
 
@@ -1646,13 +1369,8 @@ function renderDock(){
   if (!dk) return;
   dk.innerHTML = '';
   CONFIG.dock.forEach(function(a, i){
-    /* Dock 现在也能放文件夹：用 folderEl 渲染，点击进文件夹 */
-    const el = a && a.folder ? folderEl(a) : appEl(a);
+    const el = appEl(a);
     el.dataset.dockIndex = i;
-    if (a && a.folder){
-      el.classList.add('dock-folder');
-      el.querySelectorAll('span').forEach(function(s){ s.remove(); });   /* Dock 不显名字 */
-    }
     dk.appendChild(el);
   });
 }
@@ -1843,52 +1561,6 @@ function computeTargetCell(px, py){
   col = Math.max(0, Math.min(COLS-1, col));
   row = Math.max(0, Math.min(lastRows-1, row));
   return { row, col };
-}
-
-/* Dock 图标与主屏图标重叠 → 也生成文件夹。
-   文件夹放在“主屏那个图标”的位置（Dock 不支持显示文件夹），
-   Dock 里的那个图标被收进文件夹，Dock 数量 -1。 */
-/* 主屏 App 拖到 Dock 的某个图标上 → 文件夹就出现在【Dock 那个图标的位置】。
-   Dock 现在支持放文件夹（用 folderEl 渲染，点开就是文件夹面板）。 */
-function makeFolderHomeToDock(homeItem, dockIndex){
-  if (!isApp(homeItem)) return false;
-  if (dockIndex == null || dockIndex < 0 || dockIndex >= CONFIG.dock.length) return false;
-  const dockApp = CONFIG.dock[dockIndex];
-  if (!dockApp || dockApp.folder) return false;         /* 目标是文件夹：走“并入”分支 */
-  const hi = CONFIG.items.indexOf(homeItem);
-  if (hi < 0) return false;
-  const folder = { name: '文件夹', folder: [dockApp, homeItem] };
-  CONFIG.items.splice(hi, 1);                    /* 主屏那个图标被收进文件夹 */
-  CONFIG.dock.splice(dockIndex, 1, folder);      /* 文件夹占 Dock 目标图标的位置 */
-  renderDock(); render(); saveState();
-  return true;
-}
-
-/* Dock 图标拖到主屏某个图标上 → 文件夹出现在【主屏那个图标的位置】 */
-function makeFolderDockToHome(homeItem, dockIndex){
-  if (!isApp(homeItem)) return false;
-  if (dockIndex == null || dockIndex < 0 || dockIndex >= CONFIG.dock.length) return false;
-  const dockApp = CONFIG.dock[dockIndex];
-  if (!dockApp || dockApp.folder) return false;
-  const hi = CONFIG.items.indexOf(homeItem);
-  if (hi < 0) return false;
-  const folder = { name: '文件夹', folder: [homeItem, dockApp], _p: homeItem._p, _r: homeItem._r, _c: homeItem._c };
-  CONFIG.dock.splice(dockIndex, 1);              /* Dock 数量 -1 */
-  CONFIG.items.splice(hi, 1, folder);            /* 文件夹占主屏目标图标的位置 */
-  renderDock(); render(); saveState();
-  return true;
-}
-
-/* 指针是否正落在 Dock 里某一个图标上（返回下标，否则 null） */
-function dockIconHit(x, y){
-  const dk = document.getElementById('dock');
-  if (!dk) return null;
-  const kids = [...dk.querySelectorAll('.app')];
-  for (let i = 0; i < kids.length; i++){
-    const r = kids[i].getBoundingClientRect();
-    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
-  }
-  return null;
 }
 
 function makeFolderFrom(a, b){
@@ -2086,27 +1758,9 @@ function endDrag(){
       return;
     }
 
-    /* Dock → 主屏：把 Dock 图标拖到上面某个图标上 → 直接生成文件夹 */
+    /* Dock → 主屏：放到手指对应的格子 */
     const app = CONFIG.dock[from];
-    if (!app) return;
-    {
-      const hitEl = st.targetEl;
-      const hitItem = hitEl ? findItemForEl(hitEl) : null;
-      let overIcon = false;
-      if (hitEl){
-        const ic = hitEl.querySelector('.ic, .w');
-        overIcon = !!(ic && inRect(ic.getBoundingClientRect(), px, py));
-      }
-      if (hitItem && hitItem !== app && overIcon && isApp(hitItem)){
-        if (makeFolderDockToHome(hitItem, from)) return;
-      }
-      /* 落在文件夹上 → 并入（文件夹相当于把里面的 app 一起带走） */
-      if (hitItem && isFolder(hitItem) && overIcon){
-        const arr = hitItem.folder || [];
-        const di = CONFIG.dock.indexOf(app);
-        if (di >= 0){ CONFIG.dock.splice(di, 1); arr.push(app); renderDock(); render(); saveState(); return; }
-      }
-    }
+    if (isFolder(app)) return;              /* 文件夹不能被拖进 Dock，也不会出现 */
     const cell = computeTargetCell(px, py);
     const occ  = itemAtCell(CONFIG.items, cur, cell.row, cell.col);
     CONFIG.dock.splice(from, 1);
@@ -2122,22 +1776,6 @@ function endDrag(){
   }
 
   if (CONFIG.items.indexOf(srcItem) < 0) return;
-
-  /* (B0) 主屏图标拖到 Dock 里某个图标上 → 生成文件夹 */
-  if (overDock && isApp(srcItem)){
-    const dockHit = dockIconHit(px, py);
-    if (dockHit != null && makeFolderHomeToDock(srcItem, dockHit)) return;
-    /* 拖到 Dock 里的文件夹上 → 直接并进去 */
-    if (dockHit != null){
-      const dockT = CONFIG.dock[dockHit];
-      if (dockT && dockT.folder){
-        CONFIG.items.splice(CONFIG.items.indexOf(srcItem), 1);
-        delete srcItem._p; delete srcItem._r; delete srcItem._c;
-        dockT.folder.push(srcItem);
-        renderDock(); render(); saveState(); return;
-      }
-    }
-  }
 
   /* (B) 从主屏拖到 Dock */
   if (overDock && isApp(srcItem)){
@@ -2234,48 +1872,9 @@ function openApp(a, ic){
   if (editing) return;
   if (Math.abs(dx) > 8) return;
   if (a.url){ window.open(a.url, '_blank'); return; }   /* 外链：新窗口打开 */
-  var url = pageUrlFor(a);
+  /* 跳转到该 App 自己的页面文件 */
   try{ sessionStorage.setItem('ios_app_open', JSON.stringify({ name: a.name || '', icon: appSlug(a) })); }catch(_){}
-  /* 用 replace：不在历史里新增一页，避免从边缘右滑“后退”又进入 app */
-  var nav = function(){ location.replace(url); };
-  var reduce = false;
-  try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(_){}
-  if (reduce || !ic || !ic.getBoundingClientRect){ nav(); return; }
-
-  /* 丝滑打开：从图标的位置和圆角出发，一层与 App 页面同色的垫片放大到整屏，
-     底下的图标同时轻微缩小、Dock 与圆点淡出，然后才真正跳转 */
-  var r = ic.getBoundingClientRect();
-  var pr = phone.getBoundingClientRect();
-  if (!r.width || !pr.width || !pr.height){ nav(); return; }
-  var dark = document.documentElement.classList.contains('dark');
-  var rad = Math.max(6, Math.round(r.width * 0.225));
-  var layer = document.createElement('div');
-  layer.className = 'app-open';
-  layer.style.left = r.left + 'px';
-  layer.style.top = r.top + 'px';
-  layer.style.width = r.width + 'px';
-  layer.style.height = r.height + 'px';
-  layer.style.borderRadius = rad + 'px';
-  layer.style.background = dark ? '#000' : '#fff';
-  layer.style.willChange = 'left,top,width,height,border-radius';
-  document.body.appendChild(layer);
-  phone.classList.add('app-opening');
-
-  var DUR = 340;
-  var ease = 'cubic-bezier(.32,.72,0,1)';
-  layer.style.transition = 'left ' + DUR + 'ms ' + ease + ', top ' + DUR + 'ms ' + ease +
-                           ', width ' + DUR + 'ms ' + ease + ', height ' + DUR + 'ms ' + ease +
-                           ', border-radius ' + DUR + 'ms ' + ease;
-  requestAnimationFrame(function(){
-    requestAnimationFrame(function(){
-      layer.style.left = pr.left + 'px';
-      layer.style.top = pr.top + 'px';
-      layer.style.width = pr.width + 'px';
-      layer.style.height = pr.height + 'px';
-      layer.style.borderRadius = '0px';
-    });
-  });
-  setTimeout(nav, DUR - 20);
+  location.replace(pageUrlFor(a));   /* 用 replace：不在历史里新增一页，避免从边缘右滑“后退”又进入 app */
 }
 function closeApp(){ /* 每个 App 是独立页面，返回由页面内的「主屏幕」按钮完成 */ }
 
@@ -2352,20 +1951,8 @@ function openFolder(it, icEl, manage){
         if (btn) btn.addEventListener('click', function(ev){ ev.stopPropagation(); removeFromFolder(flat[idx]); });
       });
     } else {
-      /* 文件夹里的 App 也要能打开（之前只认 data-url，本项目的 App 没有 url，
-         所以效果就是“点了没反应”）。这里改成走 openApp()。 */
-      var flatAp = [];
-      pages.forEach(function(pg){ pg.forEach(function(a){ flatAp.push(a); }); });
-      ov.querySelectorAll('.folder-page .app').forEach(function(aEl, idx){
-        aEl.addEventListener('click', function(ev){
-          ev.stopPropagation();
-          if (suppressClick) return;
-          var ap = flatAp[idx];
-          if (!ap) return;
-          if (ap.url){ window.open(ap.url, '_blank'); return; }
-          close();
-          setTimeout(function(){ openApp(ap, aEl.querySelector('.ic')); }, 140);
-        });
+      ov.querySelectorAll('.folder-page .app').forEach(function(aEl){
+        aEl.addEventListener('click', function(ev){ ev.stopPropagation(); if (suppressClick) return; var u = aEl.getAttribute('data-url'); if (u) window.open(u, '_blank'); });
       });
     }
   }
@@ -2663,19 +2250,11 @@ function openContextMenu(el, item, opts){
   let mL = rightmost ? (iconR - mw) : iconL;
   mL = Math.max(8, Math.min(mL, PW - mw - 8));
   menu.style.transformOrigin = rightmost ? 'top right' : 'top left';
-  const mh = menu.offsetHeight || 100;
-  let mT;
-  if (opts.above){
-    /* Dock 图标：菜单显示在图标上侧 */
-    mT = top - mh - 10;
-    if (mT < 8) mT = top + h + 10;      /* 上方实在放不下才翻到下面 */
-    if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
-    menu.style.transformOrigin = rightmost ? 'bottom right' : 'bottom left';
-  } else {
-    mT = top + h + 10;
-    if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
-  }
+  let mT = top + h + 10;
   menu.style.left = mL + 'px'; menu.style.top = mT + 'px';
+  const mh = menu.offsetHeight || 100;
+  if (mT + mh > PH - 8) mT = Math.max(8, PH - mh - 8);
+  menu.style.top = mT + 'px';
   requestAnimationFrame(() => layer.classList.add('show'));
   const close = () => { layer.classList.remove('show'); el.style.visibility = ''; setTimeout(() => layer.remove(), 180); };
   menu.querySelector('[data-act="edit"]').addEventListener('click', e => { e.stopPropagation(); close(); setTimeout(() => { openCoverPicker(d => { item.iconImage = d; render(); if (opts.afterImage) opts.afterImage(); }); }, 70); });
@@ -2685,65 +2264,36 @@ function openContextMenu(el, item, opts){
 }
 
 function wlSheetDismiss(drawer, sheet, scrollEl, close){
-  var sX=null, sY=null, pid=null, drag=false, dy=0, suppress=false, scrollNode=null;
-
-  /* 找指针下方最近的可滚动容器。
-     抽屉里可能有多层可滚区域（内容区 / 列表），
-     只要还有一层没滚到顶，下滑就应该是“滚内容”，不能收起抽屉。 */
-  function findScrollable(node){
-    while (node && node !== sheet && node !== document.body){
-      if (node.nodeType === 1){
-        var oy = '';
-        try{ oy = getComputedStyle(node).overflowY; }catch(_){}
-        if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 2) return node;
-      }
-      node = node.parentNode;
-    }
-    return null;
-  }
-  function notAtTop(node){ return !!(node && node.scrollTop > 0); }
-
+  var sX=null, sY=null, pid=null, drag=false, dy=0, scroll0=0, suppress=false;
   sheet.addEventListener('pointerdown', function(e){
     if (e.button != null && e.button !== 0) return;
     sX=e.clientX; sY=e.clientY; pid=e.pointerId; drag=false; dy=0;
-    scrollNode = findScrollable(e.target);
-    if (!scrollNode && scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 2) scrollNode = scrollEl;
+    scroll0 = scrollEl ? scrollEl.scrollTop : 0;
   }, true);
-
   sheet.addEventListener('pointermove', function(e){
     if (sY===null) return;
     var dx=e.clientX-sX, dY=e.clientY-sY;
-
     if (!drag){
-      /* 内部还能往上滚 → 这次下滑交给原生滚动，不收起 */
-      if (notAtTop(scrollNode)){ sY=null; return; }
-      if (dY > 8 && dY > Math.abs(dx)*1.2){
+      if (dY > 8 && dY > Math.abs(dx)*1.2 && scroll0 <= 0){
         drag=true; suppress=true; sheet.style.transition='none';
         try{ sheet.setPointerCapture(pid); }catch(_){}
-      } else if (Math.abs(dx) > 8 || dY < -6){
+      } else if (Math.abs(dx) > 8 || dY < -6 || (dY > 8 && scroll0 > 0)){
         sY=null; return;
       } else { return; }
     }
-
     if (drag){
-      /* 拖动中途内容被滚起来就立即放弃收起 */
-      if (notAtTop(scrollNode)){
-        drag=false; sheet.style.transition=''; sheet.style.transform='';
-        sY=null; return;
-      }
       dy = Math.max(0, dY);
       sheet.style.transform = 'translateY('+dy+'px)';
       if (e.cancelable) e.preventDefault();
     }
   }, {passive:false});
-
   function end(){
     if (sY===null) return;
     if (drag){
       sheet.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
       if (dy > 110){ close(); } else { sheet.style.transform = 'translateY(0)'; }
     }
-    sY=null; drag=false; scrollNode=null;
+    sY=null; drag=false;
     if (suppress){ setTimeout(function(){ suppress=false; }, 80); }
   }
   sheet.addEventListener('pointerup', end);
@@ -2755,19 +2305,26 @@ function openCustomize(blank){
   if (phone.querySelector('.custom-drawer')) return;
   const drawer = document.createElement('div');
   drawer.className = 'custom-drawer';
-  /* 外壳：顶部小灰条 + 返回标题栏 + 内容区（内容由视图函数渲染） */
-  drawer.innerHTML = `<div class="custom-sheet cz-sheet">
+  drawer.innerHTML = blank
+    ? `<div class="custom-sheet"><div class="custom-grab" data-grab><div class="custom-grabber"></div></div><div class="custom-body"></div></div>`
+    : `<div class="custom-sheet">
       <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
-      <div class="cz-head" data-head></div>
-      <div class="custom-body" data-body></div>
+      <div class="custom-body">
+        <div class="custom-block">
+          <div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>
+          <div class="custom-sec"><div class="custom-grid" data-grid></div></div>
+        </div>
+        <div class="custom-block">
+          <div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>
+          <div class="custom-sec"><div class="custom-edit" data-edit></div></div>
+        </div>
+      </div>
     </div>`;
   phone.appendChild(drawer);
   const sheet = drawer.querySelector('.custom-sheet');
-  const bodyEl = drawer.querySelector('[data-body]');
-  const headEl = drawer.querySelector('[data-head]');
-  let listEl = null, editEl = null;      /* 进入图标页时才挂上 */
+  const gridEl = drawer.querySelector('[data-grid]');
+  const editEl = drawer.querySelector('[data-edit]');
   let selected = null, pendingImage = null, closing = false, coverModal = null;
-  let view = 'home';
 
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
@@ -2781,25 +2338,21 @@ function openCustomize(blank){
     });
     return arr.sort(function(a,b){ return (a.name||'').localeCompare(b.name||'', 'zh'); });
   }
-  const TICK_SVG = '<svg class="custom-row-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.6l5.2 5.2L20 7"/></svg>';
-  function buildList(){
+  function buildGrid(){
     const list = listApps();
-    listEl.innerHTML = '';
-    if (!list.length){ listEl.innerHTML = '<div class="custom-empty">还没有可修改的 App</div>'; return; }
+    gridEl.innerHTML = '';
     list.forEach(it => {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'custom-row' + (it === selected ? ' sel' : '');
-      const im = document.createElement('div'); im.className = 'custom-row-ic';
+      const cell = document.createElement('div'); cell.className = 'custom-cell' + (it === selected ? ' sel' : '');
+      const im = document.createElement('div'); im.className = 'custom-cell-ic';
       if (it.iconImage) im.style.backgroundImage = `url("${it.iconImage}")`;
-      const nm = document.createElement('span'); nm.className = 'custom-row-name'; nm.textContent = it.name || '';
-      row.appendChild(im); row.appendChild(nm); row.insertAdjacentHTML('beforeend', TICK_SVG);
-      row.addEventListener('click', e => { e.stopPropagation(); selectApp(it); });
-      listEl.appendChild(row);
+      const nm = document.createElement('span'); nm.className = 'custom-cell-name'; nm.textContent = it.name || '';
+      cell.appendChild(im); cell.appendChild(nm);
+      cell.addEventListener('click', () => selectApp(it));
+      gridEl.appendChild(cell);
     });
   }
   function renderEdit(){
-    if (!selected){ editEl.innerHTML = `<div class="edit-empty">从下方列表选择一个 App 进行修改</div>`; return; }
+    if (!selected){ editEl.innerHTML = `<div class="edit-empty">点击上方图标进行修改</div>`; return; }
     editEl.innerHTML = `<div class="edit-cover" data-cover></div>
       <input class="edit-name" data-name value="${esc(selected.name || '')}" placeholder="应用名称">
       <div class="edit-btns"><button class="edit-btn-apply" data-apply>应用</button><button class="edit-btn-preset" data-preset>保存为预设</button></div>`;
@@ -2809,23 +2362,13 @@ function openCustomize(blank){
     editEl.querySelector('[data-apply]').addEventListener('click', e => { e.stopPropagation(); applyEdit(); });
     editEl.querySelector('[data-preset]').addEventListener('click', e => { e.stopPropagation(); savePreset(); });
   }
-  function selectApp(it, noScroll){
-    selected = it; pendingImage = it.iconImage || null;
-    renderEdit(); buildList();
-    /* 点列表：修改区在上方，自动滚回顶部让人直接看到改后的封面/名称 */
-    if (!noScroll){
-      const bodyEl = drawer.querySelector('.custom-body');
-      if (bodyEl){
-        try{ bodyEl.scrollTo({ top: 0, behavior: 'smooth' }); }catch(_){ bodyEl.scrollTop = 0; }
-      }
-    }
-  }
+  function selectApp(it){ selected = it; pendingImage = it.iconImage || null; renderEdit(); buildGrid(); }
   function applyEdit(){
     if (!selected) return;
     const v = (editEl.querySelector('[data-name]').value || '').trim();
     if (v) selected.name = v;
     if (pendingImage) selected.iconImage = pendingImage;
-    render(); buildList();
+    render(); buildGrid();
     flashEdit(editEl, '已应用');
   }
   function savePreset(){
@@ -2881,154 +2424,7 @@ function openCustomize(blank){
     m.addEventListener('click', e => { if (e.target === m) closeCoverModal(); });
   }
 
-  /* ================= 视图：入口页 / 图标自定义 / 状态栏自定义 ================= */
-
-  function setHead(title, back){
-    if (!back){ headEl.className = 'cz-head'; headEl.innerHTML = ''; return; }
-    headEl.className = 'cz-head show';
-    headEl.innerHTML = '<button class="cz-back" data-back type="button" aria-label="返回">' +
-      '<svg viewBox="0 0 24 24"><polyline points="15 5 8 12 15 19"/></svg></button>' +
-      '<span class="cz-head-title">' + title + '</span>';
-    const bk = headEl.querySelector('[data-back]');
-    if (bk) bk.addEventListener('click', e => { e.stopPropagation(); showHome(); });
-  }
-
-  function showHome(){
-    view = 'home';
-    setHead('', false);
-    /* 图标全部用 CSS 形状拼：横条 + 方块 + 圆，带淡阴影 */
-    const FIG_ICON = '<span class="cz-fig cz-fig-icon">' +
-        '<i class="f-bar"></i>' +
-        '<span class="f-row"><i class="f-sq"></i><i class="f-ci"></i></span>' +
-      '</span>';
-    const FIG_STATUS = '<span class="cz-fig cz-fig-status">' +
-        '<span class="f-shell"><i class="f-dot"></i></span>' +
-      '</span>';
-    const FIG_FONT = '<span class="cz-fig cz-fig-font">' +
-        '<i class="f-l1"></i><i class="f-l2"></i>' +
-      '</span>';
-    const FIG_SOUND = '<span class="cz-fig cz-fig-sound">' +
-        '<i class="f-b1"></i><i class="f-b2"></i><i class="f-b3"></i>' +
-      '</span>';
-    const FIG_DOCK = '<span class="cz-fig cz-fig-dock">' +
-        '<span class="f-base"><i></i><i></i><i></i></span>' +
-      '</span>';
-    const ARROW = '<span class="cz-arrow"></span>';
-
-    bodyEl.innerHTML = '<div class="cz-list">' +
-      '<button class="cz-card" data-go="icon" type="button">' +
-        '<span class="cz-main">' + FIG_ICON +
-          '<span class="cz-title">图标自定义</span>' +
-          '<span class="cz-desc">替换 App 的图标与名称，可保存为预设</span>' +
-        '</span>' + ARROW +
-      '</button>' +
-      '<button class="cz-card" data-go="status" type="button">' +
-        '<span class="cz-main">' + FIG_STATUS +
-          '<span class="cz-title">状态栏自定义</span>' +
-          '<span class="cz-desc">调整状态栏的显示样式与内容</span>' +
-        '</span>' + ARROW +
-      '</button>' +
-      '<button class="cz-card" data-go="font" type="button">' +
-        '<span class="cz-main">' + FIG_FONT +
-          '<span class="cz-title">字体自定义</span>' +
-          '<span class="cz-desc">更换图标文字与界面字体，支持字重与字距</span>' +
-        '</span>' + ARROW +
-      '</button>' +
-      '<button class="cz-card" data-go="sound" type="button">' +
-        '<span class="cz-main">' + FIG_SOUND +
-          '<span class="cz-title">声音自定义</span>' +
-          '<span class="cz-desc">设定点击与解锁时的提示音效</span>' +
-        '</span>' + ARROW +
-      '</button>' +
-      '<button class="cz-card" data-go="dock" type="button">' +
-        '<span class="cz-main">' + FIG_DOCK +
-          '<span class="cz-title">Dock 栏自定义</span>' +
-          '<span class="cz-desc">调整 Dock 的背景、圆角与图标间距</span>' +
-        '</span>' + ARROW +
-      '</button>' +
-    '</div>';
-    const GO = { icon: showIconEditor, status: showStatus, font: showFont, sound: showSound, dock: showDock };
-    bodyEl.querySelectorAll('[data-go]').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const fn = GO[btn.getAttribute('data-go')];
-        if (fn) fn();
-      });
-    });
-    bodyEl.scrollTop = 0;
-  }
-
-  function showIconEditor(){
-    view = 'icon';
-    setHead('图标自定义', true);
-    bodyEl.innerHTML =
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
-        '<div class="custom-sec"><div class="custom-edit" data-edit></div></div>' +
-      '</div>' +
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Icon<span class="custom-sec-sub">图标</span></div>' +
-        '<div class="custom-sec no-pad"><div class="custom-list" data-list></div></div>' +
-      '</div>';
-    listEl = bodyEl.querySelector('[data-list]');
-    editEl = bodyEl.querySelector('[data-edit]');
-    bodyEl.scrollTop = 0;
-    /* 默认选中第一个图标，进来就能看到修改块 */
-    if (!selected){
-      const f = listApps()[0];
-      if (f){ selected = f; pendingImage = f.iconImage || null; }
-    }
-    buildList(); renderEdit();
-  }
-
-  function showStatus(){
-    view = 'status';
-    setHead('状态栏自定义', true);
-    bodyEl.innerHTML = '<div class="cz-note">状态栏跟随 iOS 系统显示，这里会陆续加入时间、信号、电量等样式选项。</div>';
-    bodyEl.scrollTop = 0;
-  }
-
-  function showFont(){
-    view = 'font';
-    setHead('字体自定义', true);
-    bodyEl.innerHTML =
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
-        '<div class="custom-sec"><div class="cz-fontdemo">Aa 图标文字</div></div>' +
-      '</div>' +
-      '<div class="cz-note">当前使用 SiteFont（FxyeLuMuHei）。字体切换与字重选项将在这里开放。</div>';
-    bodyEl.scrollTop = 0;
-  }
-
-  function showSound(){
-    view = 'sound';
-    setHead('声音自定义', true);
-    bodyEl.innerHTML =
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Sound<span class="custom-sec-sub">声音</span></div>' +
-        '<div class="custom-sec cz-rows">' +
-          '<div class="cz-row"><span class="cz-row-l">点击音效</span><span class="cz-row-r">关闭</span></div>' +
-          '<div class="cz-row"><span class="cz-row-l">解锁音效</span><span class="cz-row-r">关闭</span></div>' +
-          '<div class="cz-row"><span class="cz-row-l">音量</span><span class="cz-row-r">—</span></div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="cz-note">音效开关与音量调节将在这里开放。</div>';
-    bodyEl.scrollTop = 0;
-  }
-
-  function showDock(){
-    view = 'dock';
-    setHead('Dock 栏自定义', true);
-    bodyEl.innerHTML =
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Dock<span class="custom-sec-sub">预览</span></div>' +
-        '<div class="custom-sec"><div class="cz-dockdemo"><i></i><i></i><i></i><i></i></div></div>' +
-      '</div>' +
-      '<div class="cz-note">Dock 的背景模糊、圆角与图标间距将在这里开放。</div>';
-    bodyEl.scrollTop = 0;
-  }
-
-  showHome();
+  if (!blank){ buildGrid(); renderEdit(); }
   requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
 
   function close(){
@@ -3040,8 +2436,8 @@ function openCustomize(blank){
   }
   drawer.addEventListener('click', e => { if (e.target === drawer) close(); });
 
-  /* 顶部小灰条：下滑收起（内部内容滚到最上面才允许收起，见 wlSheetDismiss） */
-  wlSheetDismiss(drawer, sheet, bodyEl, close);
+  /* 顶部小灰条：下滑收起 */
+  wlSheetDismiss(drawer, sheet, drawer.querySelector('.custom-body'), close);
 }
 
 /* ===== 小组件库（添加小组件） ===== */
@@ -3386,7 +2782,7 @@ function openWallpaperEditor(){
   var ov = document.createElement('div'); ov.className = 'wp-editor';
   var preview = document.createElement('div'); preview.className = 'wp-preview';
   var inner = document.createElement('div'); inner.className = 'wp-preview-inner';
-  /* 缩放比不写死：按当前屏幕的真实尺寸 + 可用空间在 layoutPreview() 里现算 */
+  inner.style.transform = 'scale(' + (300 / 393) + ')';
   var wl = document.createElement('div'); wl.className = 'wallpaper';
   inner.appendChild(wl);
   var pagesClone = document.createElement('div'); pagesClone.className = 'pages'; pagesClone.style.transform = 'none';
@@ -3433,32 +2829,6 @@ function openWallpaperEditor(){
   });
   ov.appendChild(opts);
   phone.appendChild(ov);
-
-  /* 预览里的「手机屏幕」= 当前屏幕的真实尺寸，再按可用空间等比缩小。
-     小屏自动变小，不会再固定 300×650 顶到选项区外面。 */
-  function layoutPreview(){
-    if (!document.body.contains(ov)){ window.removeEventListener('resize', layoutPreview); return; }
-    var pr = phone.getBoundingClientRect();
-    var pw = Math.round(pr.width) || 393, ph = Math.round(pr.height) || 852;
-    var ovR = ov.getBoundingClientRect(), cR = cancel.getBoundingClientRect();
-    var topLimit = (cR.bottom - ovR.top) + 14;      /* 顶部按钮下方再留 14 */
-    /* 底部圆钮区：bottom 30 + 圆 52 + 间距 9 + 文字 11 */
-    var optionsTop = ovR.height - (30 + 52 + 9 + 11);
-    var gap = 40;                                  /* 预览底边到圆钮的间距（之前太近，加大一截） */
-    var availW = Math.max(120, ovR.width - 40);
-    var availH = Math.max(120, optionsTop - gap - topLimit);
-    var s = Math.min(availW / pw, availH / ph, 300 / pw, 0.78);
-    var w = Math.round(pw * s), h = Math.round(ph * s);
-    inner.style.width = pw + 'px';
-    inner.style.height = ph + 'px';
-    inner.style.transform = 'scale(' + s + ')';
-    preview.style.width = w + 'px';
-    preview.style.height = h + 'px';
-    preview.style.top = Math.round(topLimit + (availH - h) / 2) + 'px';
-    preview.style.borderRadius = Math.max(10, Math.round(47 * s)) + 'px';
-  }
-  layoutPreview();
-  window.addEventListener('resize', layoutPreview);
 
   function markSelected(el){ ov.querySelectorAll('.wp-opt-c').forEach(function(x){ x.classList.remove('sel'); }); if (el) el.classList.add('sel'); }
   function pickPhoto(){
@@ -3588,29 +2958,6 @@ phone.addEventListener('pointerdown', e => {
 
   pressTimer = setTimeout(() => {
     longPressed = true;
-
-    /* 先处理 Dock 图标：菜单显示在图标上侧 */
-    if (dockEl){
-      const di = parseInt(dockEl.dataset.dockIndex, 10);
-      const dockItem = (di >= 0 && di < CONFIG.dock.length) ? CONFIG.dock[di] : null;
-      if (dockItem && isApp(dockItem)){
-        startX = null;
-        openContextMenu(dockEl, dockItem, {
-          above: true,
-          /* 改了图标图片后 Dock 要单独重绘（render() 不管 Dock） */
-          afterImage: () => { try{ renderDock(); }catch(_){} },
-          onRemove: () => {
-            const k = CONFIG.dock.indexOf(dockItem);
-            if (k >= 0) CONFIG.dock.splice(k, 1);
-            renderDock(); saveState();
-          },
-          onEditMain: () => enterEdit()
-        });
-        dragCandidate = null;
-        return;
-      }
-    }
-
     const _it = itemEl ? findItemForEl(itemEl) : null;
     if (_it && isApp(_it) && itemEl.closest('.page')){
       startX = null;
@@ -3701,33 +3048,6 @@ window.addEventListener('resize', () => scheduleFit(false));
 window.addEventListener('orientationchange', () => setTimeout(() => scheduleFit(true), 250));
 window.addEventListener('pageshow', () => setTimeout(() => scheduleFit(true), 60));
 
-/* 从后台回到主屏幕 App 时，iOS 先给小窗口(顶部刘海高度读出来是 0)，随后才放大。
-   这段时间先隐藏主屏幕，等窗口到位后立刻重排(这时才量得到刘海)，再显示，避免“图标先贴在最顶上再下移” */
-window.__refit = function(){ try{ fit(); render(); }catch(_){} };
-function waitFullWindow(cb){
-  var n = 0;
-  (function chk(){
-    n++;
-    var sh = Math.max(screen.height || 0, screen.width || 0);
-    if ((window.innerHeight || 0) >= sh - 2 || n > 40){ cb(); return; }   /* 最多等约 1 秒 */
-    setTimeout(chk, 25);
-  })();
-}
-function resumeFit(){
-  try{
-    if (navigator.standalone !== true) return;
-    var de = document.documentElement;
-    de.classList.add('sizing');
-    waitFullWindow(function(){
-      window.__refit();
-      try{ resetScroll(); }catch(_){}
-      requestAnimationFrame(function(){ de.classList.remove('sizing'); });
-    });
-  }catch(_){ try{ document.documentElement.classList.remove('sizing'); }catch(__){} }
-}
-window.addEventListener('pageshow', resumeFit);
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) resumeFit(); });
-
 /* 时钟小组件指针 */
 function tick(){
   const d = new Date();
@@ -3739,58 +3059,7 @@ try{ applyDarkTheme(localStorage.getItem('ios_dark_mode') === '1'); }catch(_){}
 try{ applyShowWidgetNames(localStorage.getItem('ios_show_widget_names') !== '0'); }catch(_){}
 applyFrameGeometry();
 fit(); render(); tick(); updateWallpaperContrast(); setInterval(tick, 1000);
-/* ===== 首屏揭开：等「布局算完 + 字体就绪 + 视口稳定」再一起显示 =====
-   这样图标尺寸、组件坐标、刘海留白、字体字形同时到位，
-   不会出现“先默认→再刷一下”的跳动。 */
-
-/* 从 App 页返回时，iOS 会恢复上一次的滚动位置，导致主屏先“偏上”再回到全屏。
-   直接把历史滚动恢复禁掉，并在揭屏前把滚动位置拉回 0。 */
-try{ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(_){}
-function resetScroll(){
-  try{
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    if (document.body) document.body.scrollTop = 0;
-  }catch(_){}
-}
-resetScroll();
-
-var _revealed = false;
-function revealHome(){
-  if (_revealed) return;
-  _revealed = true;
-  resetScroll();
-  requestAnimationFrame(function(){ document.documentElement.classList.remove('booting'); });
-}
-
-var _fontsDone = false, _loadDone = false;
-function tryReveal(){
-  if (_fontsDone && _loadDone) revealHome();
-}
-try{
-  var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : null;
-  if (fontsReady && fontsReady.then){
-    fontsReady.then(function(){ _fontsDone = true; tryReveal(); },
-                     function(){ _fontsDone = true; tryReveal(); });
-    setTimeout(function(){ _fontsDone = true; tryReveal(); }, 900);   /* 字体慢也不卡白屏 */
-  } else { _fontsDone = true; }
-}catch(_){ _fontsDone = true; }
-
-if (document.readyState === 'complete'){ _loadDone = true; tryReveal(); }
-else window.addEventListener('load', function(){ _loadDone = true; tryReveal(); }, { once: true });
-setTimeout(function(){ _fontsDone = true; _loadDone = true; revealHome(); }, 1500);   /* 兼底 */
-
-window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); resetScroll(); }, 60); });
-
-/* 从 App 返回（含 bfcache 恢复）：先盖住 → 重新套尺寸 → 拉回顶部 → 再揭 */
-window.addEventListener('pageshow', function(){
-  resetScroll();
-  _revealed = false;
-  document.documentElement.classList.add('booting');
-  setTimeout(function(){ try{ fit(); render(); }catch(_){} resetScroll(); }, 16);
-  setTimeout(function(){ resetScroll(); revealHome(); }, 120);
-  setTimeout(revealHome, 600);
-});
+window.addEventListener('load', function(){ setTimeout(function(){ scheduleFit(true); }, 60); });
 
 /* ===== PWA：注册 Service Worker（离线可用 / 秒开） =====
    v3 关键修正：以前装到主屏后一直显示旧 index.html（SW 缓存命中），
