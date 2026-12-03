@@ -490,10 +490,12 @@ html.dark .cz-dockdemo i{background:#3A3A3C}
 html.dark .cz-back{background:none;color:#fff}
 
 /* ===================== 状态栏（由自定义面板驱动，只占刘海那片高） ===================== */
-.sb{position:absolute;left:0;right:0;top:0;height:calc(var(--st,0px));z-index:9;
+/* 高度用 --sbh（JS 算好写进来），不再直接用 --st：
+   --st 在手机边框模式 / 浏览器里可能是 0，那样会把状态栏压成 0 高、内容被裁一半。 */
+.sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,24px);min-height:24px;z-index:9;
   display:none;align-items:center;justify-content:space-between;gap:6px;
   padding:0 20px;font-size:12px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
-  pointer-events:none}
+  box-sizing:border-box;pointer-events:none}
 .sb.on{display:flex}
 .sb.dk{color:#fff}
 .sb-g{display:flex;align-items:center;gap:5px;min-width:0}
@@ -1031,6 +1033,8 @@ html.dark #device .dev-home{background:
 
     var rs = de.style;
     rs.setProperty('--st', st + 'px');
+    /* 状态栏高度：至少有 26px，不会被压成 0 高而只显示一半 */
+    rs.setProperty('--sbh', Math.max(24, st) + 'px');
     rs.setProperty('--icon', icon + 'px');
     rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
     rs.setProperty('--pad', pad.toFixed(2) + 'px');
@@ -1315,6 +1319,10 @@ function fit(){
   rs.setProperty('--icon', icon + 'px');
   rs.setProperty('--radius', CONFIG.iconRadius + 'px');
   rs.setProperty('--st', SAFE_TOP + 'px');
+  /* 状态栏高度：浏览器里 SAFE_TOP=0、手机边框模式也是 0，
+     直接用 --st 会把状态栏压成 0 高（内容被裁一半），所以给个最小值。
+     26px 刚好落在页面顶部的 24px 内边距里，不会压到图标。 */
+  rs.setProperty('--sbh', Math.max(24, SAFE_TOP) + 'px');
   rs.setProperty('--pad', pad + 'px');
   rs.setProperty('--cols', String(cols));
   rs.setProperty('--cellh', CELL_H + 'px');
