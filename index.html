@@ -77,6 +77,8 @@ try{
 :root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
   /* 状态栏下方额外让出的高度（SB.render 里动态写，固定 10px） */
   --sbgap:0px;
+  /* 编辑/完成按钮需要再下让的量（默认 0，刘海屏上不变） */
+  --sbbtn:0px;
   /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
   --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
@@ -118,8 +120,8 @@ html.booting .phone,html.booting .grid{transition:none!important}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
 .page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px)) + var(--sbgap,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
-/* 编辑态的顶部内边距保持原值，不再叠加状态栏偏移（按原样走刘海计算） */
-.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)))}
+/* 编辑态顶部要给「编辑/完成」按钮让位：跟按钮用同一个 --sbbtn，保证不会被压住 */
+.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)) + var(--sbbtn,0px))}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
 
 /* 图标：纯灰底，无图形、无描边 */
@@ -301,7 +303,8 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑/完成按钮 */
 .edit-btn{
-  position:absolute;top:calc(5px + var(--st,0px));left:20px;
+  /* --sbbtn 默认 0（刘海屏上完全不变）；只在状态栏实际比刘海高时才把按钮推到它下面 */
+  position:absolute;top:calc(5px + var(--st,0px) + var(--sbbtn,0px));left:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -315,7 +318,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .editing .edit-btn{display:flex}
 
 .done-btn{
-  position:absolute;top:calc(5px + var(--st,0px));right:20px;
+  position:absolute;top:calc(5px + var(--st,0px) + var(--sbbtn,0px));right:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -330,7 +333,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑菜单 */
 .edit-menu{
-  position:absolute;top:calc(40px + var(--st,0px));left:20px;
+  position:absolute;top:calc(40px + var(--st,0px) + var(--sbbtn,0px));left:20px;
   min-width:148px;border-radius:14px;
   background:rgba(250,250,252,.6);
   backdrop-filter:blur(30px) saturate(180%);
@@ -1202,6 +1205,7 @@ function applyFrameGeometry(){
     rs.setProperty('--frm-radius','0px');
     document.body.classList.remove('phoneframe');
     document.documentElement.classList.remove('phoneframe');
+    repaintWallpaperSafe();   /* 关掉边框也要还原（壁纸层从实色回到透明） */
     return;
   }
   var W = window.innerWidth  || 393;
@@ -1229,13 +1233,33 @@ function applyFrameGeometry(){
   rs.setProperty('--frm-radius', '0px');   /* 直角 */
   document.body.classList.add('phoneframe');
   document.documentElement.classList.add('phoneframe');
+  /* class 落定后再重绘一次壁纸：机身色是 #ececef，壁纸层如果还留着 transparent，
+     就会被机身色盖住（表现为“壁纸变灰了”） */
+  repaintWallpaperSafe();
 }
+/* 安全地重绘壁纸：防重入，且 repaintWallpaper 还没定义时不报错 */
+var _repainting = false;
+var _frmSig = '';
+function repaintWallpaperSafe(force){
+  if (_repainting) return;
+  /* 边框状态没变就不重复重绘（fit 会被 resize 高频调用） */
+  var sig = (isFrameOn() ? '1' : '0') + '|' + (document.body ? document.body.classList.contains('phoneframe') : '');
+  if (!force && sig === _frmSig) return;
+  _frmSig = sig;
+  try{
+    if (typeof repaintWallpaper !== 'function') return;
+    _repainting = true;
+    repaintWallpaper();
+  }catch(_){}finally{ _repainting = false; }
+}
+
 /* 开关按钮调用：存盘 + 重排 */
 function applyPhoneFrame(on){
   try{ localStorage.setItem('ios_phone_frame', on ? '1' : '0'); }catch(_){}
   FRAME_ON = !!on;
   /* 边框开关会改变壁纸的绘制方式（边框下壁纸层不能再透明），要重绘一次 */
   try{ if (typeof repaintWallpaper === 'function') repaintWallpaper(); }catch(_){}
+  _frmSig = '';                       /* 开关变了，下一轮 applyFrameGeometry 必须重绘 */
   if (typeof scheduleFit === 'function') scheduleFit(true);
   else { applyFrameGeometry(); fit(); if (typeof render === 'function') render(); }
 }
@@ -3506,7 +3530,12 @@ function repaintWallpaper(){
        但开机身边框时 body 背景是机身色，不能再靠它显壁纸，否则壁纸会被盖住 → 此时直接给这层上色。
        壁纸模糊/深色模式也需要这一层。壁纸选择器里的预览层不受影响 */
     var _main = !!(w.parentNode && w.parentNode.id === 'phone');
-    var _framed = document.body.classList.contains('phoneframe');
+    /* 边框开关刚切换时，applyFrameGeometry 可能还没跑完（class 没加上），
+       所以这里同时看「开关状态」和「两个 class」：
+       否则会把壁纸层设成 transparent，接着机身底色 #ececef 就把壁纸盖掉了（变成灰色）。 */
+    var _framed = isFrameOn() ||
+                  document.documentElement.classList.contains('phoneframe') ||
+                  (document.body && document.body.classList.contains('phoneframe'));
     w.style.background = (_main && !CONFIG.wallBlur && !_dk && !_framed) ? 'transparent' : css;
     w.classList.toggle('wp-blurred', !!CONFIG.wallBlur);
   });
@@ -3836,10 +3865,23 @@ var SB = (function(){
     return '<span class="sb-el sb-cap"><i></i></span>';
   }
 
-  /* 状态栏开着时，图标网格只往下让一点点（固定 10px），不按刘海高度算。
-     编辑/完成按钮不参与：它们仍按原来的刘海公式定位。 */
+  /* 状态栏开着时：
+     --sbgap  图标网格额外下让 10px（只多一点点呼吸空间）
+     --sbbtn  编辑/完成按钮需要再下让的量：让它们的最低位置 = 状态栏底部 + 4px。
+              刘海屏（--st 已经够高）时为 0，完全不改变原来的定位；
+              开了手机边框时 --st=0，才会把按钮推到状态栏下面。 */
   function syncGap(show){
-    try{ document.documentElement.style.setProperty('--sbgap', show ? '10px' : '0px'); }catch(_){}
+    try{
+      var rs = document.documentElement.style;
+      rs.setProperty('--sbgap', show ? '10px' : '0px');
+      var st = 0, sbh = 0;
+      try{
+        st  = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))  || 0;
+        sbh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sbh')) || 0;
+      }catch(_){}
+      var bump = show ? Math.max(0, (sbh + 4) - (5 + st)) : 0;
+      rs.setProperty('--sbbtn', bump.toFixed(1) + 'px');
+    }catch(_){}
   }
 
   function render(){
