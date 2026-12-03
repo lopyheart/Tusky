@@ -75,6 +75,8 @@ try{
 </script>
 <style>
 :root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
+  /* 状态栏下方额外让出的高度（SB.render 里动态写） */
+  --sbgap:0px;
   /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
   --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
@@ -115,8 +117,8 @@ html.booting .phone,html.booting .grid{transition:none!important}
 #phone>.wallpaper{background:transparent}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
-.page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px))) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
-.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)))}
+.page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px)) + var(--sbgap,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
+.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)) + var(--sbgap,0px))}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
 
 /* 图标：纯灰底，无图形、无描边 */
@@ -298,7 +300,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑/完成按钮 */
 .edit-btn{
-  position:absolute;top:calc(5px + var(--st,0px));left:20px;
+  position:absolute;top:calc(5px + var(--st,0px) + var(--sbgap,0px) + 14px);left:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -312,7 +314,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .editing .edit-btn{display:flex}
 
 .done-btn{
-  position:absolute;top:calc(5px + var(--st,0px));right:20px;
+  position:absolute;top:calc(5px + var(--st,0px) + var(--sbgap,0px) + 14px);right:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -327,7 +329,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑菜单 */
 .edit-menu{
-  position:absolute;top:calc(40px + var(--st,0px));left:20px;
+  position:absolute;top:calc(40px + var(--st,0px) + var(--sbgap,0px) + 14px);left:20px;
   min-width:148px;border-radius:14px;
   background:rgba(250,250,252,.6);
   backdrop-filter:blur(30px) saturate(180%);
@@ -492,7 +494,9 @@ html.dark .cz-back{background:none;color:#fff}
 /* ===================== 状态栏（由自定义面板驱动，只占刘海那片高） ===================== */
 /* 高度用 --sbh（JS 算好写进来），不再直接用 --st：
    --st 在手机边框模式 / 浏览器里可能是 0，那样会把状态栏压成 0 高、内容被裁一半。 */
-.sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,24px);min-height:24px;z-index:9;
+/* z-index 60：高于编辑/完成按钮（32）与图标，低于长按菜单（66）。
+   状态栏永远是最上面那一条，编辑按钮不会盖住它。 */
+.sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,24px);min-height:24px;z-index:60;
   display:none;align-items:center;justify-content:space-between;gap:6px;
   padding:0 20px;font-size:12px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
   box-sizing:border-box;pointer-events:none}
@@ -1346,6 +1350,9 @@ function fit(){
      基准：156px 宽（393×852 下 2×2 卡片的实际宽度）→ wu = 1 */
   var wu = Math.max(0.82, Math.min(1.2, wSpan / 156));
   rs.setProperty('--wu', wu.toFixed(3));
+
+  /* --st 变了（切边框 / 转屏）状态栏高度和下方留白要跟着重算 */
+  try{ if (typeof SB !== 'undefined') SB.render(); }catch(_){}
 }
 
 
@@ -3826,6 +3833,16 @@ var SB = (function(){
     return '<span class="sb-el sb-cap"><i></i></span>';
   }
 
+  /* 状态栏开着时，把下面的内容（图标网格 / 编辑按钮 / 编辑菜单）整体下移。
+     下移量 = 状态栏高度 - 已占用的刘海高度 + 额外呼吸间距 */
+  function syncGap(show){
+    var st = 0;
+    try{ st = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st')) || 0; }catch(_){}
+    var sbh = Math.max(24, st);
+    var gap = show ? (Math.max(0, sbh - st) + 8) : 0;
+    try{ document.documentElement.style.setProperty('--sbgap', gap + 'px'); }catch(_){}
+  }
+
   function render(){
     var box = document.getElementById('sb');
     if (!box) return;
@@ -3834,6 +3851,7 @@ var SB = (function(){
     box.classList.toggle('on', !!c.show);
     box.classList.toggle('dk', document.documentElement.classList.contains('dark') ||
       (phoneEl && phoneEl.classList.contains('wp-dark')));
+    syncGap(!!c.show);
     if (!c.show) return;
     var L = [], M = [], R = [];
     function put(pos, html){ if (!html) return; (pos === 'center' ? M : pos === 'right' ? R : L).push(html); }
