@@ -75,10 +75,8 @@ try{
 </script>
 <style>
 :root{--icon:58px;--radius:14px;--stp:env(safe-area-inset-top,0px);
-  /* 状态栏下方额外让出的高度（SB.render 里动态写） */
+  /* 状态栏下方额外让出的高度（SB.render 里动态写，固定 10px） */
   --sbgap:0px;
-  /* 编辑/完成按钮与编辑菜单要额外下让的高度（状态栏开着时为 24px） */
-  --sbbtn:0px;
   /* --st 直接用 env() 做默认值：字体没加载完、JS 没跑之前，刘海位置就已经预留好了 */
   --st:env(safe-area-inset-top,0px);font-family:"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
@@ -120,8 +118,8 @@ html.booting .phone,html.booting .grid{transition:none!important}
 
 .pages{position:absolute;inset:0;display:flex;width:100%;height:100%;transition:transform .35s cubic-bezier(.3,.8,.3,1);touch-action:pan-y}
 .page{flex:0 0 100%;padding:calc(24px + var(--st, env(safe-area-inset-top,0px)) + var(--sbgap,0px)) var(--pad,27px) 0;transition:padding-top .32s cubic-bezier(.3,.8,.3,1)}
-/* 编辑态顶部还要容纳「编辑/完成」按钮，所以用 --sbbtn 再下让一层，避免按钮压住第一行 */
-.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)) + var(--sbbtn,0px))}
+/* 编辑态的顶部内边距保持原值，不再叠加状态栏偏移（按原样走刘海计算） */
+.editing .page{padding-top:calc(42px + var(--st, env(safe-area-inset-top,0px)))}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),var(--icon));justify-content:space-between;row-gap:var(--rowgap,16px);justify-items:center}
 
 /* 图标：纯灰底，无图形、无描边 */
@@ -303,9 +301,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑/完成按钮 */
 .edit-btn{
-  /* 状态栏高度至少 24px，5px 起会压住；--sbbtn（24px）让它刚好落在状态栏下面。
-     --sbgap 只管图标网格的 6px 微调，不参与按钮定位。 */
-  position:absolute;top:calc(5px + var(--st,0px) + var(--sbbtn,0px));left:20px;
+  position:absolute;top:calc(5px + var(--st,0px));left:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -319,7 +315,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .editing .edit-btn{display:flex}
 
 .done-btn{
-  position:absolute;top:calc(5px + var(--st,0px) + var(--sbbtn,0px));right:20px;
+  position:absolute;top:calc(5px + var(--st,0px));right:20px;
   height:31px;padding:1px 12px;border-radius:15.5px;
   background:rgba(255,255,255,.84);
   backdrop-filter:blur(24px) saturate(180%);
@@ -334,7 +330,7 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* 编辑菜单 */
 .edit-menu{
-  position:absolute;top:calc(40px + var(--st,0px) + var(--sbbtn,0px));left:20px;
+  position:absolute;top:calc(40px + var(--st,0px));left:20px;
   min-width:148px;border-radius:14px;
   background:rgba(250,250,252,.6);
   backdrop-filter:blur(30px) saturate(180%);
@@ -501,9 +497,10 @@ html.dark .cz-back{background:none;color:#fff}
    --st 在手机边框模式 / 浏览器里可能是 0，那样会把状态栏压成 0 高、内容被裁一半。 */
 /* z-index 60：高于编辑/完成按钮（32）与图标，低于长按菜单（66）。
    状态栏永远是最上面那一条，编辑按钮不会盖住它。 */
-.sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,24px);min-height:24px;z-index:60;
-  display:none;align-items:center;justify-content:space-between;gap:6px;
-  padding:0 20px;font-size:12px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
+.sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,30px);min-height:30px;z-index:60;
+  display:none;align-items:flex-end;justify-content:space-between;gap:6px;
+  /* flex-end + 底部 4px：文字靠近这条带的下沿，不再贴屏幕最上边 */
+  padding:0 20px 4px;font-size:12px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
   box-sizing:border-box;pointer-events:none}
 .sb.on{display:flex}
 .sb.dk{color:#fff}
@@ -1042,8 +1039,9 @@ html.dark #device .dev-home{background:
 
     var rs = de.style;
     rs.setProperty('--st', st + 'px');
-    /* 状态栏高度：至少有 26px，不会被压成 0 高而只显示一半 */
-    rs.setProperty('--sbh', Math.max(24, st) + 'px');
+    /* 状态栏带高度：至少 30px。带子高一点 + 文字靠下，
+       状态栏和屏幕顶边之间就有明显的间距了。 */
+    rs.setProperty('--sbh', Math.max(30, st) + 'px');
     rs.setProperty('--icon', icon + 'px');
     rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
     rs.setProperty('--pad', pad.toFixed(2) + 'px');
@@ -1328,10 +1326,10 @@ function fit(){
   rs.setProperty('--icon', icon + 'px');
   rs.setProperty('--radius', CONFIG.iconRadius + 'px');
   rs.setProperty('--st', SAFE_TOP + 'px');
-  /* 状态栏高度：浏览器里 SAFE_TOP=0、手机边框模式也是 0，
-     直接用 --st 会把状态栏压成 0 高（内容被裁一半），所以给个最小值。
-     26px 刚好落在页面顶部的 24px 内边距里，不会压到图标。 */
-  rs.setProperty('--sbh', Math.max(24, SAFE_TOP) + 'px');
+  /* 状态栏带高度：浏览器 / 手机边框模式下 SAFE_TOP=0，
+     直接用 --st 会把状态栏压成 0 高（内容被裁一半），所以给个最小值 30px。
+     30 < 页面顶部内边距（24 + --sbgap 10 = 34），不会压到图标。 */
+  rs.setProperty('--sbh', Math.max(30, SAFE_TOP) + 'px');
   rs.setProperty('--pad', pad + 'px');
   rs.setProperty('--cols', String(cols));
   rs.setProperty('--cellh', CELL_H + 'px');
@@ -3838,15 +3836,10 @@ var SB = (function(){
     return '<span class="sb-el sb-cap"><i></i></span>';
   }
 
-  /* 状态栏开着时：
-     --sbgap  网格额外下让 6px（只多一点点呼吸空间，不按刘海高度算）
-     --sbbtn  编辑/完成按钮与编辑菜单再下让 24px，刚好落在状态栏下面 */
+  /* 状态栏开着时，图标网格只往下让一点点（固定 10px），不按刘海高度算。
+     编辑/完成按钮不参与：它们仍按原来的刘海公式定位。 */
   function syncGap(show){
-    try{
-      var rs = document.documentElement.style;
-      rs.setProperty('--sbgap', show ? '6px' : '0px');
-      rs.setProperty('--sbbtn', show ? '24px' : '0px');
-    }catch(_){}
+    try{ document.documentElement.style.setProperty('--sbgap', show ? '10px' : '0px'); }catch(_){}
   }
 
   function render(){
