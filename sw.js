@@ -1,4 +1,4 @@
-var CACHE = 'ios-home-v65';
+var CACHE = 'ios-home-v66';
 var PRECACHE = [
   './',
   './index.html',
