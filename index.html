@@ -952,8 +952,9 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 /* 我的 / 已添加 两个板块与上方列表的间距 */
 [data-mine-wrap] .wl-sec-label,
 [data-added-wrap] .wl-sec-label{margin-top:14px}
-/* 自定义小组件容器：让 shadow host 撑满 .w（否则 full 尺寸下高度会塔成 0） */
-.widget .w.cw{display:flex}
+/* 自定义小组件容器：让 shadow host 撑满 .w（否则 full 尺寸下高度会塔成 0）
+   底色和内边距全部交给组件自己，所以外层白底 + 0 内边距 */
+.widget .w.cw{display:flex;background:#fff;padding:0;overflow:hidden}
 .widget .w.cw > div{flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%}
 html.dark .wl-add.cancel{background:#3A1F1D;color:#FF6B5E}
 
@@ -1900,6 +1901,19 @@ function cwNormalizeCss(css){
     /* 整页代码里的 100vh / 100vw 换成 100%，否则小组件会被撑到屏幕高、底部内容被裁 */
     .replace(/\b100v(h|w)\b/g, '100%');
 }
+/* --u = 卡片宽度的 1%：内置样式用它做单位，卡片多大都能刚好铺满 */
+function cwAdapt(host){
+  function set(){
+    var w = host.clientWidth || Math.round(host.getBoundingClientRect().width);
+    if (w > 0) host.style.setProperty('--u', (w / 100) + 'px');
+  }
+  set();
+  if (host._cwRO) return;
+  if (typeof ResizeObserver !== 'undefined'){
+    try{ host._cwRO = new ResizeObserver(set); host._cwRO.observe(host); }catch(_){ host._cwRO = null; }
+  }
+  host._cwSetU = set;
+}
 function cwMount(host, cfg){
   if (!host) return;
   var root = host.shadowRoot;
@@ -1911,6 +1925,23 @@ function cwMount(host, cfg){
     root.innerHTML = '<style>' + CW_BASE_CSS + '\n' + css + '</style>' + html;
   } else {
     host.innerHTML = html;
+  }
+  if (cfg.adapt) cwAdapt(host);
+  /* 内置小组件里的标签可点（纯交互，不影响布局） */
+  if (cfg.tabs && root){
+    root.querySelectorAll('.nav-tab').forEach(function(t){
+      t.addEventListener('click', function(e){
+        e.stopPropagation();
+        root.querySelectorAll('.nav-tab').forEach(function(x){ x.classList.remove('active'); });
+        t.classList.add('active');
+      });
+    });
+    var tb = root.querySelector('.theme-btn');
+    if (tb) tb.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pv = root.querySelector('.pv');
+      if (pv) pv.classList.toggle('dark');
+    });
   }
 }
 function cwLoad(){ try{ var a = JSON.parse(localStorage.getItem(CW_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(_){ return []; } }
@@ -1926,7 +1957,7 @@ function widgetEl(w){
     host.style.cssText = 'width:100%;height:100%;display:block';
     box.appendChild(host);
     el.appendChild(box);
-    cwMount(host, { css: w.cwCss || '', html: w.cwHtml || '' });
+    cwMount(host, { css: w.cwCss || '', html: w.cwHtml || '', adapt: !!w.cwAdapt, tabs: !!w.cwTabs });
     el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(w.label || '')}</span>`);
     el.querySelector('.minus').addEventListener('click', e => { e.stopPropagation(); removeItem(el); });
     return el;
@@ -4245,6 +4276,99 @@ function openCustomize(blank){
 }
 
 /* ===== 小组件库（添加小组件） ===== */
+/* ===== 内置「个人主页」小组件（4:4）=====
+   尺寸全部靠 --u（1u = 卡片宽度的 1%，由 cwAdapt 写入）缩放，
+   所以不管卡片多大，东西一个不少、相对位置不变，刚好铺满。 */
+var BW_PROFILE_HTML = [
+  '<div class="pv">',
+  '  <div class="top-bar">',
+  '    <button class="theme-btn" type="button" aria-label="Toggle theme">',
+  '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">',
+  '        <circle cx="12" cy="12" r="4"></circle>',
+  '        <line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line>',
+  '        <line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line>',
+  '        <line x1="4.93" y1="4.93" x2="7.05" y2="7.05"></line><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"></line>',
+  '        <line x1="4.93" y1="19.07" x2="7.05" y2="16.95"></line><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"></line>',
+  '      </svg>',
+  '    </button>',
+  '  </div>',
+  '  <header class="profile-header">',
+  '    <div class="avatar-wrap"></div>',
+  '    <div class="profile-info">',
+  '      <h1 class="display-name">meow :3</h1>',
+  '      <p class="handle">09illenniapain</p>',
+  '      <div class="stats">',
+  '        <div class="stat-item"><span class="stat-number">310</span><span class="stat-label">Posts</span></div>',
+  '        <div class="stat-item"><span class="stat-number">1.2k</span><span class="stat-label">Followers</span></div>',
+  '        <div class="stat-item"><span class="stat-number">520</span><span class="stat-label">Following</span></div>',
+  '      </div>',
+  '    </div>',
+  '  </header>',
+  '  <nav class="nav-tabs" aria-label="Profile sections">',
+  '    <div class="nav-tab active" data-tab="bout">',
+  '      <div class="icon-circle"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2.5 15.09 8.76 22 9.77 17 14.64 18.18 21.52 12 18.27 5.82 21.52 7 14.64 2 9.77 8.91 8.76 12 2.5"/></svg></div>',
+  '      <span class="tab-label">Bout</span>',
+  '    </div>',
+  '    <div class="nav-tab" data-tab="portfolio">',
+  '      <div class="icon-circle"><svg viewBox="0 0 20 24" fill="currentColor"><rect x="2" y="2" width="16" height="20" rx="3"/></svg></div>',
+  '      <span class="tab-label">Portfolio</span>',
+  '    </div>',
+  '    <div class="nav-tab" data-tab="blog">',
+  '      <div class="icon-circle"><svg viewBox="0 0 24 20" fill="currentColor"><rect x="3" y="3" width="18" height="14" rx="4"/></svg></div>',
+  '      <span class="tab-label">Blog</span>',
+  '    </div>',
+  '    <div class="nav-tab" data-tab="contact">',
+  '      <div class="icon-circle"><svg viewBox="0 0 24 22" fill="currentColor"><path d="M4 2h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/></svg></div>',
+  '      <span class="tab-label">Contact</span>',
+  '    </div>',
+  '  </nav>',
+  '</div>'
+].join('\n');
+
+var BW_PROFILE_CSS = [
+  ':host{display:block;width:100%;height:100%;overflow:hidden;background:#fff;border-radius:inherit;',
+  '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"PingFang SC",sans-serif;',
+  '  color:#222;-webkit-font-smoothing:antialiased}',
+  '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}',
+  '.pv{width:100%;height:100%;background:#fff;display:flex;flex-direction:column;',
+  '  padding:calc(var(--u,1px)*7) calc(var(--u,1px)*7) calc(var(--u,1px)*6)}',
+  '.top-bar{display:flex;justify-content:flex-end;flex:none}',
+  '.theme-btn{background:none;border:none;color:#444;padding:calc(var(--u,1px)*1.2);border-radius:50%;',
+  '  display:inline-flex;align-items:center;justify-content:center;cursor:pointer}',
+  '.theme-btn svg{width:calc(var(--u,1px)*7.4);height:calc(var(--u,1px)*7.4)}',
+  '.profile-header{display:flex;align-items:center;gap:calc(var(--u,1px)*5);flex:1 1 auto;min-height:0;',
+  '  margin-top:calc(var(--u,1px)*1.5)}',
+  '.avatar-wrap{width:calc(var(--u,1px)*40);height:calc(var(--u,1px)*40);flex:none;border-radius:50%;background:#f0f0f0;overflow:hidden}',
+  '.avatar-wrap img{width:100%;height:100%;object-fit:cover}',
+  '.profile-info{display:flex;flex-direction:column;gap:calc(var(--u,1px)*1.2);min-width:0}',
+  '.display-name{font-size:calc(var(--u,1px)*8.4);font-weight:700;color:#111;line-height:1.2;',
+  '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.handle{font-size:calc(var(--u,1px)*5);color:#777;line-height:1.2;margin-bottom:calc(var(--u,1px)*1);',
+  '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.stats{display:flex;gap:calc(var(--u,1px)*6);margin-top:calc(var(--u,1px)*.8)}',
+  '.stat-item{display:flex;flex-direction:column}',
+  '.stat-number{font-size:calc(var(--u,1px)*5.4);font-weight:700;color:#111;line-height:1.2}',
+  '.stat-label{font-size:calc(var(--u,1px)*3.8);color:#888;line-height:1.2;margin-top:calc(var(--u,1px)*.6)}',
+  '.nav-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u,1px)*2);text-align:center;',
+  '  flex:none;margin-top:calc(var(--u,1px)*3);padding-top:calc(var(--u,1px)*3)}',
+  '.nav-tab{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u,1px)*3);cursor:pointer}',
+  '.icon-circle{width:calc(var(--u,1px)*26);height:calc(var(--u,1px)*26);border-radius:50%;background:#f2f2f2;',
+  '  border:1px solid #e6e6e6;display:flex;align-items:center;justify-content:center;color:#8c8c8c}',
+  '.icon-circle svg{height:calc(var(--u,1px)*10.4);width:auto}',
+  '.nav-tab.active .icon-circle{background:#e8e8e8;color:#555}',
+  '.tab-label{font-size:calc(var(--u,1px)*4);color:#666;line-height:1.2;white-space:nowrap}',
+  '.nav-tab.active .tab-label{color:#222;font-weight:600}',
+  /* 太阳按钮点一下切深色（与原来一致，只改颜色不改布局） */
+  '.pv.dark{background:#141414}',
+  '.pv.dark .display-name,.pv.dark .stat-number{color:#fff}',
+  '.pv.dark .handle,.pv.dark .stat-label,.pv.dark .tab-label{color:#9a9a9a}',
+  '.pv.dark .nav-tab.active .tab-label{color:#eee}',
+  '.pv.dark .theme-btn{color:#eee}',
+  '.pv.dark .avatar-wrap{background:#2a2a2a}',
+  '.pv.dark .icon-circle{background:#2a2a2a;border-color:#3a3a3a;color:#bbb}',
+  '.pv.dark .nav-tab.active .icon-circle{background:#3a3a3a;color:#eee}'
+].join('\n');
+
 const WIDGET_LIB = [
   {name:'天气',   ratio:'2:1', kind:'weather',   size:'full'},
   {name:'时钟',   ratio:'2:2', kind:'clock',     size:'half'},
@@ -4255,7 +4379,9 @@ const WIDGET_LIB = [
   {name:'备忘录', ratio:'2:2', kind:'notes',     size:'half'},
   {name:'健身记录', ratio:'2:2', kind:'fitness',  size:'half'},
   {name:'地图',   ratio:'4:3', kind:'map',       size:'half'},
-  {name:'天气',   ratio:'2:2', kind:'weather',   size:'half'}
+  {name:'天气',   ratio:'2:2', kind:'weather',   size:'half'},
+  {name:'个人主页', ratio:'4:4', kind:'profile', size:'full', span:[4,4],
+   html:BW_PROFILE_HTML, css:BW_PROFILE_CSS, adapt:true, tabs:true}
 ];
 
 function wlSvgClock(){ return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><line x1="50" y1="50" x2="50" y2="28" stroke="#111" stroke-width="4" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="17" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#ff9500"/></svg>'; }
@@ -4376,12 +4502,18 @@ function openWidgetLibrary(){
     const slot = document.createElement('div'); slot.className = 'wl-preview-slot';
     const pvBox = document.createElement('div'); pvBox.className = 'wl-preview';
     sizePv(pvBox, d.ratio, d.span);
-    if (d.kind){ pvBox.innerHTML = pvInner(d.kind); }
+    if (d.html != null){
+      const host = document.createElement('div');
+      host.style.cssText = 'width:100%;height:100%;display:block';
+      pvBox.appendChild(host);
+      cwMount(host, { css: d.css || '', html: d.html || '', adapt: !!d.adapt, tabs: !!d.tabs });
+    }
+    else if (d.kind){ pvBox.innerHTML = pvInner(d.kind); }
     else {
       const host = document.createElement('div');
       host.style.cssText = 'width:100%;height:100%;display:block';
       pvBox.appendChild(host);
-      cwMount(host, { css: d.css || '', html: d.html || '' });
+      cwMount(host, { css: d.css || '', html: d.html || '', adapt: true });
     }
     slot.appendChild(pvBox);
 
@@ -4408,7 +4540,12 @@ function openWidgetLibrary(){
   function doAdd(d){
     if (added.some(a => a.key === d.key)) return;
     let item;
-    if (d.kind){
+    if (d.html != null){
+      const span = (d.span && d.span.length === 2) ? d.span : ratioSpan(d.ratio);
+      item = { widget: 'cw', size: (span[0] >= 4 ? 'full' : 'half'), span: span,
+               label: (d.name || ''), cwCss: d.css || '', cwHtml: d.html || '',
+               cwAdapt: !!d.adapt, cwTabs: !!d.tabs, cwRatio: d.ratio || '4:4', cwId: d.key || '' };
+    } else if (d.kind){
       item = { widget: (d.kind === 'weather' ? 'weather' : (d.kind === 'clock' ? 'clock' : 'gx')), size: d.size, label: (d.name || '') };
       if (item.widget === 'gx'){ item.wkind = d.kind; item.wname = d.name; item.wratio = d.ratio; }
     } else {
@@ -4441,7 +4578,8 @@ function openWidgetLibrary(){
     const hit = s => !q || String(s || '').indexOf(q) >= 0;
 
     /* 组件库 */
-    const lib = WIDGET_LIB.map((e, i) => ({ key: 'lib' + i, name: e.name, ratio: e.ratio, kind: e.kind, size: e.size }))
+    const lib = WIDGET_LIB.map((e, i) => ({ key: 'lib' + i, name: e.name, ratio: e.ratio, kind: e.kind,
+        size: e.size, span: e.span, html: e.html, css: e.css, adapt: e.adapt, tabs: e.tabs }))
       .filter(d => hit(d.name) && !isAdded(d));
     listEl.innerHTML = '';
     if (!lib.length) listEl.innerHTML = '<div class="wl-empty">' + (q ? '未找到小组件' : '都添加过了') + '</div>';
@@ -4680,7 +4818,7 @@ function openCwStudio(onSaved){
 /* ===== 桌面预设抽屉 ===== */
 function saveDesktopPreset(name, cover){
   try{
-    var data = { name: name, cover: cover || '', items: CONFIG.items.map(function(it){ return { name: it.name, icon: it.icon, url: it.url, widget: it.widget, size: it.size, label: it.label, wkind: it.wkind, wname: it.wname, wratio: it.wratio, cwCss: it.cwCss, cwHtml: it.cwHtml, cwRatio: it.cwRatio, cwId: it.cwId, span: it.span, folder: it.folder, iconImage: it.iconImage, _p: it._p, _r: it._r, _c: it._c }; }), dock: CONFIG.dock, wallBg: CONFIG.wallBg, wallImg: CONFIG.wallImg, wallBlur: CONFIG.wallBlur };
+    var data = { name: name, cover: cover || '', items: CONFIG.items.map(function(it){ return { name: it.name, icon: it.icon, url: it.url, widget: it.widget, size: it.size, label: it.label, wkind: it.wkind, wname: it.wname, wratio: it.wratio, cwCss: it.cwCss, cwHtml: it.cwHtml, cwRatio: it.cwRatio, cwId: it.cwId, span: it.span, cwAdapt: it.cwAdapt, cwTabs: it.cwTabs, folder: it.folder, iconImage: it.iconImage, _p: it._p, _r: it._r, _c: it._c }; }), dock: CONFIG.dock, wallBg: CONFIG.wallBg, wallImg: CONFIG.wallImg, wallBlur: CONFIG.wallBlur };
     var all = JSON.parse(localStorage.getItem('ios_desktop_presets') || '{}');
     all[name] = data;
     localStorage.setItem('ios_desktop_presets', JSON.stringify(all));
