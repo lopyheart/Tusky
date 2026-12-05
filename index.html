@@ -429,6 +429,9 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
    导致折叠展开后整个抽屉不能滑动 */
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
+/* 自定义抽屉背景是灰的，里面的小方块改白底才能分层 */
+.cz-sheet .custom-sec{background:#fff}
+html.dark .cz-sheet .custom-sec{background:#1C1C1E}
 /* 标题也用全站字体（原来单独用 ZSFT-bb） */
 .custom-sec-title{font-family:inherit;font-size:calc(14px * var(--fss,1));font-weight:400;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
 .custom-sec-sub{display:block;font-family:inherit;font-size:calc(9.5px * var(--fss,1));font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
@@ -446,10 +449,11 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
 .custom-empty{padding:22px 14px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#8a8f98}
 
 /* ===== 自定义入口页：白底圆角浅灰描边按钮 ===== */
-.cz-sheet{background:#fff}
+.cz-sheet{background:#F2F2F7}
+
 /* 小灰条下方的小标题：字体 / 颜色 / 高度 / 内边距 / 行高全部照搬预设菜单的 .preset-titlebar，
    只把背景换成白色（因为自定义抽屉是白底）。 */
-.cz-titlebar{flex:none;background:#fff;color:#8e8e93;font-size:calc(10.5px * var(--fss,1));font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
+.cz-titlebar{flex:none;background:#F2F2F7;color:#8e8e93;font-size:calc(10.5px * var(--fss,1));font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
 html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
 .cz-head.show{display:flex}
@@ -461,9 +465,6 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-toggles{display:flex;flex-direction:column;gap:12px}
 /* 开关组 + 卡片列表：统一 12px 间距，和卡片之间一致 */
 .cz-wrap{display:flex;flex-direction:column;gap:12px}
-/* Dock 自定义里的开关不要包一层灰底 */
-.sb-toggle-plain .preset-toggle{background:none;padding:0;border:.75px solid #E3E4E8;padding:14.5px 14px}
-html.dark .sb-toggle-plain .preset-toggle{background:none}
 .cz-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cz-card.wide{grid-column:span 2}
 .cz-card.sq{aspect-ratio:1/1;flex-direction:column;align-items:flex-start;justify-content:center;
@@ -476,7 +477,7 @@ html.dark .sb-toggle-plain .preset-toggle{background:none}
 .cz-card.sq .cz-arrow{position:absolute;right:14px;top:16px;margin:0}
 /* 卡片：左侧一列（图标在上、标题、说明）+ 右侧垂直居中的小箭头 */
 .cz-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:18px 18px 18px 18px;
-  border-radius:26px;background:#fff;border:.75px solid #E3E4E8;font-family:inherit;cursor:pointer;
+  border-radius:26px;background:#fff;border:none;font-family:inherit;cursor:pointer;
   transition:transform .14s ease,background .18s ease,border-color .18s ease}
 .cz-card:active{transform:scale(.985);background:#FAFAFB;border-color:#D8DAE0}
 .cz-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
@@ -683,7 +684,9 @@ html.dark .cz-reset{background:#2C2C2E;color:#d1d1d6}
 .cz-row-l{font-size:calc(13px * var(--fss,1));color:#111}
 .cz-row-r{font-size:calc(12.5px * var(--fss,1));color:#9aa0a8}
 .cz-dockdemo{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;
-  border-radius:18px;background:rgba(235,235,240,.55);border:.5px solid rgba(255,255,255,.55)}
+  border-radius:18px;background:rgba(235,235,240,.55);border:.5px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 18px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06)}
+html.dark .cz-dockdemo{box-shadow:0 6px 18px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}
 .cz-dockdemo i{display:block;width:30px;height:30px;border-radius:8px;background:#D9D9D9}
 html.dark .cz-fontdemo{color:#fff}
 html.dark .cz-row + .cz-row{border-top-color:rgba(255,255,255,.1)}
@@ -960,8 +963,7 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .preset-list-empty{padding:12px 2px;text-align:center;color:#9aa0a8;font-size:calc(12.5px * var(--fss,1))}
 /* 开关卡：白底 + 灰色描边（原来无描边，放在白底上会看不出边界） */
 .preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;
-  border:.75px solid #E3E4E8;border-radius:16px;padding:14.5px 14px;box-sizing:border-box}
-html.dark .preset-toggle{border-color:#3F3F42}
+  border:none;border-radius:16px;padding:14.5px 14px;box-sizing:border-box}
 .preset-toggle-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .preset-toggle-title{font-size:calc(12.5px * var(--fss,1));font-weight:400;color:#111;line-height:1.25}
 .preset-toggle-desc{font-size:calc(9px * var(--fss,1));color:#9aa0a8;margin-top:0;line-height:1.3}
