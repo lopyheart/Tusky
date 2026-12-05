@@ -506,9 +506,11 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-fontdemo{font-size:calc(26px * var(--fss,1));font-weight:600;color:#111;letter-spacing:-.4px;text-align:center;padding:6px 0}
 
 /* ===== 字体预览卡（白底、直角、灰描边） ===== */
+/* 卡片 + 预设列表的统一容器：让预设列表看起来是从卡片里滑出来的 */
+.fprev-wrap{position:relative;width:100%}
 /* 正方形卡片：靠 aspect-ratio 锁定 1:1 */
 .fprev{background:#fff;border:1px solid #E3E4E8;border-radius:0;overflow:hidden;color:#111;
-  display:flex;flex-direction:column;aspect-ratio:1/1}
+  display:flex;flex-direction:column;aspect-ratio:1/1;box-sizing:border-box}
 html.dark .fprev{background:#1C1C1E;border-color:#3F3F42;color:#fff}
 .fprev-row{display:flex;align-items:center;justify-content:space-between;padding:0 12px;height:38px;flex:none}
 .fprev-name{font-size:calc(10px * var(--fss,1));color:#9aa0a8;letter-spacing:.3px;font-family:"SiteFont",-apple-system,sans-serif}
@@ -528,9 +530,43 @@ html.dark .fprev-line{color:#d8d8de}
 .fprev-icons{display:flex;align-items:center;gap:15px;color:#6e6e78}
 html.dark .fprev-icons{color:#c7c7cc}
 .fprev-icons .iconfont{font-size:calc(16px * var(--fss,1));line-height:1}
-.fprev-a{font-size:calc(15px * var(--fss,1));font-weight:600;line-height:1;letter-spacing:.5px}
+/* A 按钮：可点，用来展开预设列表 */
+.fprev-a{font-size:calc(15px * var(--fss,1));font-weight:600;line-height:1;letter-spacing:.5px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fprev-a:active{opacity:.55}
 .fprev-clip{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.fprev-send{font-size:calc(10.5px * var(--fss,1));font-weight:700;color:#0A84FF;letter-spacing:.6px}
+.fprev-send{font-size:calc(10.5px * var(--fss,1));font-weight:700;color:#558BBE;letter-spacing:.6px}
+/* 加号：改预览文字 */
+.fprev-plus{cursor:pointer}
+.fprev-plus:active{opacity:.55}
+/* 从卡片里“滑出来”的预设列表：紧贴卡片下方、无圆角无间距，描边/分割线与卡片一致 */
+.fprev-presets{margin-top:-1px;border:1px solid #E3E4E8;border-radius:0;background:#fff;
+  overflow:hidden;max-height:0;transition:max-height .26s cubic-bezier(.2,.9,.3,1);box-sizing:border-box}
+.fprev-presets.open{max-height:44vh;overflow-y:auto}
+html.dark .fprev-presets{background:#1C1C1E;border-color:#3F3F42}
+.fprev-presets .fpres-row + .fpres-row{border-top:1px solid #E3E4E8}
+html.dark .fprev-presets .fpres-row + .fpres-row{border-top-color:#3F3F42}
+/* 编辑文字弹层 */
+.cz-edittext{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.32);display:flex;align-items:center;
+  justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease}
+.cz-edittext.show{opacity:1}
+.cz-edittext-box{width:100%;max-width:340px;background:#fff;border-radius:18px;padding:16px;
+  box-shadow:0 20px 50px rgba(0,0,0,.28);transform:scale(.95);transition:transform .24s cubic-bezier(.2,.9,.3,1.2)}
+.cz-edittext.show .cz-edittext-box{transform:scale(1)}
+html.dark .cz-edittext-box{background:#1C1C1E}
+.cz-edittext-title{font-size:calc(14px * var(--fss,1));font-weight:600;color:#111;margin-bottom:10px}
+html.dark .cz-edittext-title{color:#fff}
+.cz-edittext-ta{width:100%;min-height:110px;border:.75px solid #E3E4E8;border-radius:10px;background:#fff;
+  padding:9px 11px;font-family:inherit;font-size:calc(12.5px * var(--fss,1));line-height:1.7;color:#111;
+  outline:none;resize:none;box-sizing:border-box}
+html.dark .cz-edittext-ta{background:#2C2C2E;border-color:#3F3F42;color:#fff}
+.cz-edittext-row{display:flex;gap:9px;margin-top:11px}
+.cz-edittext-row button{flex:1;height:38px;border:none;border-radius:10px;font-family:inherit;
+  font-size:calc(13px * var(--fss,1));font-weight:600;cursor:pointer}
+.cz-edittext-row .ok{background:#111;color:#fff}
+.cz-edittext-row .no{background:#F2F2F7;color:#3c3c43}
+html.dark .cz-edittext-row .ok{background:#fff;color:#111}
+html.dark .cz-edittext-row .no{background:#2C2C2E;color:#d1d1d6}
 /* ===== 字体自定义控件 ===== */
 .cz-seg{display:flex;gap:3px;padding:3px;background:#F2F2F7;border-radius:11px;margin-bottom:12px}
 .cz-seg button{flex:1;height:30px;border:none;background:none;border-radius:8px;cursor:pointer;
@@ -3474,24 +3510,25 @@ function openCustomize(blank){
 
     /* 预览卡：白底直角灰描边，模拟一张便签 */
     const previewCard =
-      '<div class="fprev" data-prev>' +
-        '<div class="fprev-row">' +
-          '<span class="fprev-name">Name-</span>' +
-          '<span class="fprev-x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></span>' +
+      '<div class="fprev-wrap">' +
+        '<div class="fprev" data-prev>' +
+          '<div class="fprev-row">' +
+            '<span class="fprev-name">Name-</span>' +
+            '<span class="fprev-x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></span>' +
+          '</div>' +
+          '<div class="fprev-div"></div>' +
+          '<div class="fprev-body"><div class="fprev-line" data-demo>' + POEM + '</div></div>' +
+          '<div class="fprev-div"></div>' +
+          '<div class="fprev-bar">' +
+            '<span class="fprev-icons">' +
+              '<span class="fprev-a" data-openpresets>A</span>' + CLIP +
+              '<i class="iconfont icon-jia fprev-plus" data-edittext></i>' +
+            '</span>' +
+            '<span class="fprev-send">SEND</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="fprev-div"></div>' +
-        '<div class="fprev-body"><div class="fprev-line" data-demo>' + POEM + '</div></div>' +
-        '<div class="fprev-div"></div>' +
-        '<div class="fprev-bar">' +
-          '<span class="fprev-icons">' +
-            '<span class="fprev-a">A</span>' + CLIP +
-            '<i class="iconfont icon-jia"></i>' +
-          '</span>' +
-          '<span class="fprev-send">SEND</span>' +
-        '</div>' +
+        '<div class="fprev-presets" data-presets><div class="fpres" data-fpres></div></div>' +
       '</div>';
-
-    const presetBox = '<div class="cz-presetbox"><div class="fpres" data-fpres></div></div>';
 
     bodyEl.innerHTML =
       /* ===== 预览 ===== */
@@ -3499,8 +3536,6 @@ function openCustomize(blank){
         '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
         '<div class="custom-sec" style="padding:0;background:none">' + previewCard + '</div>' +
       '</div>' +
-      /* ===== 预设列表（在「修改」标题上面） ===== */
-      '<div class="custom-block">' + presetBox + '</div>' +
       /* ===== 修改 ===== */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
@@ -3749,6 +3784,57 @@ function openCustomize(blank){
       }));
     }
     renderPresets();
+
+    /* A 按钮：展开 / 收起预设列表（从卡片下方滑出） */
+    const presetsWrap = bodyEl.querySelector('[data-presets]');
+    const openBtn = bodyEl.querySelector('[data-openpresets]');
+    if (openBtn && presetsWrap) openBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const on = presetsWrap.classList.toggle('open');
+      if (on) renderPresets();
+    });
+
+    /* 加号：编辑预览卡片中间的文字 */
+    const plusBtn = bodyEl.querySelector('[data-edittext]');
+    if (plusBtn && demo){
+      let savedTxt = '';
+      try{ savedTxt = localStorage.getItem('ios_fprev_text') || ''; }catch(_){}
+      if (savedTxt) demo.textContent = savedTxt;
+
+      plusBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const m = document.createElement('div');
+        m.className = 'cz-edittext';
+        m.innerHTML = '<div class="cz-edittext-box">' +
+          '<div class="cz-edittext-title">编辑预览文字</div>' +
+          '<textarea class="cz-edittext-ta" data-ta></textarea>' +
+          '<div class="cz-edittext-row">' +
+            '<button class="no" data-cancel2 type="button">取消</button>' +
+            '<button class="ok" data-ok2 type="button">完成</button>' +
+          '</div>' +
+        '</div>';
+        drawer.appendChild(m);
+        const ta = m.querySelector('[data-ta]');
+        ta.value = demo.textContent || '';
+        requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('show')));
+        ta.addEventListener('pointerdown', ev => ev.stopPropagation());
+        ta.addEventListener('click', ev => ev.stopPropagation());
+        function close2(){
+          m.classList.remove('show');
+          setTimeout(() => m.remove(), 240);
+        }
+        m.querySelector('[data-cancel2]').addEventListener('click', ev => { ev.stopPropagation(); close2(); });
+        m.querySelector('[data-ok2]').addEventListener('click', ev => {
+          ev.stopPropagation();
+          const v = ta.value || '';
+          demo.textContent = v;
+          try{ localStorage.setItem('ios_fprev_text', v); }catch(_){}
+          close2();
+        });
+        m.addEventListener('click', ev => { if (ev.target === m) close2(); });
+        setTimeout(() => { try{ ta.focus(); }catch(_){} }, 120);
+      });
+    }
 
     /* ===== 保存为预设：保存同时才真正应用 ===== */
     const renameBox = bodyEl.querySelector('[data-rename]');
