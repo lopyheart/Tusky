@@ -458,7 +458,9 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
 .cz-head-title{font-size:calc(14px * var(--fss,1));font-weight:400;color:#111;letter-spacing:-.1px}
 /* 两列网格：宽卡跨两列，方卡占一列（状态栏 + Dock 放同一行） */
-.cz-toggles{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.cz-toggles{display:flex;flex-direction:column;gap:12px}
+/* 开关组 + 卡片列表：统一 12px 间距，和卡片之间一致 */
+.cz-wrap{display:flex;flex-direction:column;gap:12px}
 /* Dock 自定义里的开关不要包一层灰底 */
 .sb-toggle-plain .preset-toggle{background:none;padding:0;border:.75px solid #E3E4E8;padding:14.5px 14px}
 html.dark .sb-toggle-plain .preset-toggle{background:none}
@@ -3300,7 +3302,7 @@ function openCustomize(blank){
       '</div>';
 
     /* 布局：第1行 图标，第2行 字体，第3行 状态栏 + Dock（方卡各占一列），第4行 声音 */
-    bodyEl.innerHTML = toggles + '<div class="cz-list">' +
+    bodyEl.innerHTML = '<div class="cz-wrap">' + toggles + '<div class="cz-list">' +
       '<button class="cz-card wide" data-go="icon" type="button">' +
         '<span class="cz-main">' + FIG_ICON +
           '<span class="cz-title">图标自定义</span>' +
@@ -3331,7 +3333,7 @@ function openCustomize(blank){
           '<span class="cz-desc">设定点击与解锁时的提示音效</span>' +
         '</span>' + ARROW +
       '</button>' +
-    '</div>';
+    '</div></div>';
     const GO = { icon: showIconEditor, status: showStatus, font: showFont, sound: showSound, dock: showDock };
     bodyEl.querySelectorAll('[data-go]').forEach(btn => {
       btn.addEventListener('click', e => {
