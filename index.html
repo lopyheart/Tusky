@@ -431,6 +431,10 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 
 /* ===== 自定义入口页：白底圆角浅灰描边按钮 ===== */
 .cz-sheet{background:#fff}
+/* 小灰条下方的小标题：字体 / 颜色 / 高度 / 内边距 / 行高全部照搬预设菜单的 .preset-titlebar，
+   只把背景换成白色（因为自定义抽屉是白底）。 */
+.cz-titlebar{flex:none;background:#fff;color:#8e8e93;font-size:10.5px;font-weight:400;line-height:1;padding:20px 16px 41.5px;text-align:center;letter-spacing:.2px}
+html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-head{display:none;flex:none;align-items:center;gap:9px;padding:2px 16px 8px}
 .cz-head.show{display:flex}
 .cz-back{width:26px;height:30px;flex:none;border:none;border-radius:0;background:none;color:#333;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -567,6 +571,14 @@ html.dark .sb-chip.on{background:#fff;color:#111}
 .sb-sub{display:none;padding:0 16px 14px}
 .sb-item.open .sb-sub{display:block}
 .sb-sub-t{font-size:10px;color:#9aa0a8;margin:0 0 7px 1px;letter-spacing:.3px}
+/* 面板顶部预览：一块迷你状态栏 */
+.sb-prev{display:flex;align-items:center;justify-content:space-between;gap:6px;
+  height:44px;padding:0 14px;border-radius:14px;box-sizing:border-box;
+  background:#fff;border:.5px solid #E3E4E8;
+  font-size:11.5px;font-weight:600;letter-spacing:-.1px;color:#111;overflow:hidden}
+.sb-prev.off{justify-content:center;color:#9aa0a8;font-size:12px;font-weight:500}
+html.dark .sb-prev{background:#1C1C1E;border-color:#3F3F42;color:#fff}
+html.dark .sb-prev.off{color:#8E8E93}
 .sb-mini{display:flex;flex-direction:column}
 .sb-mini + .sb-mini{margin-top:11px}
 .sb-mini-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 1px 7px}
@@ -1055,9 +1067,8 @@ html.dark #device .dev-home{background:
 
     var rs = de.style;
     rs.setProperty('--st', st + 'px');
-    /* 状态栏带高度：至少 30px。带子高一点 + 文字靠下，
-       状态栏和屏幕顶边之间就有明显的间距了。 */
-    rs.setProperty('--sbh', Math.max(30, st) + 'px');
+    /* 状态栏带高度：至少 30px；没开手机边框时再 +3px。 */
+    rs.setProperty('--sbh', (Math.max(30, st) + (framed ? 0 : 3)) + 'px');
     rs.setProperty('--icon', icon + 'px');
     rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
     rs.setProperty('--pad', pad.toFixed(2) + 'px');
@@ -1384,8 +1395,8 @@ function fit(){
   rs.setProperty('--st', SAFE_TOP + 'px');
   /* 状态栏带高度：浏览器 / 手机边框模式下 SAFE_TOP=0，
      直接用 --st 会把状态栏压成 0 高（内容被裁一半），所以给个最小值 30px。
-     30 < 页面顶部内边距（24 + --sbgap 10 = 34），不会压到图标。 */
-  rs.setProperty('--sbh', Math.max(30, SAFE_TOP) + 'px');
+     没开手机边框时再 +3px（用户要求上调一点）。 */
+  rs.setProperty('--sbh', (Math.max(30, SAFE_TOP) + (FRAME_ON ? 0 : 3)) + 'px');
   rs.setProperty('--pad', pad + 'px');
   rs.setProperty('--cols', String(cols));
   rs.setProperty('--cellh', CELL_H + 'px');
@@ -2915,6 +2926,7 @@ function openCustomize(blank){
   /* 外壳：顶部小灰条 + 返回标题栏 + 内容区（内容由视图函数渲染） */
   drawer.innerHTML = `<div class="custom-sheet cz-sheet">
       <div class="custom-grab" data-grab><div class="custom-grabber"></div></div>
+      <div class="cz-titlebar" data-titlebar>自定义</div>
       <div class="cz-head" data-head></div>
       <div class="custom-body" data-body></div>
     </div>`;
@@ -3040,7 +3052,10 @@ function openCustomize(blank){
 
   /* ================= 视图：入口页 / 图标自定义 / 状态栏自定义 ================= */
 
+  const titlebarEl = drawer.querySelector('[data-titlebar]');
   function setHead(title, back){
+    /* 入口页显示「自定义」小标题（跟预设菜单同款）；进子页就收起，换成返回箭头那一行 */
+    if (titlebarEl) titlebarEl.style.display = back ? 'none' : '';
     if (!back){ headEl.className = 'cz-head'; headEl.innerHTML = ''; return; }
     headEl.className = 'cz-head show';
     headEl.innerHTML = '<button class="cz-back" data-back type="button" aria-label="返回">' +
@@ -3191,6 +3206,11 @@ function openCustomize(blank){
       ).join('') + '</div></div>';
 
     bodyEl.innerHTML =
+      /* 0. 顶部预览：黑底标题 + 小灰字，和其它自定义页一致 */
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
+        '<div class="custom-sec">' + SB.previewHTML() + '</div>' +
+      '</div>' +
       /* 1. 总开关 */
       '<div class="sb-card" style="margin-bottom:2px">' +
         '<div class="sb-toggle">' +
@@ -3922,6 +3942,18 @@ var SB = (function(){
     }catch(_){}
   }
 
+  /* 把配置排成「左 / 中 / 右」三组 HTML —— 主屏状态栏和面板预览共用同一套逻辑 */
+  function groups(c){
+    var L = [], M = [], R = [];
+    function put(pos, html){ if (!html) return; (pos === 'center' ? M : pos === 'right' ? R : L).push(html); }
+    if (c.carrier) put(c.pos.carrier || 'left', '<span class="sb-el">' + esc(c.carrier) + '</span>');
+    put(c.pos.signal || 'left', el(c, 'signal'));
+    put(c.pos.wifi || 'left', el(c, 'wifi'));
+    put(c.pos.time || 'center', el(c, 'time'));
+    put(c.pos.battery || 'right', batt(c));
+    return { L: L.join(''), M: M.join(''), R: R.join('') };
+  }
+
   function render(){
     var box = document.getElementById('sb');
     if (!box) return;
@@ -3932,19 +3964,24 @@ var SB = (function(){
       (phoneEl && phoneEl.classList.contains('wp-dark')));
     syncGap(!!c.show);
     if (!c.show) return;
-    var L = [], M = [], R = [];
-    function put(pos, html){ if (!html) return; (pos === 'center' ? M : pos === 'right' ? R : L).push(html); }
-    if (c.carrier) put(c.pos.carrier || 'left', '<span class="sb-el">' + esc(c.carrier) + '</span>');
-    put(c.pos.signal || 'left', el(c, 'signal'));
-    put(c.pos.wifi || 'left', el(c, 'wifi'));
-    put(c.pos.time || 'center', el(c, 'time'));
-    put(c.pos.battery || 'right', batt(c));
-    box.querySelector('.sb-g.l').innerHTML = L.join('');
-    box.querySelector('.sb-g.c').innerHTML = M.join('');
-    box.querySelector('.sb-g.r').innerHTML = R.join('');
+    var g = groups(c);
+    box.querySelector('.sb-g.l').innerHTML = g.L;
+    box.querySelector('.sb-g.c').innerHTML = g.M;
+    box.querySelector('.sb-g.r').innerHTML = g.R;
+  }
+  /* 面板里的预览：返回一整块迷你状态栏 */
+  function previewHTML(){
+    var c = load();
+    if (!c.show) return '<div class="sb-prev off">状态栏已关闭</div>';
+    var g = groups(c);
+    return '<div class="sb-prev">' +
+      '<div class="sb-g l">' + g.L + '</div>' +
+      '<div class="sb-g c">' + g.M + '</div>' +
+      '<div class="sb-g r">' + g.R + '</div>' +
+    '</div>';
   }
   function tick(){ var b = document.getElementById('sb'); if (b && b.classList.contains('on')) render(); }
-  return { load: load, save: save, render: render, tick: tick, DEF: DEF };
+  return { load: load, save: save, render: render, tick: tick, DEF: DEF, groups: groups, previewHTML: previewHTML };
 })();
 
 /* ===== 手势整合 ===== */
