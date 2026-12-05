@@ -947,16 +947,22 @@ html.dark .wl-edit{background:none;color:#8E8E93}
 .we-prev{display:flex;align-items:center;justify-content:center;padding:2px 16px 14px;flex:none}
 .we-prevbox{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06)}
 .we-body{padding:0 16px 14px;flex:1;min-height:0;overflow-y:auto}
-.we-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
-  background:#F2F2F7;border-radius:14px;padding:12px 14px}
-.we-row-l{font-size:calc(13px * var(--fss,1));color:#111}
-/* 名称行：上下排（标题在上、输入框在下） */
-.we-row.col{flex-direction:column;align-items:stretch;gap:8px}
-.we-in{width:100%;height:36px;border:.75px solid #E3E4E8;border-radius:10px;background:#fff;
-  padding:0 12px;font-family:inherit;font-size:calc(13px * var(--fss,1));color:#111;
-  outline:none;box-sizing:border-box;-webkit-user-select:text;user-select:text}
-.we-in:focus{border-color:#c4c9d4}
-html.dark .we-in{background:#1C1C1E;border-color:#3F3F42;color:#fff}
+/* 一整块灰底容器：名和头像都在里面，圆角只包一次，中间用细线分隔 */
+.we-card{background:#F2F2F7;border-radius:14px;padding:2px 14px}
+.we-f{display:flex;flex-direction:column;gap:2px;padding:12px 0}
+/* 两块之间一条分割线（缩进一点点，贴着灰底内部） */
+.we-f + .we-f{border-top:.5px solid rgba(0,0,0,.09)}
+.we-f.row{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.we-f-t{font-size:calc(13px * var(--fss,1));color:#111;flex:none}
+/* 输入框不做单独底色/描边，直接坐在灰底上，避免两层圆角扭在一起 */
+.we-in{width:100%;height:26px;padding:0;border:none;border-radius:0;background:none;
+  font-family:inherit;font-size:calc(13px * var(--fss,1));color:#111;outline:none;
+  box-sizing:border-box;-webkit-user-select:text;user-select:text}
+.we-in::placeholder{color:#9aa0a8}
+html.dark .we-card{background:#2C2C2E}
+html.dark .we-f + .we-f{border-top-color:rgba(255,255,255,.12)}
+html.dark .we-f-t{color:#fff}
+html.dark .we-in{background:none;color:#fff}
 .we-row-r{display:flex;gap:8px;flex:none}
 .we-btn{height:30px;padding:0 12px;border-radius:9px;border:none;background:#fff;
   font-family:inherit;font-size:calc(11.5px * var(--fss,1));color:#3c3c43;cursor:pointer}
@@ -964,8 +970,6 @@ html.dark .we-in{background:#1C1C1E;border-color:#3F3F42;color:#fff}
 .we-btn:active{filter:brightness(.95)}
 .we-note{font-size:calc(11.5px * var(--fss,1));color:#9aa0a8;text-align:center;padding:14px 0}
 html.dark .we-prevbox{background:#1C1C1E}
-html.dark .we-row{background:#2C2C2E}
-html.dark .we-row-l{color:#fff}
 html.dark .we-btn{background:#3A3A3C;color:#fff}
 html.dark .we-btn.ghost{background:transparent;color:#8E8E93}
 .wl-preview-slot{width:112px;height:56px;flex:none;display:flex;align-items:center;justify-content:center}
@@ -1478,8 +1482,9 @@ const CONFIG = {
     {name:"音乐", icon:"music"},
   ],
   items: [
-    {widget:"weather", size:"half", label:"ovo"},
-    {widget:"clock", size:"half", label:"uxu"},
+    /* 默认主页小组件：个人主页（4 列 × 4 行），内容来自 WIDGET_LIB 里的 lib0 */
+    {widget:"cw", size:"full", span:[4,4], cwSrcKey:"lib0", cwAdapt:true, cwTabs:true,
+     cwRatio:"4:4", label:"个人主页"},
     {name:"相机", icon:"camera"},
     {name:"照片", icon:"image"},
     {name:"日历", icon:"calendar"},
@@ -1826,6 +1831,33 @@ function saveState(){
     }));
   }catch(_){}
 }
+/* 旧版默认组件（天气 ovo / 时钟 uxu）换成新的「个人主页」组件；
+   只改默认自带的那个，用户自己添加的不动 */
+function defaultProfileItem(){
+  return { widget:"cw", size:"full", span:[4,4], cwSrcKey:"lib0", cwAdapt:true, cwTabs:true,
+           cwRatio:"4:4", label:"个人主页" };
+}
+function migrateDefaultWidget(){
+  try{
+    var arr = CONFIG.items || [];
+    var hit = -1, oldCnt = 0;
+    arr.forEach(function(it, i){
+      if (!it) return;
+      if (it.widget === 'weather' && it.label === 'ovo'){ oldCnt++; if (hit < 0) hit = i; }
+      if (it.widget === 'clock' && it.label === 'uxu'){ oldCnt++; if (hit < 0) hit = i; }
+    });
+    if (!oldCnt) return;
+    /* 先把旧的默认组件全拆掉，在第一次出现的位置放新的 */
+    var next = [];
+    arr.forEach(function(it, i){
+      if (i === hit) next.push(defaultProfileItem());
+      if (it && ((it.widget === 'weather' && it.label === 'ovo') ||
+                 (it.widget === 'clock' && it.label === 'uxu'))) return;
+      next.push(it);
+    });
+    CONFIG.items = next;
+  }catch(_){}
+}
 function loadState(){
   try{
     var raw = localStorage.getItem(STATE_KEY);
@@ -1833,6 +1865,7 @@ function loadState(){
     var d = JSON.parse(raw);
     if (!d) return;
     if (Array.isArray(d.items)) CONFIG.items = d.items;
+    migrateDefaultWidget();
     if (Array.isArray(d.dock)) CONFIG.dock = d.dock;
     if (d.wallBg != null) CONFIG.wallBg = d.wallBg;
     if (d.wallImg != null) CONFIG.wallImg = d.wallImg;
@@ -2013,6 +2046,13 @@ function wcClear(key){
   if (a[key]){ delete a[key]; try{ localStorage.setItem(WC_KEY, JSON.stringify(a)); }catch(_){} }
 }
 
+/* 按 key（lib0 / lib1 …）取组件库里的定义 */
+function cwLibEntry(key){
+  var m = /^lib(\d+)$/.exec(String(key || ''));
+  if (!m) return null;
+  try{ return WIDGET_LIB[Number(m[1])] || null; }catch(_){ return null; }
+}
+
 function widgetEl(w){
   const el = document.createElement('div');
   el.className = 'widget' + (sizeOf(w)[0] >= 4 ? ' full' : '');
@@ -2024,8 +2064,15 @@ function widgetEl(w){
     box.appendChild(host);
     el.appendChild(box);
     var _wc = wcGet(w.cwSrcKey || w.cwId || '');
-    cwMount(host, { css: w.cwCss || '', html: w.cwHtml || '', adapt: !!w.cwAdapt, tabs: !!w.cwTabs,
-      avatar: _wc.avatar || '', title: _wc.title || '' });
+    /* 只存了 cwSrcKey 的（如默认主页组件）从组件库补样式和结构 */
+    var _ent = (!w.cwHtml && w.cwSrcKey) ? cwLibEntry(w.cwSrcKey) : null;
+    cwMount(host, {
+      css: w.cwCss || (_ent ? _ent.css : ''),
+      html: w.cwHtml || (_ent ? _ent.html : ''),
+      adapt: !!w.cwAdapt || !!(_ent && _ent.adapt),
+      tabs: !!w.cwTabs || !!(_ent && _ent.tabs),
+      avatar: _wc.avatar || '', title: _wc.title || ''
+    });
     el.insertAdjacentHTML('beforeend', `<span class="wl">${esc(_wc.name || w.label || '')}</span>`);
     el.querySelector('.minus').addEventListener('click', e => { e.stopPropagation(); removeItem(el); });
     return el;
@@ -4796,23 +4843,24 @@ function openWidgetLibrary(){
         '<span class="cw-head-s">' + esc(dispName(d)) + '</span></div>' +
         '<button class="cw-icon-btn" data-close type="button" aria-label="关闭">' + CW_X_SVG + '</button></div>' +
       '<div class="we-prev" data-prevwrap><div class="we-prevbox" data-prev></div></div>' +
+      /* 名称和头像放在同一块灰底里（不分分割线，圆角共用，视觉上是一整块） */
       '<div class="we-body">' +
         (fields.length
-          ? fields.map(f => {
+          ? '<div class="we-card">' + fields.map(f => {
               if (f === 'name'){
-                return '<div class="we-row col"><div class="we-row-l">名称</div>' +
+                return '<div class="we-f"><div class="we-f-t">名称</div>' +
                   '<input class="we-in" data-title type="text" maxlength="24" spellcheck="false" ' +
                   'placeholder="显示在组件里的名字" value="' + esc(draft.title || d.defTitle || '') + '">' +
                 '</div>';
               }
               if (f === 'avatar'){
-                return '<div class="we-row"><div class="we-row-l">头像</div><div class="we-row-r">' +
+                return '<div class="we-f row"><div class="we-f-t">头像</div><div class="we-row-r">' +
                   '<button class="we-btn" data-pick type="button">选择图片</button>' +
                   '<button class="we-btn ghost" data-clear type="button">清除</button>' +
                 '</div></div>';
               }
               return '';
-            }).join('')
+            }).join('') + '</div>'
           : '<div class="we-note">这个组件暂时没有可调整的内容</div>') +
       '</div>' +
       '<div class="cw-foot">' +
