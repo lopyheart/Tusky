@@ -986,12 +986,13 @@ html.dark .cw-tab.on{background:#3A3A3C;color:#fff}
 .cw-icon-btn:active{filter:brightness(.94)}
 .cw-icon-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cw-tip{padding:0 18px 14px;font-size:calc(11.5px * var(--fss,1));line-height:1.5;color:#8a8f98;text-align:center}
-.cw-ratio-row{display:flex;gap:10px;padding:0 16px 18px}
-.cw-ratio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
-  padding:16px 6px;border:none;border-radius:16px;background:#F2F2F7;font-family:inherit;cursor:pointer}
+.cw-ratio-row{display:flex;gap:9px;padding:0 14px 18px}
+.cw-ratio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:14px 4px 12px;border:none;border-radius:16px;background:#F2F2F7;font-family:inherit;cursor:pointer}
 .cw-ratio:active{filter:brightness(.96)}
 .cw-ratio i{display:block;background:#fff;border:.75px solid #d8dade;border-radius:7px}
-.cw-ratio b{font-weight:400;font-size:calc(12px * var(--fss,1));color:#111;line-height:1.2}
+.cw-ratio b{font-weight:400;font-size:calc(11.5px * var(--fss,1));color:#111;line-height:1.2;white-space:nowrap}
+.cw-ratio s{text-decoration:none;font-size:calc(9px * var(--fss,1));color:#9aa0a8;line-height:1.2;white-space:nowrap}
 /* 操作台：代码编辑器（深色，左侧行号，不折行） */
 .cw-win.edit{height:64%;max-height:64%;max-width:none}
 .cw-win.edit.expand{height:92%;max-height:92%}
@@ -1891,12 +1892,20 @@ var CW_TEMPLATE_CSS = [
   ''
 ].join('\n');
 
+/* 用户可能直接粘贴整页代码：把 body / html 选择器换成 :host，否则在 Shadow DOM 里不会生效 */
+function cwNormalizeCss(css){
+  return String(css || '')
+    .replace(/(^|[\}\s,>+~])body(?=[\s,{:.\[#]|$)/g, '$1:host')
+    .replace(/(^|[\}\s,>+~])html(?=[\s,{:.\[#]|$)/g, '$1:host')
+    /* 整页代码里的 100vh / 100vw 换成 100%，否则小组件会被撑到屏幕高、底部内容被裁 */
+    .replace(/\b100v(h|w)\b/g, '100%');
+}
 function cwMount(host, cfg){
   if (!host) return;
   var root = host.shadowRoot;
   if (!root){ try{ root = host.attachShadow({ mode: 'open' }); }catch(_){ root = null; } }
   cfg = cfg || {};
-  var css = (cfg.css != null) ? cfg.css : '';
+  var css = cwNormalizeCss((cfg.css != null) ? cfg.css : '');
   var html = (cfg.html != null) ? cfg.html : '';
   if (root){
     root.innerHTML = '<style>' + CW_BASE_CSS + '\n' + css + '</style>' + html;
@@ -1908,7 +1917,8 @@ function cwLoad(){ try{ var a = JSON.parse(localStorage.getItem(CW_KEY) || '[]')
 function cwStore(arr){ try{ localStorage.setItem(CW_KEY, JSON.stringify(arr)); }catch(_){} }
 
 function widgetEl(w){
-  const el = document.createElement('div'); el.className = 'widget' + (w.size === 'full' ? ' full' : '');
+  const el = document.createElement('div');
+  el.className = 'widget' + (sizeOf(w)[0] >= 4 ? ' full' : '');
   el.innerHTML = `<div class="minus">${MINUS_SVG}</div>`;
   if (w.widget === 'cw'){
     const box = document.createElement('div'); box.className = 'w cw';
@@ -1951,7 +1961,21 @@ var ROWS_PER_PAGE = 6;   /* 每页行数：普通 6 行；开手机边框时 5 �
 const GRID_DOTS_GAP = 56;
 let ROW_GAP = 16;          /* 行间距（fit 里按时屏高算出，16 ~ 48） */
 let lastRows = 6;
-function sizeOf(it){ return it.widget ? (it.size === 'full' ? [4,2] : [2,2]) : [1,1]; }
+/* 小组件尺寸：优先用 span（[列数, 行数]）；没写的按旧的 size 字段兼容：
+   size:'full' → 4列×2行，其余 → 2列×2行 */
+function sizeOf(it){
+  if (!it || !it.widget) return [1,1];
+  if (Array.isArray(it.span) && it.span.length === 2){
+    return [Math.max(1, it.span[0] | 0), Math.max(1, it.span[1] | 0)];
+  }
+  return it.size === 'full' ? [4,2] : [2,2];
+}
+/* 自定义小组件的 ratio 字符串 → 栅格跨度 */
+function ratioSpan(r){
+  if (r === '2:1') return [4,2];
+  if (r === '4:4') return [4,4];
+  return [2,2];
+}
 function mkGrid(rows){ return Array.from({length:rows}, () => Array(COLS).fill(false)); }
 function cellFits(grid, r, c, w, h){
   if (r < 0 || c < 0 || r + h > grid.length || c + w > COLS) return false;
@@ -4325,8 +4349,18 @@ function openWidgetLibrary(){
 
   function toast(txt){ let t = drawer.querySelector('.edit-toast'); if (!t){ t = document.createElement('div'); t.className = 'edit-toast'; drawer.appendChild(t); } t.textContent = txt; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 1200); }
 
-  /* 卡片尺寸按比例算，与原来一致 */
-  function sizePv(box, ratio){
+  /* 卡片尺寸按比例算，与原来一致；
+     我的小组件有 span（列×行）时按真实占位比例缩，尺寸差距一眼能看出来 */
+  function sizePv(box, ratio, span){
+    if (Array.isArray(span) && span.length === 2){
+      const maxH = 56;
+      let ph = Math.round(maxH * span[1] / 4);
+      let pw = Math.round(ph * (span[0] * 0.66) / (span[1] * 0.77));
+      if (pw > 108){ ph = Math.round(ph * 108 / pw); pw = 108; }
+      box.style.width = Math.max(16, pw) + 'px';
+      box.style.height = Math.max(16, ph) + 'px';
+      return;
+    }
     const parts = String(ratio || '2:1').split(':');
     const rw = Number(parts[0]) || 1, rh = Number(parts[1]) || 1;
     const H = 56, maxW = 112;
@@ -4341,7 +4375,7 @@ function openWidgetLibrary(){
     const card = document.createElement('div'); card.className = 'wl-card';
     const slot = document.createElement('div'); slot.className = 'wl-preview-slot';
     const pvBox = document.createElement('div'); pvBox.className = 'wl-preview';
-    sizePv(pvBox, d.ratio);
+    sizePv(pvBox, d.ratio, d.span);
     if (d.kind){ pvBox.innerHTML = pvInner(d.kind); }
     else {
       const host = document.createElement('div');
@@ -4378,7 +4412,9 @@ function openWidgetLibrary(){
       item = { widget: (d.kind === 'weather' ? 'weather' : (d.kind === 'clock' ? 'clock' : 'gx')), size: d.size, label: (d.name || '') };
       if (item.widget === 'gx'){ item.wkind = d.kind; item.wname = d.name; item.wratio = d.ratio; }
     } else {
-      item = { widget: 'cw', size: (d.ratio === '2:1' ? 'full' : 'half'), label: (d.name || '我的小组件'),
+      const span = ratioSpan(d.ratio);
+      item = { widget: 'cw', size: (span[0] >= 4 ? 'full' : 'half'), span: span,
+               label: (d.name || '我的小组件'),
                cwCss: d.css || '', cwHtml: d.html || '', cwRatio: d.ratio || '2:2', cwId: d.id || '' };
     }
     CONFIG.items.push(item);
@@ -4412,7 +4448,8 @@ function openWidgetLibrary(){
     else lib.forEach(d => listEl.appendChild(makeCard(d)));
 
     /* 我的（自定义 CSS 小组件） */
-    const mine = cwLoad().map(c => ({ key: 'cw' + c.id, id: c.id, name: c.name, ratio: c.ratio, css: c.css, html: c.html }))
+    const mine = cwLoad().map(c => ({ key: 'cw' + c.id, id: c.id, name: c.name, ratio: c.ratio,
+        span: ratioSpan(c.ratio), css: c.css, html: c.html }))
       .filter(d => hit(d.name) && !isAdded(d));
     mineEl.innerHTML = '';
     if (mine.length){
@@ -4499,6 +4536,12 @@ function openCwStudio(onSaved){
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
 
+  function cwRatioName(r){
+    if (r === '2:1') return '2:1 宽条';
+    if (r === '4:4') return '4:4 大卡';
+    return '2:2 方形';
+  }
+
   var ratio = '2:2';
   var draftCss = CW_TEMPLATE_CSS;
   var draftHtml = CW_TEMPLATE_HTML;
@@ -4509,10 +4552,11 @@ function openCwStudio(onSaved){
     win.innerHTML =
       '<div class="cw-head"><div class="cw-head-t">自定义小组件</div>' +
         '<button class="cw-icon-btn" data-close type="button" aria-label="关闭">' + CW_X_SVG + '</button></div>' +
-      '<div class="cw-tip">先选一个尺寸，下一步在操作台里写 CSS</div>' +
+      '<div class="cw-tip">先选一个尺寸，下一步在操作台里写 HTML / CSS</div>' +
       '<div class="cw-ratio-row">' +
-        '<button class="cw-ratio" data-r="2:2" type="button"><i style="width:44px;height:44px"></i><b>2:2 方形</b></button>' +
-        '<button class="cw-ratio" data-r="2:1" type="button"><i style="width:62px;height:31px"></i><b>2:1 宽条</b></button>' +
+        '<button class="cw-ratio" data-r="2:2" type="button"><i style="width:38px;height:38px"></i><b>2:2 方形</b><s>2 列 × 2 行</s></button>' +
+        '<button class="cw-ratio" data-r="2:1" type="button"><i style="width:56px;height:28px"></i><b>2:1 宽条</b><s>4 列 × 2 行</s></button>' +
+        '<button class="cw-ratio" data-r="4:4" type="button"><i style="width:44px;height:44px"></i><b>4:4 大卡</b><s>4 列 × 4 行</s></button>' +
       '</div>';
     win.querySelector('[data-close]').addEventListener('click', function(e){ e.stopPropagation(); close(); });
     win.querySelectorAll('[data-r]').forEach(function(b){
@@ -4525,7 +4569,7 @@ function openCwStudio(onSaved){
     win.className = 'cw-win edit';
     win.innerHTML =
       '<div class="cw-head">' +
-        '<div class="cw-head-t">' + (ratio === '2:1' ? '2:1 宽条' : '2:2 方形') +
+        '<div class="cw-head-t">' + cwRatioName(ratio) +
           '<span class="cw-head-s">操作台</span></div>' +
         '<button class="cw-icon-btn" data-expand type="button" aria-label="放大">' + CW_EXPAND_SVG + '</button>' +
       '</div>' +
@@ -4636,7 +4680,7 @@ function openCwStudio(onSaved){
 /* ===== 桌面预设抽屉 ===== */
 function saveDesktopPreset(name, cover){
   try{
-    var data = { name: name, cover: cover || '', items: CONFIG.items.map(function(it){ return { name: it.name, icon: it.icon, url: it.url, widget: it.widget, size: it.size, label: it.label, wkind: it.wkind, wname: it.wname, wratio: it.wratio, cwCss: it.cwCss, cwHtml: it.cwHtml, cwRatio: it.cwRatio, cwId: it.cwId, folder: it.folder, iconImage: it.iconImage, _p: it._p, _r: it._r, _c: it._c }; }), dock: CONFIG.dock, wallBg: CONFIG.wallBg, wallImg: CONFIG.wallImg, wallBlur: CONFIG.wallBlur };
+    var data = { name: name, cover: cover || '', items: CONFIG.items.map(function(it){ return { name: it.name, icon: it.icon, url: it.url, widget: it.widget, size: it.size, label: it.label, wkind: it.wkind, wname: it.wname, wratio: it.wratio, cwCss: it.cwCss, cwHtml: it.cwHtml, cwRatio: it.cwRatio, cwId: it.cwId, span: it.span, folder: it.folder, iconImage: it.iconImage, _p: it._p, _r: it._r, _c: it._c }; }), dock: CONFIG.dock, wallBg: CONFIG.wallBg, wallImg: CONFIG.wallImg, wallBlur: CONFIG.wallBlur };
     var all = JSON.parse(localStorage.getItem('ios_desktop_presets') || '{}');
     all[name] = data;
     localStorage.setItem('ios_desktop_presets', JSON.stringify(all));
