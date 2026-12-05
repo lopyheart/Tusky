@@ -506,16 +506,24 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-fontdemo{font-size:calc(26px * var(--fss,1));font-weight:600;color:#111;letter-spacing:-.4px;text-align:center;padding:6px 0}
 
 /* ===== 字体预览卡（白底、直角、灰描边） ===== */
-.fprev{background:#fff;border:1px solid #E3E4E8;border-radius:0;overflow:hidden;color:#111}
+/* 正方形卡片：靠 aspect-ratio 锁定 1:1 */
+.fprev{background:#fff;border:1px solid #E3E4E8;border-radius:0;overflow:hidden;color:#111;
+  display:flex;flex-direction:column;aspect-ratio:1/1}
 html.dark .fprev{background:#1C1C1E;border-color:#3F3F42;color:#fff}
 .fprev-row{display:flex;align-items:center;justify-content:space-between;padding:0 12px;height:38px;flex:none}
 .fprev-name{font-size:calc(10px * var(--fss,1));color:#9aa0a8;letter-spacing:.3px;font-family:"SiteFont",-apple-system,sans-serif}
-.fprev-x{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center;color:#b0b4bb}
+/* 叉的颜色与加号一致 */
+.fprev-x{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center;color:#6e6e78}
+html.dark .fprev-x{color:#c7c7cc}
 .fprev-x svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .fprev-div{height:1px;background:rgba(0,0,0,.10);flex:none}
 html.dark .fprev-div{background:rgba(255,255,255,.12)}
-.fprev-body{padding:13px 12px 11px}
-.fprev-line{font-size:calc(12.5px * var(--fss,1));line-height:1.72;letter-spacing:.2px;white-space:pre-wrap;word-break:break-word}
+/* 中间区：整体垂直居中；文字块自身水平居中，但行内仍左对齐 → 两侧留白相等 */
+.fprev-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:8px 12px;overflow:hidden}
+.fprev-line{font-size:calc(12.5px * var(--fss,1));line-height:1.72;letter-spacing:.2px;
+  color:#3c3c43;text-align:left;white-space:pre;max-width:100%}
+html.dark .fprev-line{color:#e5e5ea}
 .fprev-bar{display:flex;align-items:center;justify-content:space-between;padding:0 12px;height:38px;flex:none}
 .fprev-icons{display:flex;align-items:center;gap:15px;color:#6e6e78}
 html.dark .fprev-icons{color:#c7c7cc}
