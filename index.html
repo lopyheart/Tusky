@@ -546,27 +546,36 @@ html.dark .fprev-icons{color:#c7c7cc}
 html.dark .fprev-presets{background:#1C1C1E;border-color:#3F3F42}
 .fprev-presets .fpres-row + .fpres-row{border-top:1px solid #E3E4E8}
 html.dark .fprev-presets .fpres-row + .fpres-row{border-top-color:#3F3F42}
-/* 编辑文字弹层 */
-.cz-edittext{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.32);display:flex;align-items:center;
-  justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease}
+/* 编辑文字弹层：毛玻璃 */
+.cz-edittext{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.22);display:flex;align-items:center;
+  justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease;
+  backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
 .cz-edittext.show{opacity:1}
-.cz-edittext-box{width:100%;max-width:340px;background:#fff;border-radius:18px;padding:16px;
-  box-shadow:0 20px 50px rgba(0,0,0,.28);transform:scale(.95);transition:transform .24s cubic-bezier(.2,.9,.3,1.2)}
+.cz-edittext-box{width:100%;max-width:340px;
+  background:rgba(252,252,253,.72);
+  border:.5px solid rgba(255,255,255,.6);
+  border-radius:18px;padding:16px;
+  box-shadow:0 20px 50px rgba(0,0,0,.22);
+  transform:scale(.95);transition:transform .24s cubic-bezier(.2,.9,.3,1.2);
+  backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%)}
 .cz-edittext.show .cz-edittext-box{transform:scale(1)}
-html.dark .cz-edittext-box{background:#1C1C1E}
-.cz-edittext-title{font-size:calc(14px * var(--fss,1));font-weight:600;color:#111;margin-bottom:10px}
+html.dark .cz-edittext-box{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12)}
+.cz-edittext-title{font-size:calc(14px * var(--fss,1));font-weight:600;color:#111;margin-bottom:10px;text-align:center}
 html.dark .cz-edittext-title{color:#fff}
-.cz-edittext-ta{width:100%;min-height:110px;border:.75px solid #E3E4E8;border-radius:10px;background:#fff;
+/* 文字居中 */
+.cz-edittext-ta{width:100%;min-height:110px;border:.75px solid rgba(0,0,0,.10);border-radius:10px;
+  background:rgba(255,255,255,.66);
   padding:9px 11px;font-family:inherit;font-size:calc(12.5px * var(--fss,1));line-height:1.7;color:#111;
-  outline:none;resize:none;box-sizing:border-box}
-html.dark .cz-edittext-ta{background:#2C2C2E;border-color:#3F3F42;color:#fff}
+  outline:none;resize:none;box-sizing:border-box;text-align:center}
+html.dark .cz-edittext-ta{background:rgba(58,58,60,.6);border-color:rgba(255,255,255,.12);color:#fff}
 .cz-edittext-row{display:flex;gap:9px;margin-top:11px}
 .cz-edittext-row button{flex:1;height:38px;border:none;border-radius:10px;font-family:inherit;
   font-size:calc(13px * var(--fss,1));font-weight:600;cursor:pointer}
-.cz-edittext-row .ok{background:#111;color:#fff}
-.cz-edittext-row .no{background:#F2F2F7;color:#3c3c43}
-html.dark .cz-edittext-row .ok{background:#fff;color:#111}
-html.dark .cz-edittext-row .no{background:#2C2C2E;color:#d1d1d6}
+/* 完成与取消同为灰底；取消文字红色 */
+.cz-edittext-row .ok{background:#F2F2F7;color:#3c3c43}
+.cz-edittext-row .no{background:#F2F2F7;color:#FF3B30}
+html.dark .cz-edittext-row .ok{background:#3A3A3C;color:#fff}
+html.dark .cz-edittext-row .no{background:#3A3A3C;color:#FF453A}
 /* ===== 字体自定义控件 ===== */
 .cz-seg{display:flex;gap:3px;padding:3px;background:#F2F2F7;border-radius:11px;margin-bottom:12px}
 .cz-seg button{flex:1;height:30px;border:none;background:none;border-radius:8px;cursor:pointer;
