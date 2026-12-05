@@ -458,7 +458,7 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-back svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-left:-1px}
 .cz-head-title{font-size:calc(14px * var(--fss,1));font-weight:400;color:#111;letter-spacing:-.1px}
 /* 两列网格：宽卡跨两列，方卡占一列（状态栏 + Dock 放同一行） */
-.cz-toggles{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.cz-toggles{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 /* Dock 自定义里的开关不要包一层灰底 */
 .sb-toggle-plain .preset-toggle{background:none;padding:0;border:.75px solid #E3E4E8;padding:14.5px 14px}
 html.dark .sb-toggle-plain .preset-toggle{background:none}
@@ -1265,8 +1265,9 @@ html.dark #device .dev-home{background:
 
     var rs = de.style;
     rs.setProperty('--st', st + 'px');
-    /* 状态栏带高度：至少 30px；没开手机边框时再 +3px。 */
-    rs.setProperty('--sbh', (Math.max(30, st) + (framed ? 0 : 3)) + 'px');
+    /* 状态栏带高度：至少 30px。
+       开手机边框时 +8px（离机身顶框留点呼吸）；没开边框时 +3px。 */
+    rs.setProperty('--sbh', (Math.max(30, st) + (framed ? 8 : 3)) + 'px');
     rs.setProperty('--icon', icon + 'px');
     rs.setProperty('--radius', Math.round(icon * 0.24) + 'px');
     rs.setProperty('--pad', pad.toFixed(2) + 'px');
@@ -1592,8 +1593,8 @@ function fit(){
   rs.setProperty('--st', SAFE_TOP + 'px');
   /* 状态栏带高度：浏览器 / 手机边框模式下 SAFE_TOP=0，
      直接用 --st 会把状态栏压成 0 高（内容被裁一半），所以给个最小值 30px。
-     没开手机边框时再 +3px（用户要求上调一点）。 */
-  rs.setProperty('--sbh', (Math.max(30, SAFE_TOP) + (FRAME_ON ? 0 : 3)) + 'px');
+     开手机边框时 +8px（离机身顶框留白）；没开边框时 +3px。 */
+  rs.setProperty('--sbh', (Math.max(30, SAFE_TOP) + (FRAME_ON ? 8 : 3)) + 'px');
   rs.setProperty('--pad', pad + 'px');
   rs.setProperty('--cols', String(cols));
   rs.setProperty('--cellh', CELL_H + 'px');
@@ -4745,7 +4746,8 @@ var SB = (function(){
         st  = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--st'))  || 0;
         sbh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sbh')) || 0;
       }catch(_){}
-      var bump = show ? Math.max(0, (sbh + 4) - (5 + st)) : 0;
+      /* 按钮顶边落在「状态栏文字底部 + 4px」：文字底部 = sbh - sbtb(14) */
+      var bump = show ? Math.max(0, (sbh - 10) - (5 + st)) : 0;
       rs.setProperty('--sbbtn', bump.toFixed(1) + 'px');
     }catch(_){}
   }
