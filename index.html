@@ -548,14 +548,14 @@ html.dark .cz-apply{background:#fff;color:#111}
 /* 去掉 number 的上下小箭头 */
 .cz-sval::-webkit-outer-spin-button,.cz-sval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html.dark .cz-sval{background:#1C1C1E;border-color:#3F3F42;color:#fff}
-/* 保存为预设：白底 + 浅灰描边 + 左侧图标 */
+/* 保存为预设：黑底、无描边、左侧 iconfont 图标；上下内边距 +1.5px */
 .cz-savebtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;
-  height:42px;border:.75px solid #E3E4E8;border-radius:12px;background:#fff;color:#111;
+  height:45px;border:none;border-radius:12px;background:#111;color:#fff;
   font-family:inherit;font-size:calc(13px * var(--fss,1));font-weight:600;cursor:pointer}
-.cz-savebtn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;
-  stroke-linecap:round;stroke-linejoin:round;opacity:.75}
-.cz-savebtn:active{background:#FAFAFB}
-html.dark .cz-savebtn{background:#1C1C1E;border-color:#3F3F42;color:#fff}
+.cz-savebtn .iconfont{font-size:calc(16px * var(--fss,1));line-height:1;color:#fff}
+.cz-savebtn:active{filter:brightness(1.15)}
+html.dark .cz-savebtn{background:#fff;color:#111}
+html.dark .cz-savebtn .iconfont{color:#111}
 /* 字体预设列表 */
 .fpres{display:flex;flex-direction:column}
 .fpres-row{display:flex;align-items:center;gap:10px;padding:11px 12px}
@@ -571,6 +571,7 @@ html.dark .fpres-name{color:#fff}
 .fpres-btn:active{filter:brightness(.94)}
 .fpres-btn.del{color:#FF3B30}
 .fpres-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.fpres-btn .iconfont{font-size:calc(16px * var(--fss,1));line-height:1}
 html.dark .fpres-btn{background:#2C2C2E;color:#d1d1d6}
 html.dark .fpres-btn.del{color:#FF453A}
 .fpres-empty{padding:18px 14px;text-align:center;font-size:calc(12px * var(--fss,1));color:#9aa0a8}
@@ -711,7 +712,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .edit-name{width:100%;background:#fff;border:none;border-radius:12px;padding:12px 14px;font-size:calc(14px * var(--fss,1));color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
 .edit-btns{display:flex;gap:10px;width:100%;margin-top:12px}
 .edit-btns button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:calc(13px * var(--fss,1));font-weight:600;font-family:inherit;cursor:pointer}
-.edit-btn-apply{background:#454545;color:#fff}
+.edit-btn-apply{background:#111;color:#fff}
 .edit-btn-preset{background:#fff;color:#454545}
 .edit-btns button:active{filter:brightness(.94)}
 .edit-empty{color:#8a8f98;font-size:calc(12.5px * var(--fss,1));padding:24px 0;text-align:center}
@@ -3432,9 +3433,10 @@ function openCustomize(blank){
     const f = FONT.load();
     const srcType = f.type || 'file';
 
-    const P_DEL = '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
+    /* 保存 / 删除用阿里巴巴 iconfont（与预设菜单同一套图标） */
+    const P_DEL = '<i class="iconfont icon-shanchu"></i>';
     const P_USE = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-    const P_SAVE = '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/><path d="M9 20v-6h6v6"/></svg>';
+    const P_SAVE = '<i class="iconfont icon-baocun1"></i>';
 
     bodyEl.innerHTML =
       /* ===== 预览 ===== */
