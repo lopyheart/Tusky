@@ -144,11 +144,14 @@ html.booting .phone,html.booting .grid{transition:none!important}
    这样不管在什么屏幕上，小组件名字都和同行图标名字在同一条线上 */
 /* 小组件：卡片精确跨满它占的 2 行 × 2 列格子，
    上下左右四条边都与图标的最外边缘对齐（尺寸随图标缩放，不是拉伸出多余空间）。 */
-.widget{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-start;align-self:stretch}
+.widget{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;align-self:stretch}
 /* 卡片跨满它占的 2 行格子（高 = 2 行格子 - 名字带 18px），
    所以上边与第1行图标顶边齐、下边与第2行图标底边齐；
    宽仍是“2 列 + 1 列距”，左右也与图标列齐。尺寸随图标缩放。 */
-.widget .w{flex:none;width:100%;height:calc(100% - 18px);aspect-ratio:auto;margin:0 0 18px;transition:box-shadow .15s}
+/* 2×2 小组件：卡片尺寸由 JS 算好（--wsize2 = min(两列宽, 两行高)），
+   保证它始终是正方形、不会因为行距变大而被拉成竖长条（之前“变形严重”就是这个原因） */
+.widget .w{flex:none;width:var(--wsize2,160px);max-width:100%;height:var(--wsize2,160px);
+  aspect-ratio:auto;margin:0 auto 18px;transition:box-shadow .15s}
 .widget.full .w{width:100%;height:auto;aspect-ratio:auto;flex:1 1 auto;min-height:0;margin-bottom:18px}
 .widget .wl{position:absolute;left:0;right:0;bottom:0;height:13px;line-height:13px;color:#111;font-size:11.5px;text-align:center;letter-spacing:-.1px}
 /* 关闭名称时只隐藏文字；卡片几何不变（仍与图标上下左右对齐） */
@@ -1018,15 +1021,25 @@ html.dark #device .dev-home{background:
     if (!st && navigator.standalone !== true && !matchMedia('(display-mode: standalone)').matches) st = 0;
 
     var vw = window.innerWidth || 393, vh = window.innerHeight || 852;
-    var GAP = 16, ROWS = 6, MAXW = 480;
+    var GAP = 16, MAXW = 480;
+    /* 开手机边框时只排 5 行：垂直可用高度不够，硬塞 6 行会把图标压得很小 */
+    var framed = false;
+    try{ framed = localStorage.getItem('ios_phone_frame') === '1'; }catch(_){}
+    var ROWS = framed ? 5 : 6;
+    /* 状态栏开着时会额外往下让 "--sbgap"（固定 10px），可用高度要扣掉 */
+    var sbOn = true;
+    try{ var _c = JSON.parse(localStorage.getItem('ios_statusbar_cfg') || 'null'); if (_c && _c.show === false) sbOn = false; }catch(_){}
+    var sbPad = sbOn ? 10 : 0;
+
     var layoutW = Math.min(vw, MAXW), sideGap = (vw - layoutW) / 2;
     var DOCK_INSET = 15 + sideGap, DOCK_PAD = 12, DOCK_VPAD = 12;
     var pad = DOCK_INSET + DOCK_PAD, contentW = vw - pad * 2;
 
     var iconW = (contentW - GAP * 3) / 4;
-    iconW = Math.max(40, Math.min(64, iconW));
+    /* 上限从 64 收到 62：之前观感偏大了一点点 */
+    iconW = Math.max(40, Math.min(62, iconW));
 
-    var gridTop = 24 + st;
+    var gridTop = 24 + st + sbPad;
     var gridMaxBottom = vh - 146 - 32;
     var availH = Math.max(120, gridMaxBottom - gridTop);
     var iconH = Math.max(24, (availH - GAP * (ROWS - 1)) / ROWS - 18);
@@ -1058,7 +1071,13 @@ html.dark #device .dev-home{background:
     rs.setProperty('--dockh', (icon + DOCK_VPAD * 2) + 'px');
     var wSpan = icon * 2 + colGap;
     rs.setProperty('--wsize', wSpan.toFixed(2) + 'px');
+    /* 2×2 组件的正方形边长：取「两列宽」与「两行高 - 名字带」的较小值，
+       这样即使行距很大，卡片也不会被拉成长条 */
+    var twoRowH = cellH * 2 + rowGap - 18;
+    var cardW = Math.max(60, Math.min(wSpan, twoRowH));
+    rs.setProperty('--wsize2', cardW.toFixed(2) + 'px');
     rs.setProperty('--wu', Math.max(0.82, Math.min(1.2, wSpan / 156)).toFixed(3));
+    rs.setProperty('--rows', String(ROWS));
 
     /* 真正 fit() 跑完后会移除这个类；这里再放一个兼底，避免异常时一直隐着 */
     setTimeout(function(){ de.classList.remove('booting'); }, 700);
@@ -1299,10 +1318,15 @@ function fit(){
   var cols = 4;
   var contentW = vw - pad * 2;   /* = layoutW - 44 */
 
+  /* 每页行数：开手机边框时只排 5 行（垂直空间不够，硬塞 6 行会把图标压小） */
+  var rowsPer = FRAME_ON ? 5 : 6;
+  ROWS_PER_PAGE = rowsPer;
+
   /* 图标尺寸：按列宽算，限制在 iOS 观感区间；剩余宽度由 grid 的 space-between 摊成列间距，
      整行始终撑满，两侧不留白 */
   var iconW = (contentW - GAP * (cols - 1)) / cols;
-  iconW = Math.max(40, Math.min(64, iconW));
+  /* 上限 64 → 62：观感略小一点点 */
+  iconW = Math.max(40, Math.min(62, iconW));
 
   /* ===== 竖向硬限位（关键） =====
      翻页圆点：bottom 139，高 7 → 圆点顶端 = vh - 146
@@ -1311,13 +1335,21 @@ function fit(){
   var DOTS_BOTTOM = 139;
   var DOTS_H      = 7;
 
-  var gridTop    = 24 + SAFE_TOP;
+  /* 状态栏开着时页面内容会额外下让 --sbgap（10px），可用高度要扣掉 */
+  var sbPad = 0;
+  try{
+    var _sc = JSON.parse(localStorage.getItem('ios_statusbar_cfg') || 'null');
+    if (!_sc || _sc.show !== false) sbPad = 10;
+  }catch(_){ sbPad = 10; }
+  if (!document.getElementById('sb') || !document.getElementById('sb').classList.contains('on')) sbPad = 0;
+
+  var gridTop    = 24 + SAFE_TOP + sbPad;
   var dotsTop    = vh - DOTS_BOTTOM - DOTS_H;          /* = vh - 146 */
   var gridMaxBottom = dotsTop - GRID_DOTS_GAP;   /* 硬上限：vh - 146 - GRID_DOTS_GAP */
   var availH     = Math.max(120, gridMaxBottom - gridTop);
 
-  /* 图标高度上限：保证 6 行（最小间距 16）完整落在硬限位之上 */
-  var iconH = (availH - GAP * (ROWS_PER_PAGE - 1)) / ROWS_PER_PAGE - 18;
+  /* 图标高度上限：保证本页行数（最小间距 16）完整落在硬限位之上 */
+  var iconH = (availH - GAP * (rowsPer - 1)) / rowsPer - 18;
   iconH = Math.max(24, iconH);   /* 极矮屏允许缩到 24，宁可小也不越线 */
 
   var icon = Math.round(Math.min(iconW, iconH) * 2) / 2;
@@ -1334,9 +1366,9 @@ function fit(){
 
   /* 用行间距吃掉剩余高度：让 6 行刚好铺到硬限位为止，底部不留空白。
      最小 16px，不设上限（剩余高度全给行间距），向下取整确保永不越线 */
-  var usedH = CELL_H * ROWS_PER_PAGE;
+  var usedH = CELL_H * rowsPer;
   var freeH = availH - usedH;
-  var rowGap = freeH > 0 ? freeH / (ROWS_PER_PAGE - 1) : 0;
+  var rowGap = freeH > 0 ? freeH / (rowsPer - 1) : 0;
   rowGap = Math.max(GAP, rowGap);   /* 最小 16，不设上限：剩余高度全部分给行间距 */
   /* 不做取整：精确把剩余高度分完，使网格底恰好落在限位上，
      这样“最下一行 → 翻页圆点”的间距恒等于 GRID_DOTS_GAP */
@@ -1377,6 +1409,12 @@ function fit(){
      基准：156px 宽（393×852 下 2×2 卡片的实际宽度）→ wu = 1 */
   var wu = Math.max(0.82, Math.min(1.2, wSpan / 156));
   rs.setProperty('--wu', wu.toFixed(3));
+
+  /* 2×2 组件的正方形边长：两列宽 vs（两行高 - 名字带）取小，避免行距大时被拉成竖长条 */
+  var twoRowH = CELL_H * 2 + ROW_GAP - 18;
+  var cardW = Math.max(60, Math.min(wSpan, twoRowH));
+  rs.setProperty('--wsize2', cardW.toFixed(2) + 'px');
+  rs.setProperty('--rows', String(rowsPer));
 
   /* --st 变了（切边框 / 转屏）状态栏高度和下方留白要跟着重算 */
   try{ if (typeof SB !== 'undefined') SB.render(); }catch(_){}
@@ -1544,7 +1582,7 @@ function widgetEl(w){
 /* 固定栅格（类似 24 个抽屉）：每个图标拥有固定格子坐标 */
 let COLS = 4, CELL_H = CONFIG.iconSize + 19;
 const GAP = 16;
-const ROWS_PER_PAGE = 6;   /* 每页固定六行图标 */
+var ROWS_PER_PAGE = 6;   /* 每页行数：普通 6 行；开手机边框时 5 行（见 fit） */
 /* 最下一行（图标/小组件）到翻页圆点的固定间距：死数常量，
    任何屏幕尺寸、任何图标大小都不变。fit() 和 render() 共用这一个值。 */
 const GRID_DOTS_GAP = 56;
