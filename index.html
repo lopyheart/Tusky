@@ -535,7 +535,12 @@ html.dark .fprev-icons{color:#c7c7cc}
   cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fprev-a:active{opacity:.55}
 .fprev-clip{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.fprev-send{font-size:calc(10.5px * var(--fss,1));font-weight:700;color:#558BBE;letter-spacing:.6px}
+.fprev-send{font-size:calc(10.5px * var(--fss,1));font-weight:700;color:#558BBE;letter-spacing:.6px;
+  cursor:pointer}
+.fprev-send:active{opacity:.55}
+/* 叉图标：恢复默认（可点） */
+.fprev-x{cursor:pointer}
+.fprev-x:active{opacity:.55}
 /* 加号：改预览文字 */
 .fprev-plus{cursor:pointer}
 .fprev-plus:active{opacity:.55}
@@ -546,20 +551,19 @@ html.dark .fprev-icons{color:#c7c7cc}
 html.dark .fprev-presets{background:#1C1C1E;border-color:#3F3F42}
 .fprev-presets .fpres-row + .fpres-row{border-top:1px solid #E3E4E8}
 html.dark .fprev-presets .fpres-row + .fpres-row{border-top-color:#3F3F42}
-/* 编辑文字弹层：毛玻璃 */
-.cz-edittext{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.22);display:flex;align-items:center;
-  justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease;
-  backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
+/* 编辑文字弹层：毛玻璃只作用在弹窗本身上，遮罩不模糊页面 */
+.cz-edittext{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.28);display:flex;align-items:center;
+  justify-content:center;padding:20px;opacity:0;transition:opacity .22s ease}
 .cz-edittext.show{opacity:1}
 .cz-edittext-box{width:100%;max-width:340px;
-  background:rgba(252,252,253,.72);
-  border:.5px solid rgba(255,255,255,.6);
-  border-radius:18px;padding:16px;
-  box-shadow:0 20px 50px rgba(0,0,0,.22);
+  background:rgba(252,252,253,.80);
+  border:.5px solid rgba(255,255,255,.7);
+  border-radius:26px;padding:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.24);
   transform:scale(.95);transition:transform .24s cubic-bezier(.2,.9,.3,1.2);
   backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%)}
 .cz-edittext.show .cz-edittext-box{transform:scale(1)}
-html.dark .cz-edittext-box{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.12)}
+html.dark .cz-edittext-box{background:rgba(44,44,46,.82);border-color:rgba(255,255,255,.12)}
 .cz-edittext-title{font-size:calc(14px * var(--fss,1));font-weight:600;color:#111;margin-bottom:10px;text-align:center}
 html.dark .cz-edittext-title{color:#fff}
 /* 文字居中 */
@@ -620,14 +624,7 @@ html.dark .cz-apply{background:#fff;color:#111}
 /* 去掉 number 的上下小箭头 */
 .cz-sval::-webkit-outer-spin-button,.cz-sval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html.dark .cz-sval{background:#1C1C1E;border-color:#3F3F42;color:#fff}
-/* 保存为预设：黑底、无描边、左侧 iconfont 图标；上下内边距 +1.5px */
-.cz-savebtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;
-  height:45px;border:none;border-radius:12px;background:#111;color:#fff;
-  font-family:inherit;font-size:calc(13px * var(--fss,1));font-weight:600;cursor:pointer}
-.cz-savebtn .iconfont{font-size:calc(16px * var(--fss,1));line-height:1;color:#fff}
-.cz-savebtn:active{filter:brightness(1.15)}
-html.dark .cz-savebtn{background:#fff;color:#111}
-html.dark .cz-savebtn .iconfont{color:#111}
+
 /* 字体预设列表 */
 .fpres{display:flex;flex-direction:column}
 .fpres-row{display:flex;align-items:center;gap:10px;padding:11px 12px}
@@ -3523,7 +3520,7 @@ function openCustomize(blank){
         '<div class="fprev" data-prev>' +
           '<div class="fprev-row">' +
             '<span class="fprev-name">Name-</span>' +
-            '<span class="fprev-x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></span>' +
+            '<span class="fprev-x" data-resetall><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></span>' +
           '</div>' +
           '<div class="fprev-div"></div>' +
           '<div class="fprev-body"><div class="fprev-line" data-demo>' + POEM + '</div></div>' +
@@ -3533,7 +3530,7 @@ function openCustomize(blank){
               '<span class="fprev-a" data-openpresets>A</span>' + CLIP +
               '<i class="iconfont icon-jia fprev-plus" data-edittext></i>' +
             '</span>' +
-            '<span class="fprev-send">SEND</span>' +
+            '<span class="fprev-send" data-send>SEND</span>' +
           '</div>' +
         '</div>' +
         '<div class="fprev-presets" data-presets><div class="fpres" data-fpres></div></div>' +
@@ -3590,10 +3587,7 @@ function openCustomize(blank){
           '</div>' +
         '</div>' +
 
-        /* 保存为预设：黑底 */
-        '<button class="cz-savebtn" data-savepreset type="button">' + P_SAVE + '<span>保存为预设</span></button>' +
-
-        /* 重命名行（点保存后出现） */
+        /* 保存入口移到预览卡的 SEND 处；这里只保留命名行 */
         '<div class="cz-rename" data-rename style="display:none">' +
           '<div class="cz-sub" style="margin:0">预设名称</div>' +
           '<input class="cz-in" data-pname type="text" maxlength="20" placeholder="给这个预设起个名字">' +
@@ -3845,25 +3839,29 @@ function openCustomize(blank){
       });
     }
 
-    /* ===== 保存为预设：保存同时才真正应用 ===== */
+    /* ===== 保存（点预览卡的 SEND）：保存同时才真正应用 ===== */
     const renameBox = bodyEl.querySelector('[data-rename]');
     const pnameEl = bodyEl.querySelector('[data-pname]');
-    const saveBtn = bodyEl.querySelector('[data-savepreset]');
     function defaultName(){
       if (draft.name) return draft.name.replace(/\.[^.]+$/, '');
       if (draft.type === 'css') return 'CSS 字体';
       if (draft.type === 'url') return '链接字体';
       return '我的字体';
     }
-    if (saveBtn) saveBtn.addEventListener('click', e => {
+    /* SEND = 保存入口 */
+    const sendBtn = bodyEl.querySelector('[data-send]');
+    if (sendBtn) sendBtn.addEventListener('click', e => {
       e.stopPropagation();
       if (!draft.type || (!draft.value && !draft.css)){
         flashEdit(bodyEl, '先选择字体文件或填写来源');
         return;
       }
       if (pnameEl) pnameEl.value = defaultName();
-      if (renameBox) renameBox.style.display = '';
-      if (pnameEl) setTimeout(() => { try{ pnameEl.focus(); pnameEl.select(); }catch(_){} }, 60);
+      if (renameBox){
+        renameBox.style.display = '';
+        renameBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      if (pnameEl) setTimeout(() => { try{ pnameEl.focus(); pnameEl.select(); }catch(_){} }, 220);
     });
     if (pnameEl) pnameEl.addEventListener('pointerdown', e => e.stopPropagation());
     const pcancel = bodyEl.querySelector('[data-pcancel]');
@@ -3882,7 +3880,6 @@ function openCustomize(blank){
         size: draft.size || 1, color: draft.color || '#111'
       });
       const ok = saveFontPresets(arr.slice(0, 20));
-      /* 保存成功就正式应用到全局 */
       const cfg = FONT.load();
       cfg.type = draft.type; cfg.value = draft.value || ''; cfg.css = draft.css || ''; cfg.name = draft.name || nm;
       cfg.size = draft.size || 1; cfg.color = draft.color || '#111';
@@ -3890,7 +3887,29 @@ function openCustomize(blank){
       FONT.apply(cfg);
       if (renameBox) renameBox.style.display = 'none';
       renderPresets();
+      if (presetsWrap) presetsWrap.classList.add('open');
       flashEdit(bodyEl, ok ? '已保存并应用：' + nm : '已应用（字体过大，重启后需重选）');
+    });
+
+    /* ===== 叉图标：恢复默认（来源 / 大小 / 颜色） ===== */
+    const resetAllBtn = bodyEl.querySelector('[data-resetall]');
+    if (resetAllBtn) resetAllBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      draft = { type: '', value: '', css: '', name: '', size: 1, color: '#111' };
+      /* 面板控件回位 */
+      if (rangeEl) rangeEl.value = '100';
+      if (numEl) numEl.value = '100';
+      if (colEl) colEl.value = '#111111';
+      if (taEl) taEl.value = '';
+      if (urlEl) urlEl.value = '';
+      if (fnameEl) fnameEl.textContent = '未选择';
+      if (renameBox) renameBox.style.display = 'none';
+      /* 全局也恢复默认：清掉用户字体与缩放/颜色 */
+      const def = { type: '', value: '', css: '', name: '', size: 1, color: '#111' };
+      FONT.save(def);
+      FONT.apply(def);
+      paintPreview();
+      flashEdit(bodyEl, '已恢复默认字体设置');
     });
   }
 
