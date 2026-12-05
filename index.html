@@ -429,8 +429,9 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
    导致折叠展开后整个抽屉不能滑动 */
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
-.custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:calc(14px * var(--fss,1));font-weight:400;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
-.custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:calc(9.5px * var(--fss,1));font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
+/* 标题也用全站字体（原来单独用 ZSFT-bb） */
+.custom-sec-title{font-family:inherit;font-size:calc(14px * var(--fss,1));font-weight:400;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
+.custom-sec-sub{display:block;font-family:inherit;font-size:calc(9.5px * var(--fss,1));font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
 /* Icon 区块：列表样式（一行一个 app），不再是网格 */
 .custom-sec.no-pad{padding:0;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
 .custom-list{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -458,6 +459,9 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-head-title{font-size:calc(14px * var(--fss,1));font-weight:400;color:#111;letter-spacing:-.1px}
 /* 两列网格：宽卡跨两列，方卡占一列（状态栏 + Dock 放同一行） */
 .cz-toggles{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+/* Dock 自定义里的开关不要包一层灰底 */
+.sb-toggle-plain .preset-toggle{background:none;padding:0;border:.75px solid #E3E4E8;padding:14.5px 14px}
+html.dark .sb-toggle-plain .preset-toggle{background:none}
 .cz-list{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cz-card.wide{grid-column:span 2}
 .cz-card.sq{aspect-ratio:1/1;flex-direction:column;align-items:flex-start;justify-content:center;
@@ -952,7 +956,10 @@ html.dark .edit-toast{background:rgba(44,44,46,.78);color:#fff;border-color:rgba
 .preset-item-actions .icon-shanchu{font-size:calc(19px * var(--fss,1))}
 .preset-item-actions button:active{opacity:.55}
 .preset-list-empty{padding:12px 2px;text-align:center;color:#9aa0a8;font-size:calc(12.5px * var(--fss,1))}
-.preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:14.5px 14px}
+/* 开关卡：白底 + 灰色描边（原来无描边，放在白底上会看不出边界） */
+.preset-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;
+  border:.75px solid #E3E4E8;border-radius:16px;padding:14.5px 14px;box-sizing:border-box}
+html.dark .preset-toggle{border-color:#3F3F42}
 .preset-toggle-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .preset-toggle-title{font-size:calc(12.5px * var(--fss,1));font-weight:400;color:#111;line-height:1.25}
 .preset-toggle-desc{font-size:calc(9px * var(--fss,1));color:#9aa0a8;margin-top:0;line-height:1.3}
@@ -4005,12 +4012,12 @@ function openCustomize(blank){
       '</div>' +
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
-        '<div class="custom-sec">' +
+        '<div class="cz-toggles">' +
           '<div class="preset-toggle"><div class="preset-toggle-text">' +
             '<div class="preset-toggle-title">隐藏毛玻璃背景</div>' +
             '<div class="preset-toggle-desc">关闭胶囊底色与背景模糊</div>' +
           '</div><label class="ios-switch"><input type="checkbox" data-dock-nobg' + (c.noBg ? ' checked' : '') + '><span class="ios-switch-track"></span></label></div>' +
-          '<div class="preset-toggle" style="margin-top:10px"><div class="preset-toggle-text">' +
+          '<div class="preset-toggle"><div class="preset-toggle-text">' +
             '<div class="preset-toggle-title">直角贴边不悬浮</div>' +
             '<div class="preset-toggle-desc">Dock 变成贴底长方形，延伸到屏幕两侧</div>' +
           '</div><label class="ios-switch"><input type="checkbox" data-dock-flat' + (c.flat ? ' checked' : '') + '><span class="ios-switch-track"></span></label></div>' +
