@@ -412,7 +412,9 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-drawer.open .custom-sheet{transform:translateY(0)}
 .custom-grab{padding:10px 0 6px;display:flex;justify-content:center;cursor:grab;touch-action:none;flex:none}
 .custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
-.custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1}
+/* min-height:0 是关键：flex 子项默认 min-height:auto 不会缩，内容一多就会溢出被裁，
+   导致折叠展开后整个抽屉不能滑动 */
+.custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
 .custom-sec-title{font-family:"ZSFT-bb",-apple-system,"PingFang SC",sans-serif;font-size:14px;font-weight:600;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
 .custom-sec-sub{display:block;font-family:"SiteFont",-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:9.5px;font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
@@ -509,8 +511,8 @@ html.dark .cz-back{background:none;color:#fff}
    状态栏永远是最上面那一条，编辑按钮不会盖住它。 */
 .sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,30px);min-height:30px;z-index:60;
   display:none;align-items:flex-end;justify-content:space-between;gap:6px;
-  /* flex-end + 底部 4px：文字靠近这条带的下沿，不再贴屏幕最上边 */
-  padding:0 20px 4px;font-size:11.5px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
+  /* flex-end + 底部 7px：让文字再往上提 3px，缩短与屏幕上沿的间距 */
+  padding:0 20px 7px;font-size:11.5px;font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
   box-sizing:border-box;pointer-events:none}
 .sb.on{display:flex}
 .sb.dk{color:#fff}
@@ -545,10 +547,6 @@ html.dark .sb-card{background:#1C1C1E;border-color:#3F3F42}
 .sb-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px}
 .sb-toggle-t{font-size:13px;color:#111;letter-spacing:-.1px}
 html.dark .sb-toggle-t{color:#fff}
-.sb-label{font-size:10px;font-weight:600;color:#5E5E61;letter-spacing:.4px;padding:16px 4px 8px}
-html.dark .sb-label{color:#8E8E93}
-.sb-block{font-size:14px;font-weight:600;color:#33383f;padding:0 4px 8px;letter-spacing:-.1px}
-html.dark .sb-block{color:#fff}
 .sb-list{display:flex;flex-direction:column}
 .sb-item + .sb-item{border-top:.5px solid rgba(0,0,0,.07)}
 html.dark .sb-item + .sb-item{border-top-color:rgba(255,255,255,.1)}
@@ -3206,10 +3204,10 @@ function openCustomize(blank){
       ).join('') + '</div></div>';
 
     bodyEl.innerHTML =
-      /* 0. 顶部预览：黑底标题 + 小灰字，和其它自定义页一致 */
+      /* 0. 顶部预览 */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
-        '<div class="custom-sec">' + SB.previewHTML() + '</div>' +
+        '<div class="custom-sec" data-prev-wrap>' + SB.previewHTML() + '</div>' +
       '</div>' +
       /* 1. 总开关 */
       '<div class="sb-card" style="margin-bottom:2px">' +
@@ -3218,28 +3216,37 @@ function openCustomize(blank){
           '<label class="ios-switch"><input type="checkbox" data-sb-show' + (c.show ? ' checked' : '') + '><span class="ios-switch-track"></span></label>' +
         '</div>' +
       '</div>' +
-      /* 2. 小标题（和「组件库」同款） */
-      '<div class="sb-label">自定义</div>' +
-      /* 3. 第二个板块 */
-      '<div class="sb-block">自定义状态栏样式</div>' +
-      '<div class="sb-card">' +
-        '<div class="sb-list">' +
-          item('carrier', '运营商文字', c.carrier || '未设置',
-            '<div class="sb-sub"><input class="sb-in" data-sb-carrier type="text" maxlength="12" value="' + esc(c.carrier || '') + '" placeholder="例如：中国移动"></div>') +
-          item('time', '时间样式', curLabel(MODES, c.timeMode), timeOpts) +
-          item('pos', '元素位置', '左 / 中 / 右', posHTML) +
-          item('signal', '信号', curLabel(MODES, c.signalMode), '<div class="sb-opts">' + chips(MODES, c.signalMode, 'signalMode') + '</div>') +
-          item('wifi', 'Wi-Fi', curLabel(MODES, c.wifiMode), '<div class="sb-opts">' + chips(MODES, c.wifiMode, 'wifiMode') + '</div>') +
-          item('battery', '电量样式', curLabel(BAT, c.batteryMode), '<div class="sb-opts">' + chips(BAT, c.batteryMode, 'batteryMode') + '</div>') +
+      /* 2. 样式板块：标题用和预览区同款的标题+小灰字 */
+      '<div class="custom-block">' +
+        '<div class="custom-sec-title">Style<span class="custom-sec-sub">自定义状态栏样式</span></div>' +
+        '<div class="sb-card">' +
+          '<div class="sb-list">' +
+            item('carrier', '运营商文字', c.carrier || '未设置',
+              '<div class="sb-sub"><input class="sb-in" data-sb-carrier type="text" maxlength="12" value="' + esc(c.carrier || '') + '" placeholder="例如：中国移动"></div>') +
+            item('time', '时间样式', curLabel(MODES, c.timeMode), timeOpts) +
+            item('pos', '元素位置', '左 / 中 / 右', posHTML) +
+            item('signal', '信号', curLabel(MODES, c.signalMode), '<div class="sb-opts">' + chips(MODES, c.signalMode, 'signalMode') + '</div>') +
+            item('wifi', 'Wi-Fi', curLabel(MODES, c.wifiMode), '<div class="sb-opts">' + chips(MODES, c.wifiMode, 'wifiMode') + '</div>') +
+            item('battery', '电量样式', curLabel(BAT, c.batteryMode), '<div class="sb-opts">' + chips(BAT, c.batteryMode, 'batteryMode') + '</div>') +
+          '</div>' +
         '</div>' +
       '</div>';
     bodyEl.scrollTop = 0;
+
+    /* 只刷新预览块（不重建整个面板，保住输入框焦点和滚动位置） */
+    const prevWrap = bodyEl.querySelector('[data-prev-wrap]');
+    function refreshPreview(){
+      if (prevWrap) prevWrap.innerHTML = SB.previewHTML();
+    }
 
     /* 事件 */
     const showSw = bodyEl.querySelector('[data-sb-show]');
     if (showSw) showSw.addEventListener('change', e => {
       e.stopPropagation();
       const n = sbCfg(); n.show = showSw.checked; sbSave(n);
+      refreshPreview();            /* 开关一拨，预览立刻变（开→出现 / 关→已关闭） */
+      /* --sbgap 变了，可用高度也变了，要重新排一次图标尺寸 */
+      try{ if (typeof scheduleFit === 'function') scheduleFit(true); }catch(_){}
     });
 
     const carIn = bodyEl.querySelector('[data-sb-carrier]');
@@ -3249,6 +3256,7 @@ function openCustomize(blank){
         const n = sbCfg(); n.carrier = carIn.value.slice(0, 12); SB.save(n); SB.render();
         const cur = bodyEl.querySelector('[data-cur="carrier"]');
         if (cur) cur.textContent = carIn.value || '未设置';
+        refreshPreview();          /* 每敲一个字，预览实时跟着变 */
       });
     }
 
@@ -3262,7 +3270,7 @@ function openCustomize(blank){
       });
     });
 
-    bodyEl.querySelectorAll('[data-set]').forEach(chip => {
+    function onChip(chip){
       chip.addEventListener('click', e => {
         e.stopPropagation();
         const act = chip.getAttribute('data-set'), v = chip.getAttribute('data-v');
@@ -3271,12 +3279,35 @@ function openCustomize(blank){
         else if (act === 'hour') n.hour24 = v;
         else n[act] = v;
         sbSave(n);
-        const openId = chip.closest('.sb-item') ? chip.closest('.sb-item').getAttribute('data-item') : '';
-        showStatus();                     /* 重绘（保留当前展开项） */
-        const again = bodyEl.querySelector('.sb-item[data-item="' + openId + '"]');
-        if (again) again.classList.add('open');
+        refreshPreview();          /* 选中即生效，预览实时更新 */
+
+        /* 只在同一个选项组里切换 .on，不重建整个面板 */
+        const box = chip.parentNode;
+        if (box && box.classList.contains('sb-opts')){
+          box.querySelectorAll('.sb-chip').forEach(x => x.classList.toggle('on', x === chip));
+        }
+
+        /* 时间样式切到/切出「文字」时，只需增删 24/12 那一行 */
+        if (act === 'timeMode'){
+          const it = bodyEl.querySelector('.sb-item[data-item="time"]');
+          if (it){
+            const nc = sbCfg();
+            const newOpts =
+              '<div class="sb-opts">' + chips(MODES, nc.timeMode, 'timeMode') + '</div>' +
+              (nc.timeMode === 'text' ?
+                '<div class="sb-sub"><div class="sb-sub-t">小时制</div><div class="sb-opts" style="display:flex;padding:0">' +
+                  chips([['24','24 小时'],['12','12 小时']], nc.hour24, 'hour') + '</div></div>' : '');
+            it.querySelectorAll('.sb-opts, .sb-sub').forEach(x => x.remove());
+            it.insertAdjacentHTML('beforeend', newOpts);
+            it.querySelectorAll('[data-set]').forEach(onChip);
+          }
+          const cur2 = bodyEl.querySelector('[data-cur="time"]');
+          if (cur2) cur2.textContent = curLabel(MODES, sbCfg().timeMode);
+          if (it) it.classList.add('open');
+        }
       });
-    });
+    }
+    bodyEl.querySelectorAll('[data-set]').forEach(onChip);
   }
 
   function showFont(){
