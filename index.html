@@ -3504,12 +3504,8 @@ function openCustomize(blank){
     const P_USE = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
     const P_SAVE = '<i class="iconfont icon-baocun1"></i>';
     const CLIP = '<svg class="fprev-clip" viewBox="0 0 24 24"><path d="M15.5 7.5l-6.4 6.4a2.9 2.9 0 004.1 4.1l7-7a4.8 4.8 0 00-6.8-6.8L6.3 11.3a6.7 6.7 0 009.5 9.5"/></svg>';
-    const POEM =
-      '署名の記憶が波紋を描く\n' +
-      'Tear-dust.\n' +
-      '星屑のような涙が、滲む軌跡\n' +
-      '光塵裡 懸浮著未完成的夢\n' +
-      '淚 終將蒸發成「 - 的 の 日 - 」';
+    /* 默认预览文字 */
+    const DEFAULT_TEXT = 'Aa预览文字';
 
     /* 预览卡：白底直角灰描边，模拟一张便签 */
     const previewCard =
@@ -3520,7 +3516,7 @@ function openCustomize(blank){
             '<span class="fprev-x" data-resetall><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></span>' +
           '</div>' +
           '<div class="fprev-div"></div>' +
-          '<div class="fprev-body"><div class="fprev-line" data-demo>' + POEM + '</div></div>' +
+          '<div class="fprev-body"><div class="fprev-line" data-demo>' + DEFAULT_TEXT + '</div></div>' +
           '<div class="fprev-div"></div>' +
           '<div class="fprev-bar">' +
             '<span class="fprev-icons">' +
@@ -4509,6 +4505,25 @@ var FONT = (function(){
     catch(_){ return false; }                 /* 文件太大写不进磁盘：仅本次有效 */
   }
 
+  /* 只保留 @font-face 规则：用户可能粘整段 CSS（body{...} html{...}），
+     那些选择器会真的改到整站样式 —— 一律丢掉，只取字体声明。 */
+  function pickFontFace(css){
+    if (!css) return { css: '', fam: '' };
+    css = String(css);
+    var out = '';
+    var re = /@font-face\s*\{[^}]*\}/gi, m;
+    while ((m = re.exec(css))) out += m[0];
+    /* 没有 @font-face 但有 font-family 声明时，也接受（用户只写了字体名） */
+    var fam = '';
+    var src = out || css;
+    var mm = src.match(/font-family\s*:\s*([^;}]+)/i);
+    if (mm){
+      var first = mm[1].split(',')[0].replace(/["']/g, '').trim();
+      if (first) fam = '"' + first + '",';
+    }
+    return { css: out, fam: fam };
+  }
+
   function apply(c){
     c = c || load();
     var rs = document.documentElement.style;
@@ -4518,21 +4533,12 @@ var FONT = (function(){
     var st = document.getElementById('userFontFace');
     if (!st){ st = document.createElement('style'); st.id = 'userFontFace'; document.head.appendChild(st); }
     var css = '', fam = '';
-    if (c.type === 'file' || c.type === 'url'){
-      if (c.value){
-        css = '@font-face{font-family:"UserFont";src:url("' + c.value + '");font-display:swap;}';
-        fam = '"UserFont",';
-      }
+    if ((c.type === 'file' || c.type === 'url') && c.value){
+      css = '@font-face{font-family:"UserFont";src:url("' + c.value + '");font-display:swap;}';
+      fam = '"UserFont",';
     } else if (c.type === 'css'){
-      css = c.css || '';
-      if (css){
-        /* 从用户 CSS 里找出第一个 font-family 名，接到全局字体链前面 */
-        var mm = css.match(/font-family\s*:\s*([^;}]+)/i);
-        if (mm){
-          var first = mm[1].split(',')[0].replace(/["']/g, '').trim();
-          if (first) fam = '"' + first + '",';
-        }
-      }
+      var r = pickFontFace(c.css);
+      css = r.css; fam = r.fam;
     }
     st.textContent = css;
     document.documentElement.style.fontFamily = fam ? (fam + BASE) : BASE;
@@ -4548,17 +4554,13 @@ var FONT = (function(){
     if ((c.type === 'file' || c.type === 'url') && c.value){
       css = '@font-face{font-family:"UserFont";src:url("' + c.value + '");font-display:swap;}';
       fam = '"UserFont",';
-    } else if (c.type === 'css' && c.css){
-      css = c.css;
-      var mm = css.match(/font-family\s*:\s*([^;}]+)/i);
-      if (mm){
-        var first = mm[1].split(',')[0].replace(/["']/g, '').trim();
-        if (first) fam = '"' + first + '",';
-      }
+    } else if (c.type === 'css'){
+      var r2 = pickFontFace(c.css);
+      css = r2.css; fam = r2.fam;
     }
-    st.textContent = css;
+    st.textContent = css;                       /* 只注入 @font-face */
     el.style.fontFamily = fam ? (fam + BASE) : BASE;
-    el.style.fontSize = ((c.size || 1) * 12.5).toFixed(2) + 'px';
+    el.style.fontSize = ((c.size || 1) * 14).toFixed(2) + 'px';
     el.style.color = c.color || '#111';
   }
 
