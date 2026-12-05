@@ -546,10 +546,12 @@ html.dark .fprev-icons{color:#c7c7cc}
 /* 加号：改预览文字 */
 .fprev-plus{cursor:pointer}
 .fprev-plus:active{opacity:.55}
-/* 从卡片里“滑出来”的预设列表：紧贴卡片下方，底部圆角跟随卡片 */
-.fprev-presets{margin-top:-1px;border:1px solid #E3E4E8;border-radius:0 0 16px 16px;background:#fff;
+/* 从卡片里“滑出来”的预设列表：收起时完全无边框（否则会留一条线） */
+.fprev-presets{margin-top:0;border:0 solid #E3E4E8;border-radius:0 0 16px 16px;background:#fff;
   overflow:hidden;max-height:0;transition:max-height .26s cubic-bezier(.2,.9,.3,1);box-sizing:border-box}
-.fprev-presets.open{max-height:44vh;overflow-y:auto}
+.fprev-presets.open{margin-top:-1px;border-width:0 1px 1px;max-height:44vh;overflow-y:auto}
+/* 展开时卡片的下圆角变直角，与列表无缝贴合 */
+.fprev-wrap.presets-open .fprev{border-bottom-left-radius:0;border-bottom-right-radius:0}
 html.dark .fprev-presets{background:#1C1C1E;border-color:#3F3F42}
 .fprev-presets .fpres-row + .fpres-row{border-top:1px solid #E3E4E8}
 html.dark .fprev-presets .fpres-row + .fpres-row{border-top-color:#3F3F42}
@@ -787,7 +789,7 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .edit-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(8px);
   background:rgba(250,250,252,.72);color:#111;
   border:.5px solid rgba(255,255,255,.65);
-  box-shadow:0 8px 24px rgba(0,0,0,.16);
+  box-shadow:0 3px 10px rgba(0,0,0,.08);
   backdrop-filter:blur(24px) saturate(190%);-webkit-backdrop-filter:blur(24px) saturate(190%);
   font-size:calc(11.5px * var(--fss,1));font-weight:600;
   padding:8px 15px;border-radius:18px;
@@ -3787,6 +3789,8 @@ function openCustomize(blank){
     if (openBtn && presetsWrap) openBtn.addEventListener('click', e => {
       e.stopPropagation();
       const on = presetsWrap.classList.toggle('open');
+      const wrap = bodyEl.querySelector('.fprev-wrap');
+      if (wrap) wrap.classList.toggle('presets-open', on);
       if (on) renderPresets();
     });
 
@@ -3899,6 +3903,8 @@ function openCustomize(blank){
         FONT.apply(cfg);
         renderPresets();
         if (presetsWrap) presetsWrap.classList.add('open');
+        const _w = bodyEl.querySelector('.fprev-wrap');
+        if (_w) _w.classList.add('presets-open');
         flashEdit(bodyEl, ok ? '已保存并应用：' + nm : '已应用（字体过大，重启后需重选）');
       });
     });
