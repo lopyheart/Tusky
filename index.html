@@ -548,12 +548,14 @@ html.dark .cz-apply{background:#fff;color:#111}
 /* 去掉 number 的上下小箭头 */
 .cz-sval::-webkit-outer-spin-button,.cz-sval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 html.dark .cz-sval{background:#1C1C1E;border-color:#3F3F42;color:#fff}
-/* 保存预设按钮 */
-.cz-savebtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;
-  height:38px;border:.75px solid #E3E4E8;border-radius:11px;background:#F2F2F7;color:#3c3c43;
-  font-family:inherit;font-size:calc(12.5px * var(--fss,1));font-weight:600;cursor:pointer}
-.cz-savebtn:active{filter:brightness(.96)}
-html.dark .cz-savebtn{background:#2C2C2E;border-color:#3F3F42;color:#d1d1d6}
+/* 保存为预设：白底 + 浅灰描边 + 左侧图标 */
+.cz-savebtn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;
+  height:42px;border:.75px solid #E3E4E8;border-radius:12px;background:#fff;color:#111;
+  font-family:inherit;font-size:calc(13px * var(--fss,1));font-weight:600;cursor:pointer}
+.cz-savebtn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.cz-savebtn:active{background:#FAFAFB}
+html.dark .cz-savebtn{background:#1C1C1E;border-color:#3F3F42;color:#fff}
 /* 字体预设列表 */
 .fpres{display:flex;flex-direction:column}
 .fpres-row{display:flex;align-items:center;gap:10px;padding:11px 12px}
@@ -575,12 +577,12 @@ html.dark .fpres-btn.del{color:#FF453A}
 /* 修改板块内部的分隔小标题 */
 .cz-sub{font-size:calc(10.5px * var(--fss,1));color:#9aa0a8;letter-spacing:.3px;margin:14px 2px 7px}
 .cz-sub:first-child{margin-top:0}
-/* 预设区：嵌套的浅灰圆角块 */
-.cz-presetbox{margin-top:10px;background:#F7F8FA;border-radius:12px;overflow:hidden}
-html.dark .cz-presetbox{background:#232325}
-/* 重命名预设 */
-.cz-rename{margin-top:10px;background:#F7F8FA;border-radius:12px;padding:12px}
-html.dark .cz-rename{background:#232325}
+/* 预设列表：白底 + 浅灰描边 */
+.cz-presetbox{margin-top:10px;background:#fff;border:.75px solid #E3E4E8;border-radius:14px;overflow:hidden}
+html.dark .cz-presetbox{background:#1C1C1E;border-color:#3F3F42}
+/* 重命名预设：白底描边 */
+.cz-rename{margin-top:10px;background:#fff;border:.75px solid #E3E4E8;border-radius:14px;padding:12px}
+html.dark .cz-rename{background:#1C1C1E;border-color:#3F3F42}
 .cz-rename-row{display:flex;gap:8px;margin-top:8px}
 .cz-rename-row .cz-reset,.cz-rename-row .cz-apply{flex:1;margin-top:0;height:34px}
 html.dark .cz-slider input[type=range]{background:#3A3A3C}
@@ -3443,8 +3445,9 @@ function openCustomize(blank){
       /* ===== 修改（来源 / 大小 / 颜色 / 保存预设 / 预设列表 全在这一个板块里） ===== */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
-        '<div class="custom-sec">' +
 
+        /* 字体来源：独立灰底 */
+        '<div class="custom-sec">' +
           '<div class="cz-sub">字体来源</div>' +
           '<div class="cz-seg" data-seg>' +
             '<button type="button" data-src="file"' + (srcType === 'file' ? ' class="on"' : '') + '>上传文件</button>' +
@@ -3463,36 +3466,42 @@ function openCustomize(blank){
             '<input class="cz-in" data-url type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://.../font.woff2" value="' + esc(f.type === 'url' ? (f.value || '') : '') + '">' +
             '<button class="cz-apply" data-applyurl type="button">应用链接</button>' +
           '</div>' +
+        '</div>' +
 
+        /* 字体大小：独立灰底 */
+        '<div class="custom-sec" style="margin-top:10px">' +
           '<div class="cz-sub">字体大小</div>' +
           '<div class="cz-slider" data-track>' +
             '<input type="range" data-size min="80" max="130" step="1" value="' + Math.round((f.size || 1) * 100) + '">' +
             '<input class="cz-sval" data-sval type="number" min="80" max="130" step="1" inputmode="numeric" value="' + Math.round((f.size || 1) * 100) + '">' +
             '<span class="cz-pct">%</span>' +
           '</div>' +
+        '</div>' +
 
+        /* 字体颜色：独立灰底 */
+        '<div class="custom-sec" style="margin-top:10px">' +
           '<div class="cz-sub">字体颜色</div>' +
           '<div class="cz-colorrow">' +
             '<input type="color" data-color value="' + (f.color || '#111111') + '">' +
             '<button class="cz-reset" data-resetcol type="button">恢复默认</button>' +
           '</div>' +
-
-          /* 保存预设（带图标） */
-          '<button class="cz-savebtn" data-savepreset type="button">' + P_SAVE + '<span>保存当前设置为预设</span></button>' +
-
-          /* 重命名行（点保存后出现） */
-          '<div class="cz-rename" data-rename style="display:none">' +
-            '<div class="cz-sub" style="margin:0">预设名称</div>' +
-            '<input class="cz-in" data-pname type="text" maxlength="20" placeholder="给这个预设起个名字">' +
-            '<div class="cz-rename-row">' +
-              '<button class="cz-reset" data-pcancel type="button">取消</button>' +
-              '<button class="cz-apply" data-pok type="button">保存</button>' +
-            '</div>' +
-          '</div>' +
-
-          /* 预设列表 */
-          '<div class="cz-presetbox"><div class="fpres" data-fpres></div></div>' +
         '</div>' +
+
+        /* 保存为预设：白底 */
+        '<button class="cz-savebtn" data-savepreset type="button">' + P_SAVE + '<span>保存为预设</span></button>' +
+
+        /* 重命名行（点保存后出现） */
+        '<div class="cz-rename" data-rename style="display:none">' +
+          '<div class="cz-sub" style="margin:0">预设名称</div>' +
+          '<input class="cz-in" data-pname type="text" maxlength="20" placeholder="给这个预设起个名字">' +
+          '<div class="cz-rename-row">' +
+            '<button class="cz-reset" data-pcancel type="button">取消</button>' +
+            '<button class="cz-apply" data-pok type="button">保存</button>' +
+          '</div>' +
+        '</div>' +
+
+        /* 预设列表：白底浅灰描边 */
+        '<div class="cz-presetbox"><div class="fpres" data-fpres></div></div>' +
       '</div>';
     bodyEl.scrollTop = 0;
 
