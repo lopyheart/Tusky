@@ -415,6 +415,8 @@ html.hide-widget-names .page .widget .wl{display:none!important}
 .custom-sheet{width:100%;max-height:88%;background:#ffffff;border-radius:24px 24px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .34s cubic-bezier(.2,.9,.3,1);box-shadow:0 -10px 40px rgba(0,0,0,.18);touch-action:pan-y}
 .custom-drawer.open .custom-sheet{transform:translateY(0)}
 .custom-grab{padding:10px 0 6px;display:flex;justify-content:center;cursor:grab;touch-action:none;flex:none}
+/* 自定义抽屉：小灰条下边距和预设菜单对齐（预设是 0），否则标题上下间距会差6px */
+.cz-sheet .custom-grab{padding-bottom:0}
 .custom-grabber{width:56px;height:4px;border-radius:2px;background:#c7c7cc}
 /* min-height:0 是关键：flex 子项默认 min-height:auto 不会缩，内容一多就会溢出被裁，
    导致折叠展开后整个抽屉不能滑动 */
@@ -532,11 +534,45 @@ html.dark .cz-in{background:#1C1C1E;border-color:#3F3F42;color:#fff}
 html.dark .cz-apply{background:#fff;color:#111}
 /* 滑条 */
 .cz-slider{display:flex;align-items:center;gap:12px}
-.cz-slider input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:#E3E4E8;outline:none}
+.cz-slider input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+  background:#E3E4E8;outline:none;
+  /* 关键：抽屉里 .custom-body 是 touch-action:pan-y，会吃掉横向手势，
+     滑条必须自己声明 touch-action:none 否则拖不动、只能点 */
+  touch-action:none;cursor:pointer}
 .cz-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
   background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.06)}
-.cz-sval{flex:none;min-width:42px;text-align:right;font-size:calc(12.5px * var(--fss,1));color:#9aa0a8;
-  font-variant-numeric:tabular-nums}
+.cz-sval{flex:none;width:56px;height:30px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#3c3c43;
+  font-variant-numeric:tabular-nums;font-family:inherit;
+  border:.75px solid #E3E4E8;border-radius:9px;background:#fff;outline:none;
+  -webkit-appearance:none;appearance:none;padding:0 2px}
+.cz-sval:focus{border-color:#c4c9d4}
+/* 去掉 number 的上下小箭头 */
+.cz-sval::-webkit-outer-spin-button,.cz-sval::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+html.dark .cz-sval{background:#1C1C1E;border-color:#3F3F42;color:#fff}
+/* 保存预设按钮 */
+.cz-savebtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;
+  height:38px;border:.75px solid #E3E4E8;border-radius:11px;background:#F2F2F7;color:#3c3c43;
+  font-family:inherit;font-size:calc(12.5px * var(--fss,1));font-weight:600;cursor:pointer}
+.cz-savebtn:active{filter:brightness(.96)}
+html.dark .cz-savebtn{background:#2C2C2E;border-color:#3F3F42;color:#d1d1d6}
+/* 字体预设列表 */
+.fpres{display:flex;flex-direction:column}
+.fpres-row{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.fpres-row + .fpres-row{border-top:.5px solid rgba(0,0,0,.07)}
+html.dark .fpres-row + .fpres-row{border-top-color:rgba(255,255,255,.1)}
+.fpres-txt{flex:1;min-width:0}
+.fpres-name{font-size:calc(13px * var(--fss,1));color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.dark .fpres-name{color:#fff}
+.fpres-sub{font-size:calc(10px * var(--fss,1));color:#9aa0a8;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fpres-btn{width:30px;height:30px;flex:none;border:none;border-radius:9px;background:#F2F2F7;color:#3c3c43;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fpres-btn:active{filter:brightness(.94)}
+.fpres-btn.del{color:#FF3B30}
+.fpres-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+html.dark .fpres-btn{background:#2C2C2E;color:#d1d1d6}
+html.dark .fpres-btn.del{color:#FF453A}
+.fpres-empty{padding:18px 14px;text-align:center;font-size:calc(12px * var(--fss,1));color:#9aa0a8}
 html.dark .cz-slider input[type=range]{background:#3A3A3C}
 /* 颜色行 */
 .cz-colorrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -568,8 +604,9 @@ html.dark .cz-back{background:none;color:#fff}
    状态栏永远是最上面那一条，编辑按钮不会盖住它。 */
 .sb{position:absolute;left:0;right:0;top:0;height:var(--sbh,30px);min-height:30px;z-index:60;
   display:none;align-items:flex-end;justify-content:space-between;gap:6px;
-  /* flex-end + 底部 10px：文字再往上提，继续减小与屏幕上沿的间距 */
-  padding:0 20px 10px;font-size:calc(11.5px * var(--fss,1));font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
+  /* 顶部不撑内边距，底部撑 --sbtb：用一个明确的变量控制“文字距离屏幕顶边”的间距，
+     改这个值就能看到文字整体上下移动 */
+  padding:0 20px var(--sbtb,14px);font-size:calc(11.5px * var(--fss,1));font-weight:600;letter-spacing:-.1px;line-height:1;color:#111;
   box-sizing:border-box;pointer-events:none}
 .sb.on{display:flex}
 .sb.dk{color:#fff}
@@ -3368,17 +3405,31 @@ function openCustomize(blank){
     bodyEl.querySelectorAll('[data-set]').forEach(onChip);
   }
 
+  /* 字体预设（保存后可在“预设”里直接用，不用重新上传） */
+  function fontPresets(){
+    try{ return JSON.parse(localStorage.getItem('ios_font_presets') || '[]') || []; }catch(_){ return []; }
+  }
+  function saveFontPresets(arr){
+    try{ localStorage.setItem('ios_font_presets', JSON.stringify(arr)); return true; }
+    catch(_){ return false; }
+  }
+
   function showFont(){
     view = 'font';
     setHead('字体自定义', true);
     const f = FONT.load();
+    /* 默认就选中「上传文件」 */
+    const srcType = f.type || 'file';
 
     const segBlock =
       '<div class="cz-seg" data-seg>' +
-        '<button type="button" data-src="file"' + (f.type === 'file' ? ' class="on"' : '') + '>上传文件</button>' +
-        '<button type="button" data-src="css"' + (f.type === 'css' ? ' class="on"' : '') + '>CSS 代码</button>' +
-        '<button type="button" data-src="url"' + (f.type === 'url' ? ' class="on"' : '') + '>图床链接</button>' +
+        '<button type="button" data-src="file"' + (srcType === 'file' ? ' class="on"' : '') + '>上传文件</button>' +
+        '<button type="button" data-src="css"' + (srcType === 'css' ? ' class="on"' : '') + '>CSS 代码</button>' +
+        '<button type="button" data-src="url"' + (srcType === 'url' ? ' class="on"' : '') + '>图床链接</button>' +
       '</div>';
+
+    const P_DEL = '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
+    const P_USE = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 
     bodyEl.innerHTML =
       /* 预览 */
@@ -3392,29 +3443,35 @@ function openCustomize(blank){
         '<div class="custom-sec">' +
           segBlock +
           /* 文件 */
-          '<div data-pane="file"' + (f.type === 'file' ? '' : ' style="display:none"') + '>' +
+          '<div data-pane="file"' + (srcType === 'file' ? '' : ' style="display:none"') + '>' +
             '<button class="cz-file" data-pick type="button">选择字体文件（ttf / otf / woff / woff2）</button>' +
             '<div class="cz-fname" data-fname>' + (f.type === 'file' && f.name ? esc(f.name) : '未选择') + '</div>' +
           '</div>' +
           /* CSS */
-          '<div data-pane="css"' + (f.type === 'css' ? '' : ' style="display:none"') + '>' +
+          '<div data-pane="css"' + (srcType === 'css' ? '' : ' style="display:none"') + '>' +
             '<textarea class="cz-ta" data-css spellcheck="false" placeholder="粘贴 @font-face 代码，例如：\n@font-face{font-family:&quot;MyFont&quot;;src:url(https://...);}">' + esc(f.type === 'css' ? (f.css || '') : '') + '</textarea>' +
             '<button class="cz-apply" data-applycss type="button">应用 CSS</button>' +
           '</div>' +
           /* URL */
-          '<div data-pane="url"' + (f.type === 'url' ? '' : ' style="display:none"') + '>' +
+          '<div data-pane="url"' + (srcType === 'url' ? '' : ' style="display:none"') + '>' +
             '<input class="cz-in" data-url type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://.../font.woff2" value="' + esc(f.type === 'url' ? (f.value || '') : '') + '">' +
             '<button class="cz-apply" data-applyurl type="button">应用链接</button>' +
           '</div>' +
+          /* 保存为预设（在来源模块内部最下面） */
+          '<button class="cz-savebtn" data-savepreset type="button">保存当前字体为预设</button>' +
         '</div>' +
+      '</div>' +
+      /* 预设处：无标题，直接一个灰色圆角模块列表 */
+      '<div class="custom-block">' +
+        '<div class="custom-sec" style="padding:0;overflow:hidden"><div class="fpres" data-fpres></div></div>' +
       '</div>' +
       /* 字号 */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Size<span class="custom-sec-sub">全局字体大小</span></div>' +
         '<div class="custom-sec">' +
           '<div class="cz-slider">' +
-            '<input type="range" data-size min="0.8" max="1.3" step="0.01" value="' + (f.size || 1) + '">' +
-            '<span class="cz-sval" data-sval>' + Math.round((f.size || 1) * 100) + '%</span>' +
+            '<input type="range" data-size min="80" max="130" step="1" value="' + Math.round((f.size || 1) * 100) + '">' +
+            '<input class="cz-sval" data-sval type="number" min="80" max="130" step="1" inputmode="numeric" value="' + Math.round((f.size || 1) * 100) + '">' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -3509,20 +3566,84 @@ function openCustomize(blank){
       flashEdit(bodyEl, '链接已应用');
     });
 
-    /* 字号滑条：实时生效 */
+    /* 预设列表渲染 */
+    const fpresEl = bodyEl.querySelector('[data-fpres]');
+    function renderPresets(){
+      if (!fpresEl) return;
+      const arr = fontPresets();
+      if (!arr.length){ fpresEl.innerHTML = '<div class="fpres-empty">还没有保存的字体预设</div>'; return; }
+      fpresEl.innerHTML = arr.map((p, i) =>
+        '<div class="fpres-row" data-i="' + i + '">' +
+          '<div class="fpres-txt">' +
+            '<div class="fpres-name">' + esc(p.name || '未命名字体') + '</div>' +
+            '<div class="fpres-sub">' + (p.type === 'file' ? '本地字体文件' : p.type === 'css' ? 'CSS 代码' : '链接') + '</div>' +
+          '</div>' +
+          '<button class="fpres-btn" data-use="' + i + '" type="button" aria-label="使用">' + P_USE + '</button>' +
+          '<button class="fpres-btn del" data-del="' + i + '" type="button" aria-label="删除">' + P_DEL + '</button>' +
+        '</div>'
+      ).join('');
+      fpresEl.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const p = fontPresets()[+b.getAttribute('data-use')];
+        if (!p) return;
+        const cfg = FONT.load();
+        cfg.type = p.type; cfg.value = p.value || ''; cfg.css = p.css || ''; cfg.name = p.name || '';
+        FONT.save(cfg); FONT.apply(cfg);
+        if (fnameEl && p.type === 'file') fnameEl.textContent = p.name || '未选择';
+        repaintDemo();
+        flashEdit(bodyEl, '已使用预设：' + (p.name || ''));
+      }));
+      fpresEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const arr2 = fontPresets();
+        arr2.splice(+b.getAttribute('data-del'), 1);
+        saveFontPresets(arr2); renderPresets();
+        flashEdit(bodyEl, '已删除预设');
+      }));
+    }
+    renderPresets();
+
+    /* 保存当前字体为预设 */
+    const saveBtn = bodyEl.querySelector('[data-savepreset]');
+    if (saveBtn) saveBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const cfg = FONT.load();
+      if (!cfg.type || (!cfg.value && !cfg.css)){
+        flashEdit(bodyEl, '先选择字体文件或填写来源');
+        return;
+      }
+      const nm = cfg.name || (cfg.type === 'css' ? 'CSS 字体' : cfg.type === 'url' ? '链接字体' : '未命名字体');
+      const arr = fontPresets();
+      arr.unshift({ name: nm, type: cfg.type, value: cfg.value || '', css: cfg.css || '' });
+      const ok = saveFontPresets(arr.slice(0, 20));
+      renderPresets();
+      flashEdit(bodyEl, ok ? '已保存到预设' : '保存失败（字体过大）');
+    });
+
+    /* 字号：滑条 + 右侧数字都可直接改 */
     const rangeEl = bodyEl.querySelector('[data-size]');
-    const svalEl = bodyEl.querySelector('[data-sval]');
+    const numEl = bodyEl.querySelector('[data-sval]');
+    function setSize(pct, persist){
+      let v = Math.round(pct);
+      if (!isFinite(v)) v = 100;
+      v = Math.max(80, Math.min(130, v));
+      document.documentElement.style.setProperty('--fss', v / 100);
+      if (rangeEl) rangeEl.value = String(v);
+      if (numEl && document.activeElement !== numEl) numEl.value = String(v);
+      if (persist){ const cfg = FONT.load(); cfg.size = v / 100; FONT.save(cfg); }
+    }
     if (rangeEl){
-      rangeEl.addEventListener('input', () => {
-        const v = parseFloat(rangeEl.value) || 1;
-        const cfg = FONT.load(); cfg.size = v;
-        document.documentElement.style.setProperty('--fss', v);
-        if (svalEl) svalEl.textContent = Math.round(v * 100) + '%';
-        /* 拖动时不写入 localStorage，松手才存，避免卡顿 */
-      });
-      rangeEl.addEventListener('change', () => {
-        const v = parseFloat(rangeEl.value) || 1;
-        const cfg = FONT.load(); cfg.size = v; FONT.save(cfg);
+      rangeEl.addEventListener('pointerdown', e => e.stopPropagation());
+      rangeEl.addEventListener('input', () => setSize(parseFloat(rangeEl.value), false));
+      rangeEl.addEventListener('change', () => setSize(parseFloat(rangeEl.value), true));
+    }
+    if (numEl){
+      numEl.addEventListener('pointerdown', e => e.stopPropagation());
+      numEl.addEventListener('click', e => { e.stopPropagation(); numEl.select && numEl.select(); });
+      numEl.addEventListener('change', () => setSize(parseFloat(numEl.value), true));
+      numEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter'){ e.preventDefault(); numEl.blur(); }
+        e.stopPropagation();
       });
     }
 
