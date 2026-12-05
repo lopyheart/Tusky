@@ -532,16 +532,15 @@ html.dark .cz-in{background:#1C1C1E;border-color:#3F3F42;color:#fff}
   background:#111;color:#fff;font-family:inherit;font-size:calc(13.5px * var(--fss,1));font-weight:600;cursor:pointer}
 .cz-apply:active{filter:brightness(1.1)}
 html.dark .cz-apply{background:#fff;color:#111}
-/* 滑条 */
-.cz-slider{display:flex;align-items:center;gap:12px}
-.cz-slider input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
-  background:#E3E4E8;outline:none;
-  /* 关键：抽屉里 .custom-body 是 touch-action:pan-y，会吃掉横向手势，
-     滑条必须自己声明 touch-action:none 否则拖不动、只能点 */
-  touch-action:none;cursor:pointer}
+/* 滑条：整个轨道自己接管手势（touch-action:none 必须加在容器上才生效） */
+.cz-slider{display:flex;align-items:center;gap:10px;touch-action:none}
+.cz-slider input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+  background:#E3E4E8;outline:none;touch-action:none;cursor:pointer;margin:0}
+/* 百分比后缀 */
+.cz-pct{flex:none;font-size:calc(12px * var(--fss,1));color:#9aa0a8;margin-left:-4px}
 .cz-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
   background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.06)}
-.cz-sval{flex:none;width:56px;height:30px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#3c3c43;
+.cz-sval{flex:none;width:48px;height:30px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#3c3c43;
   font-variant-numeric:tabular-nums;font-family:inherit;
   border:.75px solid #E3E4E8;border-radius:9px;background:#fff;outline:none;
   -webkit-appearance:none;appearance:none;padding:0 2px}
@@ -573,6 +572,17 @@ html.dark .fpres-name{color:#fff}
 html.dark .fpres-btn{background:#2C2C2E;color:#d1d1d6}
 html.dark .fpres-btn.del{color:#FF453A}
 .fpres-empty{padding:18px 14px;text-align:center;font-size:calc(12px * var(--fss,1));color:#9aa0a8}
+/* 修改板块内部的分隔小标题 */
+.cz-sub{font-size:calc(10.5px * var(--fss,1));color:#9aa0a8;letter-spacing:.3px;margin:14px 2px 7px}
+.cz-sub:first-child{margin-top:0}
+/* 预设区：嵌套的浅灰圆角块 */
+.cz-presetbox{margin-top:10px;background:#F7F8FA;border-radius:12px;overflow:hidden}
+html.dark .cz-presetbox{background:#232325}
+/* 重命名预设 */
+.cz-rename{margin-top:10px;background:#F7F8FA;border-radius:12px;padding:12px}
+html.dark .cz-rename{background:#232325}
+.cz-rename-row{display:flex;gap:8px;margin-top:8px}
+.cz-rename-row .cz-reset,.cz-rename-row .cz-apply{flex:1;margin-top:0;height:34px}
 html.dark .cz-slider input[type=range]{background:#3A3A3C}
 /* 颜色行 */
 .cz-colorrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -3418,76 +3428,75 @@ function openCustomize(blank){
     view = 'font';
     setHead('字体自定义', true);
     const f = FONT.load();
-    /* 默认就选中「上传文件」 */
     const srcType = f.type || 'file';
-
-    const segBlock =
-      '<div class="cz-seg" data-seg>' +
-        '<button type="button" data-src="file"' + (srcType === 'file' ? ' class="on"' : '') + '>上传文件</button>' +
-        '<button type="button" data-src="css"' + (srcType === 'css' ? ' class="on"' : '') + '>CSS 代码</button>' +
-        '<button type="button" data-src="url"' + (srcType === 'url' ? ' class="on"' : '') + '>图床链接</button>' +
-      '</div>';
 
     const P_DEL = '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
     const P_USE = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+    const P_SAVE = '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/><path d="M9 20v-6h6v6"/></svg>';
 
     bodyEl.innerHTML =
-      /* 预览 */
+      /* ===== 预览 ===== */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
         '<div class="custom-sec"><div class="cz-fontdemo" data-demo>Aa 图标文字</div></div>' +
       '</div>' +
-      /* 来源 */
+      /* ===== 修改（来源 / 大小 / 颜色 / 保存预设 / 预设列表 全在这一个板块里） ===== */
       '<div class="custom-block">' +
-        '<div class="custom-sec-title">Source<span class="custom-sec-sub">字体来源</span></div>' +
+        '<div class="custom-sec-title">Alter<span class="custom-sec-sub">修改</span></div>' +
         '<div class="custom-sec">' +
-          segBlock +
-          /* 文件 */
+
+          '<div class="cz-sub">字体来源</div>' +
+          '<div class="cz-seg" data-seg>' +
+            '<button type="button" data-src="file"' + (srcType === 'file' ? ' class="on"' : '') + '>上传文件</button>' +
+            '<button type="button" data-src="css"' + (srcType === 'css' ? ' class="on"' : '') + '>CSS 代码</button>' +
+            '<button type="button" data-src="url"' + (srcType === 'url' ? ' class="on"' : '') + '>图床链接</button>' +
+          '</div>' +
           '<div data-pane="file"' + (srcType === 'file' ? '' : ' style="display:none"') + '>' +
             '<button class="cz-file" data-pick type="button">选择字体文件（ttf / otf / woff / woff2）</button>' +
             '<div class="cz-fname" data-fname>' + (f.type === 'file' && f.name ? esc(f.name) : '未选择') + '</div>' +
           '</div>' +
-          /* CSS */
           '<div data-pane="css"' + (srcType === 'css' ? '' : ' style="display:none"') + '>' +
-            '<textarea class="cz-ta" data-css spellcheck="false" placeholder="粘贴 @font-face 代码，例如：\n@font-face{font-family:&quot;MyFont&quot;;src:url(https://...);}">' + esc(f.type === 'css' ? (f.css || '') : '') + '</textarea>' +
+            '<textarea class="cz-ta" data-css spellcheck="false" placeholder="粘贴 @font-face 代码，例如：&#10;@font-face{font-family:&quot;MyFont&quot;;src:url(https://...);}">' + esc(f.type === 'css' ? (f.css || '') : '') + '</textarea>' +
             '<button class="cz-apply" data-applycss type="button">应用 CSS</button>' +
           '</div>' +
-          /* URL */
           '<div data-pane="url"' + (srcType === 'url' ? '' : ' style="display:none"') + '>' +
             '<input class="cz-in" data-url type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://.../font.woff2" value="' + esc(f.type === 'url' ? (f.value || '') : '') + '">' +
             '<button class="cz-apply" data-applyurl type="button">应用链接</button>' +
           '</div>' +
-          /* 保存为预设（在来源模块内部最下面） */
-          '<button class="cz-savebtn" data-savepreset type="button">保存当前字体为预设</button>' +
-        '</div>' +
-      '</div>' +
-      /* 预设处：无标题，直接一个灰色圆角模块列表 */
-      '<div class="custom-block">' +
-        '<div class="custom-sec" style="padding:0;overflow:hidden"><div class="fpres" data-fpres></div></div>' +
-      '</div>' +
-      /* 字号 */
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Size<span class="custom-sec-sub">全局字体大小</span></div>' +
-        '<div class="custom-sec">' +
-          '<div class="cz-slider">' +
+
+          '<div class="cz-sub">字体大小</div>' +
+          '<div class="cz-slider" data-track>' +
             '<input type="range" data-size min="80" max="130" step="1" value="' + Math.round((f.size || 1) * 100) + '">' +
             '<input class="cz-sval" data-sval type="number" min="80" max="130" step="1" inputmode="numeric" value="' + Math.round((f.size || 1) * 100) + '">' +
+            '<span class="cz-pct">%</span>' +
           '</div>' +
-        '</div>' +
-      '</div>' +
-      /* 颜色 */
-      '<div class="custom-block">' +
-        '<div class="custom-sec-title">Color<span class="custom-sec-sub">字体颜色</span></div>' +
-        '<div class="custom-sec">' +
+
+          '<div class="cz-sub">字体颜色</div>' +
           '<div class="cz-colorrow">' +
             '<input type="color" data-color value="' + (f.color || '#111111') + '">' +
             '<button class="cz-reset" data-resetcol type="button">恢复默认</button>' +
           '</div>' +
+
+          /* 保存预设（带图标） */
+          '<button class="cz-savebtn" data-savepreset type="button">' + P_SAVE + '<span>保存当前设置为预设</span></button>' +
+
+          /* 重命名行（点保存后出现） */
+          '<div class="cz-rename" data-rename style="display:none">' +
+            '<div class="cz-sub" style="margin:0">预设名称</div>' +
+            '<input class="cz-in" data-pname type="text" maxlength="20" placeholder="给这个预设起个名字">' +
+            '<div class="cz-rename-row">' +
+              '<button class="cz-reset" data-pcancel type="button">取消</button>' +
+              '<button class="cz-apply" data-pok type="button">保存</button>' +
+            '</div>' +
+          '</div>' +
+
+          /* 预设列表 */
+          '<div class="cz-presetbox"><div class="fpres" data-fpres></div></div>' +
         '</div>' +
       '</div>';
     bodyEl.scrollTop = 0;
 
-    /* 预览演示文字跟当前设置 */
+    /* 预览文字跟随颜色 */
     const demo = bodyEl.querySelector('[data-demo]');
     function repaintDemo(){ if (demo) demo.style.color = (FONT.load().color || '#111'); }
     repaintDemo();
@@ -3504,7 +3513,7 @@ function openCustomize(blank){
       });
     });
 
-    /* 文件选择 */
+    /* 文件 */
     const fnameEl = bodyEl.querySelector('[data-fname]');
     const picker = bodyEl.querySelector('[data-pick]');
     const fileInput = document.createElement('input');
@@ -3523,14 +3532,14 @@ function openCustomize(blank){
         cfg.type = 'file'; cfg.value = String(r.result); cfg.name = file.name; cfg.css = '';
         const ok = FONT.save(cfg);
         FONT.apply(cfg);
-        if (fnameEl) fnameEl.textContent = file.name + (ok ? '' : '（文件过大，仅本次有效）');
+        if (fnameEl) fnameEl.textContent = file.name + (ok ? '' : '（过大，仅本次有效）');
         repaintDemo();
         flashEdit(bodyEl, ok ? '字体已应用' : '已应用（文件过大，重启后失效）');
       };
       r.readAsDataURL(file);
     });
 
-    /* CSS 代码 */
+    /* CSS */
     const taEl = bodyEl.querySelector('[data-css]');
     if (taEl){
       taEl.addEventListener('pointerdown', e => e.stopPropagation());
@@ -3542,8 +3551,7 @@ function openCustomize(blank){
       const cfg = FONT.load();
       cfg.type = 'css'; cfg.css = (taEl.value || '').trim(); cfg.value = '';
       const ok = FONT.save(cfg);
-      FONT.apply(cfg);
-      repaintDemo();
+      FONT.apply(cfg); repaintDemo();
       flashEdit(bodyEl, ok ? 'CSS 已应用' : '已应用（内容过大，重启后失效）');
     });
 
@@ -3560,71 +3568,16 @@ function openCustomize(blank){
       if (!v){ flashEdit(bodyEl, '请先填写字体链接'); return; }
       const cfg = FONT.load();
       cfg.type = 'url'; cfg.value = v; cfg.css = ''; cfg.name = '';
-      FONT.save(cfg);
-      FONT.apply(cfg);
-      repaintDemo();
+      FONT.save(cfg); FONT.apply(cfg); repaintDemo();
       flashEdit(bodyEl, '链接已应用');
     });
 
-    /* 预设列表渲染 */
-    const fpresEl = bodyEl.querySelector('[data-fpres]');
-    function renderPresets(){
-      if (!fpresEl) return;
-      const arr = fontPresets();
-      if (!arr.length){ fpresEl.innerHTML = '<div class="fpres-empty">还没有保存的字体预设</div>'; return; }
-      fpresEl.innerHTML = arr.map((p, i) =>
-        '<div class="fpres-row" data-i="' + i + '">' +
-          '<div class="fpres-txt">' +
-            '<div class="fpres-name">' + esc(p.name || '未命名字体') + '</div>' +
-            '<div class="fpres-sub">' + (p.type === 'file' ? '本地字体文件' : p.type === 'css' ? 'CSS 代码' : '链接') + '</div>' +
-          '</div>' +
-          '<button class="fpres-btn" data-use="' + i + '" type="button" aria-label="使用">' + P_USE + '</button>' +
-          '<button class="fpres-btn del" data-del="' + i + '" type="button" aria-label="删除">' + P_DEL + '</button>' +
-        '</div>'
-      ).join('');
-      fpresEl.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', e => {
-        e.stopPropagation();
-        const p = fontPresets()[+b.getAttribute('data-use')];
-        if (!p) return;
-        const cfg = FONT.load();
-        cfg.type = p.type; cfg.value = p.value || ''; cfg.css = p.css || ''; cfg.name = p.name || '';
-        FONT.save(cfg); FONT.apply(cfg);
-        if (fnameEl && p.type === 'file') fnameEl.textContent = p.name || '未选择';
-        repaintDemo();
-        flashEdit(bodyEl, '已使用预设：' + (p.name || ''));
-      }));
-      fpresEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
-        e.stopPropagation();
-        const arr2 = fontPresets();
-        arr2.splice(+b.getAttribute('data-del'), 1);
-        saveFontPresets(arr2); renderPresets();
-        flashEdit(bodyEl, '已删除预设');
-      }));
-    }
-    renderPresets();
-
-    /* 保存当前字体为预设 */
-    const saveBtn = bodyEl.querySelector('[data-savepreset]');
-    if (saveBtn) saveBtn.addEventListener('click', e => {
-      e.stopPropagation();
-      const cfg = FONT.load();
-      if (!cfg.type || (!cfg.value && !cfg.css)){
-        flashEdit(bodyEl, '先选择字体文件或填写来源');
-        return;
-      }
-      const nm = cfg.name || (cfg.type === 'css' ? 'CSS 字体' : cfg.type === 'url' ? '链接字体' : '未命名字体');
-      const arr = fontPresets();
-      arr.unshift({ name: nm, type: cfg.type, value: cfg.value || '', css: cfg.css || '' });
-      const ok = saveFontPresets(arr.slice(0, 20));
-      renderPresets();
-      flashEdit(bodyEl, ok ? '已保存到预设' : '保存失败（字体过大）');
-    });
-
-    /* 字号：滑条 + 右侧数字都可直接改 */
+    /* 字号：滑条 + 数字，双向同步 */
     const rangeEl = bodyEl.querySelector('[data-size]');
     const numEl = bodyEl.querySelector('[data-sval]');
+    const track = bodyEl.querySelector('[data-track]');
     function setSize(pct, persist){
-      let v = Math.round(pct);
+      let v = Math.round(parseFloat(pct));
       if (!isFinite(v)) v = 100;
       v = Math.max(80, Math.min(130, v));
       document.documentElement.style.setProperty('--fss', v / 100);
@@ -3632,18 +3585,48 @@ function openCustomize(blank){
       if (numEl && document.activeElement !== numEl) numEl.value = String(v);
       if (persist){ const cfg = FONT.load(); cfg.size = v / 100; FONT.save(cfg); }
     }
-    if (rangeEl){
-      rangeEl.addEventListener('pointerdown', e => e.stopPropagation());
-      rangeEl.addEventListener('input', () => setSize(parseFloat(rangeEl.value), false));
-      rangeEl.addEventListener('change', () => setSize(parseFloat(rangeEl.value), true));
+    /* 自己算拖拽位置：不依赖浏览器原生滑条，避免被抽屉的 pan-y 吃掉手势 */
+    if (track && rangeEl){
+      let dragging = false, pid = null;
+      function fromX(x){
+        const r = rangeEl.getBoundingClientRect();
+        const p = r.width ? (x - r.left) / r.width : 0;
+        return 80 + Math.max(0, Math.min(1, p)) * 50;
+      }
+      function down(e){
+        e.stopPropagation();
+        dragging = true; pid = e.pointerId;
+        try{ track.setPointerCapture(pid); }catch(_){}
+        setSize(fromX(e.clientX), false);
+        if (e.cancelable) e.preventDefault();
+      }
+      function move(e){
+        if (!dragging) return;
+        e.stopPropagation();
+        setSize(fromX(e.clientX), false);
+        if (e.cancelable) e.preventDefault();
+      }
+      function up(e){
+        if (!dragging) return;
+        dragging = false;
+        try{ track.releasePointerCapture(pid); }catch(_){}
+        setSize(fromX(e.clientX), true);
+      }
+      track.addEventListener('pointerdown', down, { passive:false });
+      track.addEventListener('pointermove', move, { passive:false });
+      track.addEventListener('pointerup', up);
+      track.addEventListener('pointercancel', function(){ dragging = false; });
+      /* 没拿到 pointerId 的老环境兜底 */
+      rangeEl.addEventListener('input', () => setSize(rangeEl.value, false));
+      rangeEl.addEventListener('change', () => setSize(rangeEl.value, true));
     }
     if (numEl){
       numEl.addEventListener('pointerdown', e => e.stopPropagation());
       numEl.addEventListener('click', e => { e.stopPropagation(); numEl.select && numEl.select(); });
-      numEl.addEventListener('change', () => setSize(parseFloat(numEl.value), true));
+      numEl.addEventListener('change', () => setSize(numEl.value, true));
       numEl.addEventListener('keydown', e => {
-        if (e.key === 'Enter'){ e.preventDefault(); numEl.blur(); }
         e.stopPropagation();
+        if (e.key === 'Enter'){ e.preventDefault(); numEl.blur(); }
       });
     }
 
@@ -3667,6 +3650,93 @@ function openCustomize(blank){
       if (colEl) colEl.value = '#111111';
       if (demo) demo.style.color = '#111';
       flashEdit(bodyEl, '已恢复默认颜色');
+    });
+
+    /* 预设列表 */
+    const fpresEl = bodyEl.querySelector('[data-fpres]');
+    function renderPresets(){
+      if (!fpresEl) return;
+      const arr = fontPresets();
+      if (!arr.length){ fpresEl.innerHTML = '<div class="fpres-empty">还没有保存的预设</div>'; return; }
+      fpresEl.innerHTML = arr.map((p, i) =>
+        '<div class="fpres-row" data-i="' + i + '">' +
+          '<div class="fpres-txt">' +
+            '<div class="fpres-name">' + esc(p.name || '未命名') + '</div>' +
+            '<div class="fpres-sub">' + (p.type === 'file' ? '本地字体文件' : p.type === 'css' ? 'CSS 代码' : '图床链接') +
+              ' · ' + Math.round((p.size || 1) * 100) + '%' +
+              (p.color ? ' · ' + p.color : '') + '</div>' +
+          '</div>' +
+          '<button class="fpres-btn" data-use="' + i + '" type="button" aria-label="使用">' + P_USE + '</button>' +
+          '<button class="fpres-btn del" data-del="' + i + '" type="button" aria-label="删除">' + P_DEL + '</button>' +
+        '</div>'
+      ).join('');
+      fpresEl.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const p = fontPresets()[+b.getAttribute('data-use')];
+        if (!p) return;
+        const cfg = FONT.load();
+        cfg.type = p.type; cfg.value = p.value || ''; cfg.css = p.css || ''; cfg.name = p.name || '';
+        cfg.size = p.size || 1; cfg.color = p.color || '#111';
+        FONT.save(cfg); FONT.apply(cfg);
+        setSize((cfg.size || 1) * 100, false);
+        if (colEl) colEl.value = cfg.color;
+        if (fnameEl && p.type === 'file') fnameEl.textContent = p.name || '未选择';
+        repaintDemo();
+        flashEdit(bodyEl, '已使用预设：' + (p.name || ''));
+      }));
+      fpresEl.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const arr2 = fontPresets();
+        arr2.splice(+b.getAttribute('data-del'), 1);
+        saveFontPresets(arr2); renderPresets();
+        flashEdit(bodyEl, '已删除预设');
+      }));
+    }
+    renderPresets();
+
+    /* 保存预设：先出命名行，名字默认用字体名 */
+    const renameBox = bodyEl.querySelector('[data-rename]');
+    const pnameEl = bodyEl.querySelector('[data-pname]');
+    const saveBtn = bodyEl.querySelector('[data-savepreset]');
+    function defaultName(){
+      const c = FONT.load();
+      if (c.name) return c.name.replace(/.[^.]+$/, '');
+      if (c.type === 'css') return 'CSS 字体';
+      if (c.type === 'url') return '链接字体';
+      return '我的字体';
+    }
+    if (saveBtn) saveBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const cfg = FONT.load();
+      if (!cfg.type || (!cfg.value && !cfg.css)){
+        flashEdit(bodyEl, '先选择字体文件或填写来源');
+        return;
+      }
+      if (pnameEl) pnameEl.value = defaultName();
+      if (renameBox){ renameBox.style.display = ''; }
+      if (pnameEl) setTimeout(() => { try{ pnameEl.focus(); pnameEl.select(); }catch(_){} }, 60);
+    });
+    if (pnameEl) pnameEl.addEventListener('pointerdown', e => e.stopPropagation());
+    const pcancel = bodyEl.querySelector('[data-pcancel]');
+    if (pcancel) pcancel.addEventListener('click', e => {
+      e.stopPropagation();
+      if (renameBox) renameBox.style.display = 'none';
+    });
+    const pok = bodyEl.querySelector('[data-pok]');
+    if (pok) pok.addEventListener('click', e => {
+      e.stopPropagation();
+      const cfg = FONT.load();
+      if (!cfg.type || (!cfg.value && !cfg.css)) return;
+      const nm = ((pnameEl && pnameEl.value) || '').trim() || defaultName();
+      const arr = fontPresets();
+      arr.unshift({
+        name: nm, type: cfg.type, value: cfg.value || '', css: cfg.css || '',
+        size: cfg.size || 1, color: cfg.color || '#111'
+      });
+      const ok = saveFontPresets(arr.slice(0, 20));
+      if (renameBox) renameBox.style.display = 'none';
+      renderPresets();
+      flashEdit(bodyEl, ok ? '已保存：' + nm : '保存失败（字体过大，只能当次使用）');
     });
   }
 
@@ -4245,16 +4315,22 @@ var FONT = (function(){
   var DEF = { type: '', value: '', css: '', name: '', size: 1, color: '#111' };
   var BASE = '"SiteFont",-apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif';
 
+  /* 内存里始终保留一份当前配置：字体文件太大写不进 localStorage 时，
+     靠它保证“保存预设 / 切换大小颜色”这些操作仍能拿到真正的字体数据 */
+  var mem = null;
   function load(){
+    if (mem) return JSON.parse(JSON.stringify(mem));
     var c = {};
     try{ c = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; }catch(_){ c = {}; }
     var out = {};
     for (var k in DEF) out[k] = (c[k] === undefined ? DEF[k] : c[k]);
+    mem = JSON.parse(JSON.stringify(out));
     return out;
   }
   function save(c){
+    mem = JSON.parse(JSON.stringify(c));      /* 先存内存，肯定成功 */
     try{ localStorage.setItem(KEY, JSON.stringify(c)); return true; }
-    catch(_){ return false; }          /* 字体文件太大时会失败：本次仍生效，只是记不住 */
+    catch(_){ return false; }                 /* 文件太大写不进磁盘：仅本次有效 */
   }
 
   function apply(c){
