@@ -439,7 +439,8 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
 .custom-row{display:flex;align-items:center;gap:12px;width:100%;padding:9px 14px;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;position:relative}
 .custom-row + .custom-row::before{content:'';position:absolute;left:62px;right:0;top:0;height:.5px;background:rgba(0,0,0,.08)}
 .custom-row:active{background:rgba(0,0,0,.04)}
-.custom-row.sel{background:#F2F2F7}
+/* 选中行：比菜单底色（#F2F2F7）深一阶的灰，不然选中的行会跟背景融在一起 */
+.custom-row.sel{background:#E4E4EA}
 .custom-row-ic{width:38px;height:38px;border-radius:10px;background:#D9D9D9;background-size:cover;background-position:center;flex:none}
 .custom-row-name{flex:1;min-width:0;font-size:calc(13px * var(--fss,1));color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
 .custom-row-tick{width:17px;height:17px;flex:none;opacity:0;color:#454545;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -808,11 +809,12 @@ html.dark .cz-note{background:#1C1C1E;color:#98989D}
 .custom-edit{display:flex;flex-direction:column;align-items:center;position:relative}
 .edit-cover{width:96px;height:96px;border-radius:22px;background:#D9D9D9;background-size:cover;background-position:center;margin:6px auto 16px;position:relative;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden}
 .edit-cover-hint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);color:#fff;font-size:calc(10px * var(--fss,1));text-align:center;padding:3px 0}
-.edit-name{width:100%;background:#F2F2F7;border:none;border-radius:12px;padding:12px 14px;font-size:calc(14px * var(--fss,1));color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
+.edit-name{width:100%;background:#fff;border:.75px solid #E3E4E8;border-radius:12px;padding:12px 14px;font-size:calc(14px * var(--fss,1));color:#111;outline:none;font-family:inherit;box-sizing:border-box;text-align:left}
 .edit-btns{display:flex;gap:10px;width:100%;margin-top:12px}
 .edit-btns button{flex:1;border:none;border-radius:12px;padding:12px 0;font-size:calc(13px * var(--fss,1));font-weight:400;font-family:inherit;cursor:pointer}
 .edit-btn-apply{background:#111;color:#fff}
-.edit-btn-preset{background:#F2F2F7;color:#454545}
+/* 选择器多一层 .edit-btns：否则上面的 .edit-btns button{border:none} 会把祈描边盖掉 */
+.edit-btns .edit-btn-preset{background:#fff;color:#454545;border:.75px solid #E3E4E8}
 .edit-btns button:active{filter:brightness(.94)}
 .edit-empty{color:#8a8f98;font-size:calc(12.5px * var(--fss,1));padding:24px 0;text-align:center}
 /* 底部即时提示：毛玻璃 + 上下内边距 +2px */
@@ -1046,13 +1048,13 @@ html.dark .custom-cell-name{background:#3A3A3C;color:#fff}
 /* Icon 列表（深色） */
 html.dark .custom-sec.no-pad{background:#1C1C1E;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
 html.dark .custom-row:active{background:rgba(255,255,255,.06)}
-html.dark .custom-row.sel{background:#2C2C2E}
+html.dark .custom-row.sel{background:#3A3A3C}
 html.dark .custom-row-name{color:#fff}
 html.dark .custom-row + .custom-row::before{background:rgba(255,255,255,.1)}
 html.dark .custom-row-tick{color:#c7c7cc}
 html.dark .custom-empty{color:#8E8E93}
-html.dark .edit-name{background:#2C2C2E;color:#fff}
-html.dark .edit-btn-preset{background:#2C2C2E;color:#fff}
+html.dark .edit-name{background:#1C1C1E;border-color:#3F3F42;color:#fff}
+html.dark .edit-btns .edit-btn-preset{background:#1C1C1E;color:#fff;border-color:#3F3F42}
 html.dark .edit-empty{color:#8E8E93}
 /* 小组件库 */
 html.dark .custom-sheet.wl-sheet,
