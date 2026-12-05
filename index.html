@@ -429,9 +429,7 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
    导致折叠展开后整个抽屉不能滑动 */
 .custom-body{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 22px;display:flex;flex-direction:column;gap:14px;flex:1;min-height:0}
 .custom-sec{background:#F2F2F7;border-radius:16px;padding:14px;flex:none}
-/* 自定义抽屉背景是灰的，里面的小方块改白底才能分层 */
-.cz-sheet .custom-sec{background:#fff}
-html.dark .cz-sheet .custom-sec{background:#1C1C1E}
+/* 子页抽屉是白底，里面的小方块保持浅灰才能分层（入口页没有 custom-sec，不受影响） */
 /* 标题也用全站字体（原来单独用 ZSFT-bb） */
 .custom-sec-title{font-family:inherit;font-size:calc(14px * var(--fss,1));font-weight:400;color:#33383f;margin:0 0 8px 4px;line-height:1.15}
 .custom-sec-sub{display:block;font-family:inherit;font-size:calc(9.5px * var(--fss,1));font-weight:400;color:#b6bac0;letter-spacing:.5px;margin-top:3px}
@@ -448,8 +446,13 @@ html.dark .cz-sheet .custom-sec{background:#1C1C1E}
 .custom-row.sel .custom-row-tick{opacity:1}
 .custom-empty{padding:22px 14px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#8a8f98}
 
-/* ===== 自定义入口页：白底圆角浅灰描边按钮 ===== */
+/* ===== 自定义入口页：灰底 + 白卡 =====
+   入口页（自定义）用灰底；子页（图标/字体/状态栏/Dock/声音）仍是白底，卡片浅灰。 */
 .cz-sheet{background:#F2F2F7}
+.cz-sheet.cz-subpage{background:#fff}
+/* 白底子页上的开关卡改浅灰，否则白卡压白底看不出来 */
+.cz-sheet.cz-subpage .preset-toggle{background:#F2F2F7}
+html.dark .cz-sheet.cz-subpage .preset-toggle{background:#1C1C1E}
 
 /* 小灰条下方的小标题：字体 / 颜色 / 高度 / 内边距 / 行高全部照搬预设菜单的 .preset-titlebar，
    只把背景换成白色（因为自定义抽屉是白底）。 */
@@ -486,7 +489,7 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
    上面一个长方形，下面左侧正方形 + 右侧圆形；纯白填充、无描边，只靠淡阴影显形 */
 .cz-fig{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
 .cz-fig i{display:block;background:#fff;border:none;border-radius:5px;
-  box-shadow:0 1px 2px rgba(0,0,0,.035),0 2px 5px rgba(0,0,0,.045)}
+  box-shadow:0 1px 2px rgba(0,0,0,.07),0 3px 8px rgba(0,0,0,.09)}
 /* 图标自定义：横条 + 方块 + 圆 */
 .cz-fig-icon .f-bar{width:40px;height:11px;border-radius:5px}
 .cz-fig-icon .f-row{display:flex;align-items:center;gap:5px}
@@ -494,7 +497,7 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-fig-icon .f-ci{width:17px;height:17px;border-radius:50%}
 /* 状态栏自定义：一条状态条 + 右侧小圆点 */
 .cz-fig-status .f-shell{width:46px;height:16px;border-radius:6px;background:#fff;border:none;
-  box-shadow:0 1px 2px rgba(0,0,0,.035),0 2px 5px rgba(0,0,0,.045);
+  box-shadow:0 1px 2px rgba(0,0,0,.07),0 3px 8px rgba(0,0,0,.09);
   display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
 .cz-fig-status .f-dot{width:6px;height:6px;border-radius:50%;background:#f2f2f2;border:none;box-shadow:none}
 /* 字体自定义：一粗一细两条横线（模拟字重） */
@@ -507,8 +510,10 @@ html.dark .cz-titlebar{background:#000;color:#8E8E93}
 .cz-fig-sound .f-b2{height:16px}
 .cz-fig-sound .f-b3{height:22px}
 /* Dock 栏自定义：底座 + 3 个图标 */
-.cz-fig-dock .f-base{width:44px;height:15px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px}
-.cz-fig-dock .f-base i{width:6px;height:6px;border-radius:2px;box-shadow:none}
+.cz-fig-dock .f-base{width:44px;height:15px;border-radius:5px;background:#fff;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 4px;
+  box-shadow:0 1px 2px rgba(0,0,0,.07),0 3px 8px rgba(0,0,0,.09)}
+/* 底座里的三个小图标：比底座深一点才看得见，不单独投影 */
+.cz-fig-dock .f-base i{width:6px;height:6px;border-radius:2px;background:#E6E8EC;box-shadow:none}
 
 .cz-title{display:block;font-size:calc(14px * var(--fss,1));font-weight:400;color:#111;letter-spacing:-.2px;line-height:1.22}
 .cz-desc{display:block;margin-top:5px;font-size:calc(11.5px * var(--fss,1));line-height:1.5;color:#111}
@@ -786,6 +791,8 @@ html.dark .cz-head-title{color:#fff}
 html.dark .cz-card{background:#1C1C1E;border-color:#3F3F42}
 html.dark .cz-card:active{background:#2C2C2E;border-color:#48484A}
 html.dark .cz-fig i{background:#3A3A3C;border:none;box-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.25)}
+html.dark .cz-fig-dock .f-base{background:#1C1C1E;border:none;box-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 5px rgba(0,0,0,.25)}
+html.dark .cz-fig-dock .f-base i{background:#48484A;box-shadow:none}
 html.dark .cz-fig-status .f-shell{background:#1C1C1E;border:none}
 html.dark .cz-fig-status .f-dot{background:#48484A;border:none}
 html.dark .cz-title{color:#fff}
@@ -3257,6 +3264,7 @@ function openCustomize(blank){
   const titlebarEl = drawer.querySelector('[data-titlebar]');
   function setHead(title, back){
     /* 入口页显示「自定义」小标题（跟预设菜单同款）；进子页就收起，换成返回箭头那一行 */
+    if (sheet) sheet.classList.toggle('cz-subpage', !!back);
     if (titlebarEl) titlebarEl.style.display = back ? 'none' : '';
     if (!back){ headEl.className = 'cz-head'; headEl.innerHTML = ''; return; }
     headEl.className = 'cz-head show';
