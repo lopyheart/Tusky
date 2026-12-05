@@ -447,12 +447,19 @@ html.dock-flat .dock::before{border-radius:0;left:0;right:0;top:0;bottom:0}
 .custom-empty{padding:22px 14px;text-align:center;font-size:calc(12.5px * var(--fss,1));color:#8a8f98}
 
 /* ===== 自定义入口页：灰底 + 白卡 =====
-   入口页（自定义）用灰底；子页（图标/字体/状态栏/Dock/声音）仍是白底，卡片浅灰。 */
+   入口页（自定义）用灰底；子页（图标/字体/状态栏/Dock/声音）仍是白底，卡片白底 + 灰描边。 */
 .cz-sheet{background:#F2F2F7}
 .cz-sheet.cz-subpage{background:#fff}
-/* 白底子页上的开关卡改浅灰，否则白卡压白底看不出来 */
-.cz-sheet.cz-subpage .preset-toggle{background:#F2F2F7}
-html.dark .cz-sheet.cz-subpage .preset-toggle{background:#1C1C1E}
+/* 白底子页上的开关卡：白底 + 灰描边（不再用灰底） */
+.cz-sheet.cz-subpage .preset-toggle{background:#fff;border:.75px solid #E3E4E8}
+html.dark .cz-sheet.cz-subpage .preset-toggle{background:#1C1C1E;border-color:#3F3F42}
+/* 白底子页上的内容块：白底 + 灰描边（字体来源/字体大小/字体颜色等） */
+.cz-sheet.cz-subpage .custom-sec{background:#fff;border:.75px solid #E3E4E8}
+.cz-sheet.cz-subpage .custom-sec.no-pad{border:none}
+/* 里面已经自带卡片的（预览卡、状态栏迷你条），外层不要底色和描边 */
+.cz-sheet.cz-subpage .custom-sec.cz-bare{background:none;border:none;padding:0}
+html.dark .cz-sheet.cz-subpage .custom-sec{background:#1C1C1E;border-color:#3F3F42}
+html.dark .cz-sheet.cz-subpage .custom-sec.no-pad{border:none}
 
 /* 小灰条下方的小标题：字体 / 颜色 / 高度 / 内边距 / 行高全部照搬预设菜单的 .preset-titlebar，
    只把背景换成白色（因为自定义抽屉是白底）。 */
@@ -3444,7 +3451,7 @@ function openCustomize(blank){
       /* 0. 顶部预览 */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
-        '<div class="custom-sec" data-prev-wrap>' + SB.previewHTML() + '</div>' +
+        '<div class="custom-sec cz-bare" data-prev-wrap>' + SB.previewHTML() + '</div>' +
       '</div>' +
       /* 1. 总开关 */
       '<div class="sb-card" style="margin-bottom:2px">' +
@@ -3596,7 +3603,7 @@ function openCustomize(blank){
       /* ===== 预览 ===== */
       '<div class="custom-block">' +
         '<div class="custom-sec-title">Preview<span class="custom-sec-sub">预览</span></div>' +
-        '<div class="custom-sec" style="padding:0;background:none">' + previewCard + '</div>' +
+        '<div class="custom-sec cz-bare">' + previewCard + '</div>' +
       '</div>' +
       /* ===== 修改 ===== */
       '<div class="custom-block">' +
